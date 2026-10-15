@@ -5,17 +5,37 @@ import App from './App.vue'
 import router from './router'
 import { initializeDatabase } from './services/database'
 
+async function prepareWebDatabase() {
+  defineCustomElements(window)
+  await customElements.whenDefined('jeep-sqlite')
+
+  const sqliteElement = document.createElement('jeep-sqlite')
+  document.body.appendChild(sqliteElement)
+  await sqliteElement.componentOnReady?.()
+
+  const startedAt = Date.now()
+  while (!(await sqliteElement.isStoreOpen())) {
+    if (Date.now() - startedAt > 5000) {
+      throw new Error('jeep-sqlite 本機資料庫尚未準備完成。')
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 25))
+  }
+}
+
 function startApp() {
   if (Capacitor.getPlatform() === 'web') {
-    defineCustomElements(window)
-    document.body.appendChild(document.createElement('jeep-sqlite'))
+    prepareWebDatabase()
+      .then(() => initializeDatabase())
+      .catch((error) => {
+        console.error('SQLite 初始化失敗：', error)
+      })
+  } else {
+    initializeDatabase().catch((error) => {
+      console.error('SQLite 初始化失敗：', error)
+    })
   }
 
   createApp(App).use(router).mount('#app')
-
-  initializeDatabase().catch((error) => {
-    console.error('SQLite 初始化失敗：', error)
-  })
 }
 
 startApp()
