@@ -1,0 +1,116 @@
+<template>
+  <section class="page-view history-view">
+    <div class="page-heading history-page-heading">
+      <div class="history-page-heading__title">
+        <p class="eyebrow">INSPECTION ARCHIVE</p>
+        <h1>歷史紀錄</h1>
+      </div>
+      <div class="history-page-heading__controls">
+        <div class="history-control-group history-control-group--status">
+          <div class="filter-group" role="group" aria-label="篩選檢查結果">
+            <button v-for="option in filters" :key="option.key" class="filter-button" :class="{ 'filter-button--selected': filter === option.key }" type="button" @click="filter = option.key">
+              {{ option.label }}<span v-if="option.key === 'all'"> {{ allCount }}</span>
+            </button>
+          </div>
+        </div>
+        <div class="history-control-group history-control-group--dates">
+          <div class="date-filter" role="group" aria-label="依日期範圍篩選">
+            <label class="date-filter__field"><span>開始日期</span><input v-model="startDate" type="date" aria-label="開始日期"></label>
+            <span class="date-filter__separator" aria-hidden="true">至</span>
+            <label class="date-filter__field"><span>結束日期</span><input v-model="endDate" type="date" aria-label="結束日期"></label>
+            <button v-if="startDate || endDate" class="date-filter__clear" type="button" @click="clearDateRange">清除</button>
+          </div>
+        </div>
+        <div class="history-control-group history-control-group--count">
+          <span class="record-count">共 <strong>{{ entries.length }}</strong> 筆</span>
+        </div>
+      </div>
+    </div>
+
+    <p v-if="loadError" class="history-load-error" role="alert">{{ loadError }}</p>
+    <div class="history-table panel">
+      <div class="history-row history-table__header-row"><span>檢查編號</span><span>操作員</span><span>檢查時間</span><span>結果</span><span></span></div>
+      <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :to="`/history/${entry.id}`">
+        <strong>{{ entry.inspection_code }}</strong>
+        <span>{{ formatOperatorNo(entry.operator_no) }}</span>
+        <span>{{ entry.inspect_time }}</span>
+        <span><b class="result-badge" :class="entry.passed ? 'result-badge--passed' : 'result-badge--failed'">{{ entry.passed ? '通過' : '未通過' }}</b></span>
+        <span class="history-row__open-indicator">→</span>
+      </RouterLink>
+      <div v-if="!isLoading && entries.length === 0" class="empty-state">目前沒有符合條件的紀錄。</div>
+      <div v-if="isLoading" class="empty-state">正在讀取本機紀錄…</div>
+    </div>
+
+    <div v-if="pageCount > 1" class="history-pagination" aria-label="歷史紀錄頁碼">
+      <span class="history-pagination__summary">第 {{ currentPage }} / {{ pageCount }} 頁</span>
+      <button class="history-pagination__arrow" type="button" aria-label="上一頁" :disabled="currentPage === 1" @click="currentPage -= 1">‹</button>
+      <button v-for="page in pageCount" :key="page" class="history-pagination__page" :class="{ 'history-pagination__page--active': currentPage === page }" type="button" :aria-label="`第 ${page} 頁`" :aria-current="currentPage === page ? 'page' : undefined" @click="currentPage = page">{{ page }}</button>
+      <button class="history-pagination__arrow" type="button" aria-label="下一頁" :disabled="currentPage === pageCount" @click="currentPage += 1">›</button>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { getAllInspections, getFailedInspections, getPassedInspections } from '../services/database'
+import { formatOperatorNo } from '../utils/operatorFormat'
+import '../assets/styles/HistoryView.css'
+
+const filter = ref('all')
+const startDate = ref('')
+const endDate = ref('')
+const currentPage = ref(1)
+const pageSize = 10
+const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }]
+const entries = ref([])
+const allCount = ref(0)
+const isLoading = ref(true)
+const loadError = ref('')
+let requestNumber = 0
+
+const pageCount = computed(() => Math.ceil(entries.value.length / pageSize))
+const visibleEntries = computed(() => {
+  const startIndex = (currentPage.value - 1) * pageSize
+  return entries.value.slice(startIndex, startIndex + pageSize)
+})
+
+watch([filter, startDate, endDate], () => {
+  currentPage.value = 1
+  refreshEntries()
+}, { immediate: true })
+
+async function refreshEntries() {
+  const requestId = ++requestNumber
+  const dateFilters = {
+    ...(startDate.value ? { startDate: startDate.value } : {}),
+    ...(endDate.value ? { endDate: endDate.value } : {}),
+  }
+  isLoading.value = true
+  loadError.value = ''
+
+  try {
+    const [filtered, all] = await Promise.all([
+      filter.value === 'passed'
+        ? getPassedInspections(dateFilters)
+        : filter.value === 'failed'
+          ? getFailedInspections(dateFilters)
+          : getAllInspections(dateFilters),
+      getAllInspections(),
+    ])
+    if (requestId !== requestNumber) return
+    entries.value = filtered
+    allCount.value = all.length
+    if (currentPage.value > Math.max(1, Math.ceil(filtered.length / pageSize))) currentPage.value = 1
+  } catch (error) {
+    console.error('讀取歷史紀錄失敗：', error)
+    if (requestId === requestNumber) loadError.value = '無法讀取本機資料庫中的檢查紀錄。'
+  } finally {
+    if (requestId === requestNumber) isLoading.value = false
+  }
+}
+
+function clearDateRange() {
+  startDate.value = ''
+  endDate.value = ''
+}
+</script>

@@ -1,0 +1,28 @@
+{
+  "name": "cleanroom-inspection",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/copy-sql-wasm.js",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-sql-wasm.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap": "cap"
+  },
+  "dependencies": {
+    "@capacitor-community/sqlite": "^7.0.3",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "jeep-sqlite": "^2.8.0",
+    "sql.js": "1.11.0",
+    "vue": "^3.5.22",
+    "vue-router": "^4.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "vite": "^7.1.9"
+  }
+}

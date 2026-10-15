@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cleanroom Inspection</string>
+    <string name="title_activity_main">Cleanroom Inspection</string>
+    <string name="package_name">com.cleanroom.inspection</string>
+    <string name="custom_url_scheme">com.cleanroom.inspection</string>
+</resources>
