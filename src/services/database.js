@@ -82,19 +82,26 @@ export function initializeDatabase() {
   if (initializationPromise) return initializationPromise
 
   initializationPromise = (async () => {
+    console.info('[SQLite] initialize', Capacitor.getPlatform())
     if (Capacitor.getPlatform() === 'web') {
       await sqlite.initWebStore()
+      console.info('[SQLite] web store ready')
     }
 
     const consistency = await sqlite.checkConnectionsConsistency()
     const existing = await sqlite.isConnection(DATABASE_NAME, false)
+    console.info('[SQLite] connections', JSON.stringify(consistency), JSON.stringify(existing))
     if (consistency.result && existing.result) {
       databaseConnection = await sqlite.retrieveConnection(DATABASE_NAME, false)
     } else {
+      console.info('[SQLite] creating connection')
       databaseConnection = await sqlite.createConnection(DATABASE_NAME, false, 'no-encryption', 1, false)
+      console.info('[SQLite] connection created')
     }
 
+    console.info('[SQLite] opening database')
     await databaseConnection.open()
+    console.info('[SQLite] database opened')
     await databaseConnection.execute('PRAGMA foreign_keys = ON;', false)
     await databaseConnection.execute(`
       CREATE TABLE IF NOT EXISTS operators (
@@ -123,6 +130,7 @@ export function initializeDatabase() {
         value TEXT NOT NULL
       );
     `)
+    console.info('[SQLite] schema ready')
     await seedInitialDataOnce()
     await persistWebDatabase()
     return databaseConnection
