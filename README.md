@@ -24,6 +24,22 @@ npm install
 npm run dev
 ```
 
+### iPad 透過 Wi-Fi 使用即時相機
+
+網頁內即時相機需要 HTTPS。第一次在電腦執行：
+
+```sh
+npm run setup:ipad
+```
+
+先以一般 `npm run dev` 啟動，並在同一個 Wi-Fi 下用 iPad 開啟終端機印出的 `http://電腦IP:5173/dev-root-ca.cer`，安裝下載的憑證。接著在 iPad **設定 > 一般 > 關於本機 > 憑證信任設定**，開啟該根憑證的完整信任。之後執行：
+
+```sh
+npm run dev:ipad
+```
+
+用終端機顯示的 `https://電腦IP:連接埠` 開啟網頁，按拍攝區中央的「＋」並允許 Safari 使用相機。若電腦的 Wi-Fi IP 改變，重新執行 `npm run setup:ipad`；憑證只用於這部開發電腦，請勿分享 `.local-ssl` 內的私鑰。
+
 ## 建置與同步 Android
 
 ```sh

@@ -1,0 +1,210 @@
+const passTestImage = '/test-images/pass_001.jpg'
+const ngTestImage = '/test-images/ng_001.jpg'
+
+/**
+ * Convert a selected JPG/PNG into a local preview. This does not persist the image.
+ * TODO: When Camera is enabled, copy captured photos to the app's permanent local
+ * files directory and store only that permanent path in SQLite.
+ */
+export async function selectImage(file) {
+  if (!file) return null
+
+  validateImageFile(file)
+
+  const preview = await createPreviewData(file)
+  return {
+    previewUrl: preview.previewUrl,
+    width: preview.width,
+    height: preview.height,
+    fileName: file.name ?? 'inspection-photo',
+    imagePath: null,
+    source: 'selected-image',
+  }
+}
+
+export async function createCapturedImage(file) {
+  if (!file) return null
+  validateImageFile(file)
+
+  const preview = await createPreviewData(file, Number.MAX_SAFE_INTEGER, 0.92)
+  return {
+    previewUrl: preview.previewUrl,
+    width: preview.width,
+    height: preview.height,
+    fileName: file.name ?? 'inspection-capture.jpg',
+    imagePath: null,
+    source: 'camera-capture',
+  }
+}
+
+export function getPassTestImage() {
+  return passTestImage
+}
+
+export function getNgTestImage() {
+  return ngTestImage
+}
+
+function oppositeFacingMode(facingMode) {
+  return facingMode === 'user' ? 'environment' : 'user'
+}
+
+function getTrackFacingMode(stream, fallback) {
+  return stream.getVideoTracks()[0]?.getSettings?.().facingMode || fallback
+}
+
+async function requestCameraStream(facingMode) {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error('iPad 即時相機需要 HTTPS 網址；目前連線無法使用相機串流。')
+  }
+
+  const portraitViewport = window.matchMedia?.('(orientation: portrait)').matches
+    ?? window.innerHeight > window.innerWidth
+
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      facingMode: { ideal: facingMode },
+      width: { ideal: portraitViewport ? 720 : 1280 },
+      height: { ideal: portraitViewport ? 1280 : 720 },
+    },
+  })
+}
+
+async function attachCameraStream(stream, videoElement) {
+  if (!videoElement) return
+  videoElement.srcObject = stream
+  try {
+    await videoElement.play()
+  } catch (error) {
+    stopCameraPreview(stream, videoElement)
+    throw error
+  }
+}
+
+export async function startCameraPreview(facingMode = 'environment', videoElement) {
+  const preferredMode = facingMode === 'user' ? 'user' : 'environment'
+  let lastError
+
+  for (const mode of [preferredMode, oppositeFacingMode(preferredMode)]) {
+    try {
+      const stream = await requestCameraStream(mode)
+      try {
+        await attachCameraStream(stream, videoElement)
+      } catch (error) {
+        stopCameraPreview(stream, videoElement)
+        throw error
+      }
+      return { stream, facingMode: getTrackFacingMode(stream, mode) }
+    } catch (error) {
+      lastError = error
+    }
+  }
+
+  throw lastError ?? new Error('找不到可用的相機。')
+}
+
+export async function switchCamera(videoElement, currentStream, currentFacingMode) {
+  const previousMode = currentFacingMode === 'user' ? 'user' : 'environment'
+  const nextMode = oppositeFacingMode(previousMode)
+
+  stopCameraPreview(currentStream, videoElement)
+  try {
+    const stream = await requestCameraStream(nextMode)
+    const detectedMode = stream.getVideoTracks()[0]?.getSettings?.().facingMode
+    if (detectedMode && detectedMode !== nextMode) {
+      stopCameraPreview(stream, videoElement)
+      throw new Error('裝置未提供要求的前後鏡頭。')
+    }
+    await attachCameraStream(stream, videoElement)
+    return { stream, facingMode: detectedMode || nextMode, error: null }
+  } catch (switchError) {
+    stopCameraPreview(null, videoElement)
+    try {
+      const stream = await requestCameraStream(previousMode)
+      await attachCameraStream(stream, videoElement)
+      return { stream, facingMode: getTrackFacingMode(stream, previousMode), error: switchError }
+    } catch (restoreError) {
+      stopCameraPreview(null, videoElement)
+      const error = new Error('無法切換鏡頭，也無法恢復原本的相機。')
+      error.cause = restoreError
+      throw error
+    }
+  }
+}
+
+export function stopCameraPreview(stream, videoElement) {
+  stream?.getTracks().forEach((track) => track.stop())
+  if (videoElement && (!stream || videoElement.srcObject === stream)) {
+    videoElement.srcObject = null
+  }
+}
+
+export async function capturePhoto(videoElement, { mirror = false, portrait = false } = {}) {
+  const width = videoElement?.videoWidth ?? 0
+  const height = videoElement?.videoHeight ?? 0
+  if (!width || !height) throw new Error('相機畫面尚未準備好，請稍候再拍。')
+
+  const rotateToPortrait = portrait && width > height
+  const canvasWidth = rotateToPortrait ? height : width
+  const canvasHeight = rotateToPortrait ? width : height
+  const canvas = document.createElement('canvas')
+  canvas.width = canvasWidth
+  canvas.height = canvasHeight
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('無法處理拍攝畫面，請再試一次。')
+
+  // Front-camera frames can be mirrored by the browser/device; normalize the saved photo.
+  if (mirror) {
+    context.translate(canvasWidth, 0)
+    context.scale(-1, 1)
+  }
+  if (rotateToPortrait) {
+    context.translate(height, 0)
+    context.rotate(Math.PI / 2)
+  }
+  context.drawImage(videoElement, 0, 0, width, height)
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  if (!blob) throw new Error('拍攝照片失敗，請再試一次。')
+  return new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
+}
+
+function validateImageFile(file) {
+  const allowedMimeTypes = ['image/jpeg', 'image/png']
+  const allowedExtensions = /\.(jpe?g|png)$/i
+  if (!allowedMimeTypes.includes(file.type) && !allowedExtensions.test(file.name ?? '')) {
+    throw new Error('請選擇 JPG、JPEG 或 PNG 圖片。')
+  }
+}
+
+function createPreviewData(file, maxDimension = 1600, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+      const context = canvas.getContext('2d')
+      if (!context) {
+        URL.revokeObjectURL(objectUrl)
+        reject(new Error('無法處理這張照片。'))
+        return
+      }
+
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(objectUrl)
+      resolve({
+        previewUrl: canvas.toDataURL('image/jpeg', quality),
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+      })
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('無法讀取這張照片。'))
+    }
+    image.src = objectUrl
+  })
+}

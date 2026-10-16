@@ -64,13 +64,13 @@ const links = [
 }
 
 .brand-copy strong {
-  font-size:14px;
+  font-size:15px;
   letter-spacing:.03em;
 }
 
 .brand-copy small {
   color:#91a09e;
-  font-size:9px;
+  font-size:10px;
   letter-spacing:.14em;
   text-transform:uppercase;
 }
@@ -88,7 +88,7 @@ const links = [
   display:grid;
   place-items:center;
   color:#7b8988;
-  font-size:13px;
+  font-size:15px;
   position:relative;
   white-space:nowrap;
 }
@@ -114,7 +114,7 @@ const links = [
   align-items:center;
   gap:8px;
   color:#81908e;
-  font-size:11px;
+  font-size:12px;
   white-space:nowrap;
 }
 
@@ -160,7 +160,7 @@ const links = [
   }
 
   .brand-copy strong {
-    font-size:12px;
+    font-size:13px;
   }
 
   .primary-nav {
@@ -173,7 +173,7 @@ const links = [
   }
 
   .primary-nav__link {
-    font-size:11px;
+    font-size:13px;
   }
 }
 
@@ -183,11 +183,11 @@ const links = [
   }
 
   .primary-nav__link {
-    font-size:11px;
+    font-size:13px;
   }
 
   .brand-copy strong {
-    font-size:12px;
+    font-size:13px;
   }
 }
 </style>

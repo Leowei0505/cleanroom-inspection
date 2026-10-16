@@ -14,6 +14,7 @@ import AppHeader from './components/common/AppHeader.vue'
 <style>
 .app-shell {
   min-height:100vh;
+  min-height:100dvh;
   display:flex;
   flex-direction:column;
 }
@@ -44,6 +45,7 @@ body {
   margin:0;
   min-width:320px;
   min-height:100vh;
+  min-height:100dvh;
 }
 
 button {
@@ -74,7 +76,7 @@ button {
 .eyebrow {
   margin:0;
   color:#8a9a96;
-  font-size:10px;
+  font-size:11px;
   font-weight:700;
   letter-spacing:.19em;
 }
@@ -82,7 +84,7 @@ button {
 .section-kicker {
   margin:0;
   color:#8a9a96;
-  font-size:10px;
+  font-size:11px;
   font-weight:700;
   letter-spacing:.19em;
 }
@@ -96,7 +98,7 @@ button {
   gap:24px;
   padding:14px 20px;
   font-weight:700;
-  font-size:13px;
+  font-size:14px;
   transition:transform .2s,background .2s;
 }
 
@@ -118,7 +120,7 @@ button {
   align-items:center;
   border-radius:30px;
   padding:6px 10px;
-  font-size:10px;
+  font-size:12px;
   font-weight:600;
   white-space:nowrap;
 }
@@ -160,7 +162,7 @@ button {
 .page-heading p:not(.eyebrow) {
   margin:8px 0 0;
   color:#81908d;
-  font-size:13px;
+  font-size:15px;
 }
 
 .panel {
@@ -179,14 +181,14 @@ button {
 
 .panel-heading h2 span {
   color:#a4b0ad;
-  font-size:12px;
+  font-size:13px;
   font-weight:500;
   margin-left:5px;
 }
 
 .panel-heading h2 {
   margin:7px 0 0;
-  font-size:18px;
+  font-size:20px;
   letter-spacing:-.02em;
 }
 
@@ -202,7 +204,7 @@ button {
   }
 
   .eyebrow {
-    font-size:8px;
+    font-size:10px;
   }
 
   .page-heading {
@@ -211,11 +213,11 @@ button {
   }
 
   .page-heading h1 {
-    font-size:32px;
+    font-size:34px;
   }
 
   .page-heading p:not(.eyebrow) {
-    font-size:11px;
+    font-size:13px;
   }
 }
 </style>

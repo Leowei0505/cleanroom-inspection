@@ -30,7 +30,7 @@
     <p v-if="loadError" class="history-load-error" role="alert">{{ loadError }}</p>
     <div class="history-table panel">
       <div class="history-row history-table__header-row"><span>檢查編號</span><span>操作員</span><span>檢查時間</span><span>結果</span><span></span></div>
-      <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :to="`/history/${entry.id}`">
+      <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :class="{ 'history-row--failed': !entry.passed }" :to="`/history/${entry.id}`">
         <strong>{{ entry.inspection_code }}</strong>
         <span>{{ formatOperatorNo(entry.operator_no) }}</span>
         <span>{{ entry.inspect_time }}</span>

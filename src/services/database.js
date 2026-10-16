@@ -194,12 +194,13 @@ export async function getInspectionById(id) {
   return result.values?.[0] ?? null
 }
 
-export async function addInspectionRecord(record) {
+export async function insertInspection(record) {
   const db = await requireDatabase()
   const passed = Boolean(record.passed)
   const operatorId = await getOperatorId(Number(record.operatorNo ?? (passed ? 0 : 1)))
   const inspectionCode = await getNextInspectionCode()
-  const results = record.results ?? {}
+  const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+  const items = record.items ?? Object.fromEntries(itemKeys.map((key) => [key, { passed: Boolean(record.results?.[key]) }]))
 
   const insert = await db.run(
     `INSERT INTO inspections
@@ -210,12 +211,13 @@ export async function addInspectionRecord(record) {
       operatorId,
       localDateTime(),
       passed ? 1 : 0,
-      results.hood ? 1 : 0,
-      results.mask ? 1 : 0,
-      results.suit ? 1 : 0,
-      results.gloves ? 1 : 0,
-      results.shoes ? 1 : 0,
+      items.hood?.passed ? 1 : 0,
+      items.mask?.passed ? 1 : 0,
+      items.suit?.passed ? 1 : 0,
+      items.gloves?.passed ? 1 : 0,
+      items.shoes?.passed ? 1 : 0,
       record.ngReason ?? null,
+      // TODO: Camera photos must be copied to permanent app-local storage; SQLite stores only the path.
       record.imagePath ?? null,
       Number(record.inferenceTime ?? 0),
     ],
@@ -223,3 +225,6 @@ export async function addInspectionRecord(record) {
   await persistWebDatabase()
   return getInspectionById(insert.changes?.lastId)
 }
+
+// Backward-compatible alias for callers using the earlier service name.
+export const addInspectionRecord = insertInspection

@@ -3,7 +3,7 @@
   border-radius:30px;
   padding:7px 11px;
   color:#83908c;
-  font-size:10px;
+  font-size:12px;
 }
 
 .settings-card h2 {
@@ -41,14 +41,14 @@
 }
 
 .settings-card h2 {
-  font-size:14px;
+  font-size:16px;
   margin:6px 0 4px;
 }
 
 .settings-card p {
   margin:0;
   color:#8b9894;
-  font-size:11px;
+  font-size:13px;
 }
 
 .coming-soon {
@@ -61,7 +61,7 @@
 
 .version-label {
   color:#9aa6a2;
-  font-size:10px;
+  font-size:12px;
 }
 
 @media(max-width:640px) {

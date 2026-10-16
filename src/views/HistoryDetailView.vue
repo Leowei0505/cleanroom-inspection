@@ -25,7 +25,11 @@
           <strong>{{ item.label }}</strong>
           <span class="detail-status" :class="item.passed ? 'detail-status--passed' : 'detail-status--failed'">{{ item.passed ? '通過' : '未通過' }}</span>
         </div>
-        <div v-if="!entry.passed" class="detail-ng-reason"><strong>NG 原因：</strong>{{ entry.ng_reason || '未通過項目請確認' }}</div>
+      </div>
+
+      <div v-if="entry.ng_reason" class="detail-ng-reason panel">
+        <span class="section-kicker">NG REASON</span>
+        <strong>{{ entry.ng_reason }}</strong>
       </div>
 
       <section class="detail-evidence panel" aria-labelledby="detail-evidence-title">

@@ -7,10 +7,10 @@ import { initializeDatabase } from './services/database'
 
 async function prepareWebDatabase() {
   defineCustomElements(window)
-  await customElements.whenDefined('jeep-sqlite')
 
   const sqliteElement = document.createElement('jeep-sqlite')
   document.body.appendChild(sqliteElement)
+  await customElements.whenDefined('jeep-sqlite')
   await sqliteElement.componentOnReady?.()
 
   const startedAt = Date.now()

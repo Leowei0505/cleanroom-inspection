@@ -2,13 +2,13 @@
   text-align:center;
   padding:40px;
   color:#8d9a97;
-  font-size:13px;
+  font-size:15px;
 }
 
 .history-load-error {
   margin:0 0 12px;
   color:#b34b45;
-  font-size:12px;
+  font-size:14px;
 }
 
 .record-count {
@@ -16,7 +16,7 @@
   align-items:center;
   min-height:36px;
   color:#83918e;
-  font-size:11px;
+  font-size:13px;
 }
 
 .record-count strong {
@@ -82,7 +82,7 @@
   padding:9px 14px;
   color:#778783;
   background:white;
-  font-size:11px;
+  font-size:13px;
 }
 
 .filter-button--selected {
@@ -106,7 +106,7 @@
   align-items:center;
   gap:7px;
   color:#879590;
-  font-size:10px;
+  font-size:12px;
   white-space:nowrap;
 }
 
@@ -119,12 +119,12 @@
   background:#fff;
   color:#52635f;
   font:inherit;
-  font-size:11px;
+  font-size:13px;
 }
 
 .date-filter__separator {
   color:#9ba7a3;
-  font-size:10px;
+  font-size:12px;
 }
 
 .date-filter__clear {
@@ -135,7 +135,7 @@
   background:#fff;
   color:#71817c;
   font:inherit;
-  font-size:10px;
+  font-size:12px;
   white-space:nowrap;
 }
 
@@ -155,7 +155,7 @@
   gap:16px;
   padding:10px 22px;
   border-top:1px solid #edf1ef;
-  font-size:12px;
+  font-size:14px;
   color:#6f807b;
 }
 
@@ -163,16 +163,28 @@
   background:#fbfdfc;
 }
 
+.history-row--failed {
+  background:#fff5f3;
+}
+
+.history-row:not(.history-table__header-row).history-row--failed:hover {
+  background:#fff0ee;
+}
+
+.history-row.history-row--failed strong {
+  color:#a8423d;
+}
+
 .history-row strong {
   color:#344744;
-  font-size:11px;
+  font-size:13px;
 }
 
 .history-table__header-row {
   border-top:0;
   background:#f9fbfa;
   color:#9aa6a2;
-  font-size:10px;
+  font-size:12px;
   font-weight:700;
   letter-spacing:.04em;
 }
@@ -193,7 +205,7 @@
 .history-pagination__summary {
   margin-right:7px;
   color:#8b9995;
-  font-size:10px;
+  font-size:12px;
 }
 
 .history-pagination__page,
@@ -208,7 +220,7 @@
   background:#fff;
   color:#71817c;
   font:inherit;
-  font-size:11px;
+  font-size:13px;
 }
 
 .history-pagination__page--active {
@@ -225,7 +237,7 @@
 .history-footnote {
   margin:14px 2px;
   color:#9ba7a3;
-  font-size:10px;
+  font-size:12px;
 }
 
 @media(max-width:900px) {
@@ -284,7 +296,7 @@
   }
 
   .record-count {
-    font-size:9px;
+    font-size:11px;
   }
 
   .date-filter {
@@ -294,12 +306,12 @@
 
   .date-filter__field {
     gap:4px;
-    font-size:9px;
+    font-size:11px;
   }
 
   .date-filter__field input {
     width:clamp(96px,27vw,125px);
-    font-size:10px;
+    font-size:12px;
   }
 
   .date-filter__clear {
@@ -323,13 +335,13 @@
 
   .filter-button {
     padding:8px 11px;
-    font-size:10px;
+    font-size:12px;
   }
 
   .history-row {
     grid-template-columns:1fr .7fr .75fr 18px;
     padding:10px 11px;
-    font-size:10px;
+    font-size:12px;
     gap:7px;
   }
 
@@ -342,12 +354,12 @@
   }
 
   .history-row strong {
-    font-size:9px;
+    font-size:11px;
     overflow-wrap:anywhere;
   }
 
   .result-badge {
-    font-size:9px;
+    font-size:11px;
     padding:5px 7px;
   }
 
