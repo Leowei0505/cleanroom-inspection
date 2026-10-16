@@ -1,17 +1,24 @@
 import { POSE_CONFIG } from './poseService.js'
 
 export const ROI_CONFIG = Object.freeze({
-  headWidthScale: 0.52,
-  headHeightScale: 0.7,
-  headTopScale: 0.27,
-  headBottomCenterScale: 0.42,
-  chestHorizontalMarginScale: 0.1,
-  chestTopMarginScale: 0.04,
-  chestBottomMarginScale: 0.05,
-  handDistalScale: 0.34,
-  handProximalScale: 0.08,
-  handPaddingScale: 0.12,
-  footPaddingScale: 0.11,
+  head: {
+    widthScale: 0.67,
+    heightScale: 0.9,
+    topScale: 0.37,
+  },
+  chest: {
+    horizontalMarginScale: 0.2,
+    topMarginScale: 0.04,
+    hipInsetScale: 0.22,
+  },
+  hand: {
+    fallbackPalmLengthScale: 0.36,
+    sleeveMarginScale: 0.13,
+    paddingScale: 0.13,
+  },
+  foot: {
+    paddingScale: 0.16,
+  },
 })
 
 const REQUIRED_LANDMARKS = Object.freeze([
@@ -84,30 +91,36 @@ export function clampRoi(roi = {}) {
 }
 
 export function createHeadRoiFromPose(landmarks, shoulderWidth = getShoulderWidth(landmarks)) {
+  // TODO: Phase 3 may derive smaller headHat and headMask classifier ROIs here.
   const faceLandmarks = ['leftEye', 'rightEye', 'leftEar', 'rightEar', 'nose']
     .map((name) => landmarks[name])
     .filter(isVisible)
   const faceCenter = averagePoint(faceLandmarks)
   const centerX = faceCenter?.x ?? midpoint(landmarks.leftShoulder.x, landmarks.rightShoulder.x)
   const centerY = landmarks.nose.y
-  const width = shoulderWidth * ROI_CONFIG.headWidthScale
-  const height = shoulderWidth * ROI_CONFIG.headHeightScale
-  const top = Math.min(centerY - shoulderWidth * ROI_CONFIG.headTopScale, centerY - height * ROI_CONFIG.headBottomCenterScale)
+  const width = shoulderWidth * ROI_CONFIG.head.widthScale
+  const height = shoulderWidth * ROI_CONFIG.head.heightScale
+  const top = centerY - shoulderWidth * ROI_CONFIG.head.topScale
   return makeRoi('head', 'HEAD', centerX - width / 2, top, width, height)
 }
 
 export function createChestRoiFromPose(landmarks, shoulderWidth = getShoulderWidth(landmarks)) {
+  // TODO: Phase 3 may derive a dedicated zipper classifier ROI from this chest region.
   const left = Math.min(landmarks.leftShoulder.x, landmarks.rightShoulder.x)
   const right = Math.max(landmarks.leftShoulder.x, landmarks.rightShoulder.x)
   const top = Math.min(landmarks.leftShoulder.y, landmarks.rightShoulder.y)
   const bottom = Math.max(landmarks.leftHip.y, landmarks.rightHip.y)
-  const horizontalMargin = shoulderWidth * ROI_CONFIG.chestHorizontalMarginScale
+  const horizontalMargin = shoulderWidth * ROI_CONFIG.chest.horizontalMarginScale
+  const topMargin = shoulderWidth * ROI_CONFIG.chest.topMarginScale
+  const hipInset = shoulderWidth * ROI_CONFIG.chest.hipInsetScale
+  const roiTop = top - topMargin
+  const roiBottom = bottom - hipInset
   return makeRoi(
     'chest', 'CHEST',
     left - horizontalMargin,
-    top - shoulderWidth * ROI_CONFIG.chestTopMarginScale,
+    roiTop,
     right - left + horizontalMargin * 2,
-    bottom - top + shoulderWidth * (ROI_CONFIG.chestTopMarginScale + ROI_CONFIG.chestBottomMarginScale),
+    Math.max(0, roiBottom - roiTop),
   )
 }
 
@@ -115,21 +128,24 @@ export function createHandRoisFromPose(landmarks, shoulderWidth = getShoulderWid
   return ['left', 'right'].map((side) => {
     const wrist = landmarks[`${side}Wrist`]
     const elbow = landmarks[`${side}Elbow`]
-    const vector = elbow
-      ? { x: wrist.x - elbow.x, y: wrist.y - elbow.y }
-      : { x: 0, y: 1 }
-    const vectorLength = Math.hypot(vector.x, vector.y) || 1
-    const distalDistance = shoulderWidth * ROI_CONFIG.handDistalScale
-    const proximalDistance = shoulderWidth * ROI_CONFIG.handProximalScale
-    const palmTip = {
-      x: wrist.x + vector.x / vectorLength * distalDistance,
-      y: wrist.y + vector.y / vectorLength * distalDistance,
-    }
-    const cuff = {
-      x: wrist.x - vector.x / vectorLength * proximalDistance,
-      y: wrist.y - vector.y / vectorLength * proximalDistance,
-    }
-    return paddedPointRoi(`${side}Hand`, `${side.toUpperCase()} HAND`, [cuff, wrist, palmTip], shoulderWidth * ROI_CONFIG.handPaddingScale)
+    const armDirection = getArmDirection(wrist, elbow)
+    const cuff = extendPoint(wrist, armDirection, -shoulderWidth * ROI_CONFIG.hand.sleeveMarginScale)
+    const handLandmarks = ['Thumb', 'Index', 'Pinky']
+      .map((part) => landmarks[`${side}${part}`])
+      .filter(isVisible)
+    const hasHandLandmarks = handLandmarks.length >= 2
+    const roiPoints = hasHandLandmarks
+      ? [wrist, ...handLandmarks, cuff]
+      : [
+          cuff,
+          wrist,
+          extendPoint(wrist, armDirection, shoulderWidth * ROI_CONFIG.hand.fallbackPalmLengthScale),
+        ]
+
+    return paddedPointRoi(
+      `${side}Hand`, `${side.toUpperCase()} HAND`, roiPoints,
+      shoulderWidth * ROI_CONFIG.hand.paddingScale,
+    )
   })
 }
 
@@ -137,7 +153,7 @@ export function createFootRoisFromPose(landmarks, shoulderWidth = getShoulderWid
   return ['left', 'right'].map((side) => paddedPointRoi(
     `${side}Foot`, `${side.toUpperCase()} FOOT`,
     [landmarks[`${side}Ankle`], landmarks[`${side}Heel`], landmarks[`${side}FootIndex`]],
-    shoulderWidth * ROI_CONFIG.footPaddingScale,
+    shoulderWidth * ROI_CONFIG.foot.paddingScale,
   ))
 }
 
@@ -179,6 +195,20 @@ function paddedPointRoi(id, label, points, padding) {
   const minY = Math.min(...validPoints.map(({ y }) => y))
   const maxY = Math.max(...validPoints.map(({ y }) => y))
   return makeRoi(id, label, minX - padding, minY - padding, maxX - minX + padding * 2, maxY - minY + padding * 2)
+}
+
+function getArmDirection(wrist, elbow) {
+  if (!wrist || !elbow) return { x: 0, y: 1 }
+  const vector = { x: wrist.x - elbow.x, y: wrist.y - elbow.y }
+  const length = Math.hypot(vector.x, vector.y) || 1
+  return { x: vector.x / length, y: vector.y / length }
+}
+
+function extendPoint(point, direction, distance) {
+  return {
+    x: point.x + direction.x * distance,
+    y: point.y + direction.y * distance,
+  }
 }
 
 function makeRoi(id, label, x, y, width, height) {

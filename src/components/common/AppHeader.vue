@@ -1,11 +1,11 @@
 <template>
 <header class="app-header">
-    <RouterLink class="brand" to="/" aria-label="無塵衣穿戴檢查系統">
+    <RouterLink class="brand" to="/statistics" aria-label="無塵衣穿戴檢查系統統計總覽">
       <span class="brand-mark" aria-hidden="true">＋</span>
       <span class="brand-copy"><strong>無塵衣穿戴檢查系統</strong><small>Cleanroom Inspection</small></span>
     </RouterLink>
     <nav class="primary-nav" aria-label="主要導覽">
-      <RouterLink v-for="link in links" :key="link.to" class="primary-nav__link" :to="link.to" :class="{ 'primary-nav__link--active': (link.to === '/inspection' && (route.path === '/' || route.path === '/inspection')) || route.path === link.to || (link.to === '/history' && route.path.startsWith('/history/')) }">
+      <RouterLink v-for="link in links" :key="link.to" class="primary-nav__link" :to="link.to" :class="{ 'primary-nav__link--active': route.path === link.to || (link.to === '/history' && route.path.startsWith('/history/')) }">
         {{ link.label }}
       </RouterLink>
     </nav>
@@ -18,6 +18,7 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const links = [
+  { label: '統計總覽', to: '/statistics' },
   { label: '穿戴檢查', to: '/inspection' },
   { label: '歷史紀錄', to: '/history' },
   { label: '系統設定', to: '/settings' },

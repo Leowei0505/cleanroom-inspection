@@ -20,6 +20,12 @@ const LANDMARK_INDEX = Object.freeze({
   rightElbow: 14,
   leftWrist: 15,
   rightWrist: 16,
+  leftPinky: 17,
+  rightPinky: 18,
+  leftIndex: 19,
+  rightIndex: 20,
+  leftThumb: 21,
+  rightThumb: 22,
   leftHip: 23,
   rightHip: 24,
   leftKnee: 25,
@@ -40,7 +46,8 @@ export async function initializePoseLandmarker() {
   if (initializationPromise) return initializationPromise
 
   initializationPromise = (async () => {
-    const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm/`, document.baseURI).toString()
+    // FilesetResolver appends the filename itself; avoid a trailing slash here.
+    const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm`, document.baseURI).toString()
     const modelAssetPath = new URL(`${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`, document.baseURI).toString()
     const wasmFileset = await FilesetResolver.forVisionTasks(wasmRoot)
     const landmarker = await PoseLandmarker.createFromOptions(wasmFileset, {

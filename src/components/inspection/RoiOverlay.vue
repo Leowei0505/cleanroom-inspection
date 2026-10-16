@@ -26,7 +26,7 @@
         v-if="showLabels"
         class="roi-overlay__label"
         :x="roi.x * 100 + 1"
-        :y="roi.y * 100 + 3.5"
+        :y="labelY(roi)"
         vector-effect="non-scaling-stroke"
       >{{ roi.label }}</text>
     </g>
@@ -46,6 +46,11 @@ const props = defineProps({
 })
 
 const safeRois = computed(() => props.rois.map(clampRoi))
+
+function labelY(roi) {
+  const sideLabelOffset = roi.id === 'rightHand' || roi.id === 'rightFoot' ? 7 : 3.5
+  return roi.y * 100 + sideLabelOffset
+}
 
 function roiColor(id) {
   if (id === 'head') return '#58d4f0'
