@@ -40,12 +40,21 @@ const LANDMARK_INDEX = Object.freeze({
 
 let poseLandmarker = null
 let initializationPromise = null
+let poseInitializationMs = null
+
+export function getPoseInitializationMetrics() {
+  return {
+    initialized: Boolean(poseLandmarker),
+    initializationMs: poseInitializationMs,
+  }
+}
 
 export async function initializePoseLandmarker() {
   if (poseLandmarker) return poseLandmarker
   if (initializationPromise) return initializationPromise
 
   initializationPromise = (async () => {
+    const initializationStart = performance.now()
     // FilesetResolver appends the filename itself; avoid a trailing slash here.
     const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm`, document.baseURI).toString()
     const modelAssetPath = new URL(`${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`, document.baseURI).toString()
@@ -57,6 +66,7 @@ export async function initializePoseLandmarker() {
       outputSegmentationMasks: false,
     })
     poseLandmarker = landmarker
+    poseInitializationMs = performance.now() - initializationStart
     return landmarker
   })()
 
@@ -64,6 +74,7 @@ export async function initializePoseLandmarker() {
     return await initializationPromise
   } catch (error) {
     initializationPromise = null
+    poseInitializationMs = null
     throw error
   }
 }

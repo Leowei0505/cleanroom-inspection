@@ -112,6 +112,22 @@
             </select>
           </label>
         </div>
+        <ReferenceRoiComparison
+          :image-src="selectedImage?.previewUrl || ''"
+          :image-width="selectedImage?.width || 0"
+          :image-height="selectedImage?.height || 0"
+          :current-rois="roiSource === 'AUTO' && poseState === 'success' ? dynamicRois : []"
+          :pose-landmarks="poseResult?.landmarks || null"
+          :current-roi-ms="roiGenerationMs"
+          :pose-wall-ms="poseWallMs"
+          :pose-inference-ms="poseInferenceMs"
+          :pose-initialization-ms="poseInitializationMs"
+          :pose-initialization-state="poseInitializationState"
+          :photo-decode-ms="photoDecodeMs"
+          :pipeline-started-at="pipelineStartedAt"
+          :auto-compare-token="autoCompareToken"
+          :comparison-enabled="roiSource === 'AUTO' && poseState === 'success'"
+        />
 
         <input
           ref="imageInput"
@@ -225,6 +241,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
+import ReferenceRoiComparison from '../components/inspection/ReferenceRoiComparison.vue'
 import { insertInspection, inspectionItems } from '../services/database'
 import {
   capturePhoto,
@@ -236,7 +253,7 @@ import {
 } from '../services/imageSourceService'
 import { simulatePassInspection, simulateNgInspection } from '../services/inspectionService'
 import { createRoisFromPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
-import { detectPose, POSE_CONFIG } from '../services/ai/poseService'
+import { detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import '../assets/styles/InspectionView.css'
 
@@ -263,6 +280,13 @@ const poseState = ref('idle')
 const poseResult = ref(null)
 const dynamicRois = ref([])
 const poseInferenceMs = ref(null)
+const poseWallMs = ref(null)
+const poseInitializationMs = ref(null)
+const poseInitializationState = ref('unknown')
+const roiGenerationMs = ref(null)
+const photoDecodeMs = ref(null)
+const pipelineStartedAt = ref(null)
+const autoCompareToken = ref(0)
 const roiTestPhotoMessage = ref('')
 const capturedPhotoFile = ref(null)
 const gallerySaveState = ref('')
@@ -416,13 +440,14 @@ async function handleSwitchCamera() {
 }
 
 async function captureCameraPhoto() {
+  const captureStartedAt = performance.now()
   try {
     const photo = await capturePhoto(cameraVideo.value, {
       mirror: currentFacingMode.value === 'user',
       portrait: isPhysicalPortrait.value,
     })
     stopCamera()
-    const loaded = await loadImageFile(photo, true)
+    const loaded = await loadImageFile(photo, true, captureStartedAt)
     if (!loaded) return
 
     if (isNativeApp) await saveCurrentPhotoToGallery()
@@ -536,7 +561,7 @@ async function handleImageSelected(event) {
   await loadImageFile(file)
 }
 
-async function loadImageFile(file, isCameraCapture = false) {
+async function loadImageFile(file, isCameraCapture = false, pipelineStart = performance.now()) {
   saveError.value = ''
   saveSuccess.value = ''
   roiTestPhotoMessage.value = ''
@@ -546,10 +571,18 @@ async function loadImageFile(file, isCameraCapture = false) {
     ? '點選「儲存到相簿」，再於 iPad 分享面板選擇「儲存影像」。'
     : ''
   imageUnavailable.value = false
+  pipelineStartedAt.value = pipelineStart
+  photoDecodeMs.value = null
+  poseWallMs.value = null
+  poseInitializationMs.value = null
+  poseInitializationState.value = 'unknown'
+  roiGenerationMs.value = null
   try {
+    const decodeStart = performance.now()
     selectedImage.value = isCameraCapture
       ? await createCapturedImage(file)
       : await createSelectedImage(file)
+    photoDecodeMs.value = performance.now() - decodeStart
     inspectionResult.value = null
     inspectionState.value = 'preview'
     dynamicRois.value = []
@@ -557,6 +590,7 @@ async function loadImageFile(file, isCameraCapture = false) {
     poseInferenceMs.value = null
     if (roiSource.value === 'AUTO') await runPoseDetection(selectedImage.value.previewUrl)
     else poseState.value = 'manual'
+    autoCompareToken.value += 1
     return true
   } catch (error) {
     console.error('讀取檢查照片失敗：', error)
@@ -572,8 +606,16 @@ async function runPoseDetection(image) {
   poseResult.value = null
   dynamicRois.value = []
   poseInferenceMs.value = null
+  poseWallMs.value = null
+  roiGenerationMs.value = null
 
+  const initializationBefore = getPoseInitializationMetrics()
+  const poseStart = performance.now()
   const result = await detectPose(image)
+  poseWallMs.value = performance.now() - poseStart
+  const initializationAfter = getPoseInitializationMetrics()
+  poseInitializationMs.value = initializationAfter.initializationMs
+  poseInitializationState.value = initializationBefore.initialized ? 'warm' : 'cold-start'
   poseResult.value = result
   poseInferenceMs.value = result.inferenceMs
   if (!result.detected) {
@@ -589,7 +631,9 @@ async function runPoseDetection(image) {
   }
 
   try {
+    const roiStart = performance.now()
     dynamicRois.value = createRoisFromPose(result.landmarks)
+    roiGenerationMs.value = performance.now() - roiStart
     poseState.value = 'success'
   } catch (error) {
     console.error('根據人體關鍵點建立 ROI 失敗：', error)
@@ -659,6 +703,12 @@ function resetInspection() {
   dynamicRois.value = []
   poseState.value = 'idle'
   poseInferenceMs.value = null
+  poseWallMs.value = null
+  poseInitializationMs.value = null
+  poseInitializationState.value = 'unknown'
+  roiGenerationMs.value = null
+  photoDecodeMs.value = null
+  pipelineStartedAt.value = null
   capturedPhotoFile.value = null
   gallerySaveState.value = ''
   gallerySaveMessage.value = ''
