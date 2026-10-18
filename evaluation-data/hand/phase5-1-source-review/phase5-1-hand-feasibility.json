@@ -1,0 +1,676 @@
+{
+  "schema_version": 1,
+  "report_type": "phase5-1-hand-feasibility",
+  "generated_at": "2026-10-17T12:23:58.255Z",
+  "purpose": "Exploratory comparison only; no formal PASS/NG threshold or accuracy claim.",
+  "model": {
+    "version": "torchvision-mobilenet_v3_small-imagenet1k_v1-features-onnx-v1",
+    "preprocessingVersion": "rgb-letterbox-224-imagenet-normalize-v1",
+    "patchLayer": "features.6",
+    "patchVersion": "mobilenetv3-small-features6-pool2x2-l2-v1",
+    "referenceFrameIds": [
+      {
+        "id": "vendor360_024",
+        "timestampSeconds": 5.602,
+        "file": "vendor360_024_05.602s.jpg"
+      },
+      {
+        "id": "vendor360_028",
+        "timestampSeconds": 6.536,
+        "file": "vendor360_028_06.536s.jpg"
+      },
+      {
+        "id": "vendor360_032",
+        "timestampSeconds": 7.469,
+        "file": "vendor360_032_07.469s.jpg"
+      }
+    ],
+    "poseInitialization": {
+      "initialized": true,
+      "initializationMs": 345.89999997615814
+    },
+    "mobileNetInitialization": {
+      "modelDownloadMs": 176.8,
+      "initializationMs": 114,
+      "modelBytes": 3713737,
+      "inputName": "image",
+      "outputName": "features",
+      "handFeatureMapOutputName": "hand_feature_map"
+    }
+  },
+  "referenceSources": {
+    "passPhoto": "vendor_pass_front.jpg (excluded from query evaluation because it is the primary embedding source)",
+    "passVideo": "vendor_pass_360.mp4; the three selected front frames are patch-bank/reference sources and excluded from test queries",
+    "multiReferenceCount": 4,
+    "patchBankSourcesPerHand": 4
+  },
+  "samplingPolicy": {
+    "videoFrameSeconds": [
+      10,
+      86
+    ],
+    "sameSourceGroup": "wearing-process-video-813664312.387157.mp4",
+    "independentSamples": false,
+    "note": "The two frames are far apart but belong to one video/person and count as one source group, not independent samples."
+  },
+  "samples": [
+    {
+      "sampleId": "vendor-pass-side",
+      "sourceFile": "/reference/vendor_pass_side.jpg",
+      "sourceGroup": "vendor-still:vendor-pass-side",
+      "timestampSeconds": null,
+      "label": "PASS",
+      "labelBasis": "vendor-confirmed PASS label; manual review confirms visible person/hand",
+      "manualReview": "Vendor-confirmed approved side-view still; pose manually visible.",
+      "sha256": "99743498d88edb4320cb92d5f0ec8d1a3ebad5722c3d882b0852ae3794ec0c2a",
+      "imageSize": {
+        "width": 768,
+        "height": 1024
+      },
+      "status": "evaluated",
+      "pose": {
+        "detected": true,
+        "inferenceMs": 136,
+        "frontFacing": {
+          "valid": false,
+          "reason": "臉部關鍵點不像正面對齊"
+        }
+      },
+      "hands": [
+        {
+          "id": "leftHand",
+          "roi": {
+            "x": 0.4930343263603117,
+            "y": 0.5718591078542259,
+            "width": 0.015219379275117044,
+            "height": 0.03501223547464091
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.59402,
+            "max": 0.644344,
+            "top3Mean": 0.621208,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.204913,
+            "globalTopK": 0.495849,
+            "globalMax": 0.575604,
+            "spatialMean": 0.229238,
+            "spatialTopK": 0.549927,
+            "spatialMax": 0.613272,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 378,
+            "top": 585,
+            "right": 391,
+            "bottom": 622
+          },
+          "roiCropFile": "hand-rois/vendor-pass-side__leftHand.png",
+          "roiCropSha256": "2f8b683adc9a7729f205065675bf87517a7e5f995af34d41452be13c7c766908",
+          "roiCropSizePx": {
+            "width": 13,
+            "height": 37
+          }
+        },
+        {
+          "id": "rightHand",
+          "roi": {
+            "x": 0.4976813059703757,
+            "y": 0.45992014882761245,
+            "width": 0.011925755865970859,
+            "height": 0.010386375920113015
+          },
+          "roiReliability": {
+            "reliable": false,
+            "reason": "右手定位不可靠：需要手腕、手肘及至少兩個手部關鍵點"
+          },
+          "available": false,
+          "mobileNetReason": "目前尚未提供現場 ROI",
+          "mobileNetCosine": {
+            "single": null,
+            "max": null,
+            "top3Mean": null,
+            "referenceCount": null
+          },
+          "patchAnomaly": null
+        }
+      ],
+      "timings": {
+        "photoDecodeMs": 1,
+        "roiPreparationMs": 13.5,
+        "ssimMs": 0.8,
+        "mobileNetDownloadMs": 176.8,
+        "mobileNetInitializationMs": 114,
+        "mobileNetInitializationState": "warm",
+        "mobileNetModelBytes": 3713737,
+        "mobileNetReferenceInferenceMs": 0,
+        "mobileNetInferenceMs": 12.3,
+        "mobileNetPreprocessMs": 2.9,
+        "mobileNetReferencePreprocessMs": 0,
+        "mobileNetInferenceTotalMs": 12.3,
+        "handFeatureExtractionMs": 0.9,
+        "handPatchDistanceMs": 1.7,
+        "handPatchAggregationMs": 0.1,
+        "handPatchTotalMs": 2.3,
+        "mobileNetCosineMs": 5.4,
+        "singleCosineMs": 0,
+        "maxCosineMs": 5.4,
+        "topKMeanMs": 0,
+        "mobileNetCompareMs": 22.5,
+        "mobileNetVectorDimension": 576,
+        "totalMs": 40.3,
+        "imageWidth": 768,
+        "imageHeight": 1024,
+        "poseInferenceMs": 136
+      },
+      "sourcePath": "public/reference/vendor_pass_side.jpg"
+    },
+    {
+      "sampleId": "vendor-pass-back",
+      "sourceFile": "/reference/vendor_pass_back.jpg",
+      "sourceGroup": "vendor-still:vendor-pass-back",
+      "timestampSeconds": null,
+      "label": "PASS",
+      "labelBasis": "vendor-confirmed PASS label; manual review confirms visible person/hand",
+      "manualReview": "Vendor-confirmed approved back-view still; pose manually visible.",
+      "sha256": "3504a93a7e17043a3061e24e56368465e73bef7b0a7c077971fd9659c29bcb87",
+      "imageSize": {
+        "width": 768,
+        "height": 1024
+      },
+      "status": "unavailable",
+      "pose": {
+        "detected": false,
+        "inferenceMs": 27
+      },
+      "hands": [],
+      "reason": "no_person",
+      "sourcePath": "public/reference/vendor_pass_back.jpg"
+    },
+    {
+      "sampleId": "process-t10",
+      "sourceFile": "/evaluation-data/hand/phase5-1-source-review/process-frames/t10.jpg",
+      "sourceGroup": "wearing-process-video-813664312.387157.mp4",
+      "timestampSeconds": 10,
+      "label": "NG",
+      "labelBasis": "manual visual confirmation of bare hands; glove-specific exploratory NG",
+      "manualReview": "Manual review: both bare hands visible while adjusting face mask before donning the gown; NG label is glove-only.",
+      "sha256": "09df9f977c6fc84f70c0cfdb11dfebc3f451dbd1f1f282e26d35f9bed821827b",
+      "imageSize": {
+        "width": 960,
+        "height": 540
+      },
+      "status": "evaluated",
+      "pose": {
+        "detected": true,
+        "inferenceMs": 44,
+        "frontFacing": {
+          "valid": true,
+          "reason": null
+        }
+      },
+      "hands": [
+        {
+          "id": "leftHand",
+          "roi": {
+            "x": 0.17934890770604364,
+            "y": 0.4331803836791729,
+            "width": 0.0666099786183734,
+            "height": 0.14130490285940495
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.421826,
+            "max": 0.478277,
+            "top3Mean": 0.452625,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.397099,
+            "globalTopK": 0.607687,
+            "globalMax": 0.657606,
+            "spatialMean": 0.500745,
+            "spatialTopK": 0.768292,
+            "spatialMax": 0.837315,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 172,
+            "top": 233,
+            "right": 237,
+            "bottom": 311
+          },
+          "roiCropFile": "hand-rois/process-t10__leftHand.png",
+          "roiCropSha256": "bb60d7fe3ac5b16f3749b5a6b9ab44d12c6d6783ddefdcfb431f557c972dd4c7",
+          "roiCropSizePx": {
+            "width": 65,
+            "height": 78
+          }
+        },
+        {
+          "id": "rightHand",
+          "roi": {
+            "x": 0.12390387827450727,
+            "y": 0.3581269302337383,
+            "width": 0.062110245645196765,
+            "height": 0.16065422420987152
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.614244,
+            "max": 0.614244,
+            "top3Mean": 0.611802,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.347851,
+            "globalTopK": 0.688035,
+            "globalMax": 0.72398,
+            "spatialMean": 0.422062,
+            "spatialTopK": 0.742461,
+            "spatialMax": 0.806937,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 118,
+            "top": 193,
+            "right": 179,
+            "bottom": 281
+          },
+          "roiCropFile": "hand-rois/process-t10__rightHand.png",
+          "roiCropSha256": "43884a7d50b2668f0109f65579683db8463207f9a67dee37f9920ae02127d71a",
+          "roiCropSizePx": {
+            "width": 61,
+            "height": 88
+          }
+        }
+      ],
+      "timings": {
+        "photoDecodeMs": 0.7,
+        "roiPreparationMs": 6.7,
+        "ssimMs": 0.3,
+        "mobileNetDownloadMs": 176.8,
+        "mobileNetInitializationMs": 114,
+        "mobileNetInitializationState": "warm",
+        "mobileNetModelBytes": 3713737,
+        "mobileNetReferenceInferenceMs": 0,
+        "mobileNetInferenceMs": 19.2,
+        "mobileNetPreprocessMs": 2.2,
+        "mobileNetReferencePreprocessMs": 0,
+        "mobileNetInferenceTotalMs": 19.2,
+        "handFeatureExtractionMs": 0.7,
+        "handPatchDistanceMs": 3.8,
+        "handPatchAggregationMs": 0.1,
+        "handPatchTotalMs": 4.2,
+        "mobileNetCosineMs": 0.5,
+        "singleCosineMs": 0.1,
+        "maxCosineMs": 0.4,
+        "topKMeanMs": 0,
+        "mobileNetCompareMs": 22.9,
+        "mobileNetVectorDimension": 576,
+        "totalMs": 34.9,
+        "imageWidth": 960,
+        "imageHeight": 540,
+        "poseInferenceMs": 44
+      },
+      "sourcePath": "evaluation-data/hand/phase5-1-source-review/process-frames/t10.jpg"
+    },
+    {
+      "sampleId": "process-t86",
+      "sourceFile": "/evaluation-data/hand/phase5-1-source-review/process-frames/t86.jpg",
+      "sourceGroup": "wearing-process-video-813664312.387157.mp4",
+      "timestampSeconds": 86,
+      "label": "NG",
+      "labelBasis": "manual visual confirmation of bare hands; glove-specific exploratory NG",
+      "manualReview": "Manual review: both exposed hands visible after the gowning sequence; NG label is glove-only.",
+      "sha256": "c77b777c37baf5c9e357ebb77b408112b8c016a4c684853949335557ff47954d",
+      "imageSize": {
+        "width": 960,
+        "height": 540
+      },
+      "status": "unavailable",
+      "pose": {
+        "detected": false,
+        "inferenceMs": 41
+      },
+      "hands": [],
+      "reason": "no_person",
+      "sourcePath": "evaluation-data/hand/phase5-1-source-review/process-frames/t86.jpg"
+    },
+    {
+      "sampleId": "existing-ng-no-ppe",
+      "sourceFile": "/evaluation-data/hand/ng_no_ppe.jpg",
+      "sourceGroup": "existing-ng-photo-set",
+      "timestampSeconds": null,
+      "label": "NG",
+      "labelBasis": "manual visual confirmation of bare hands; glove-specific exploratory NG",
+      "manualReview": "Existing project hand-test image; manual review confirms both bare hands.",
+      "sha256": "ea4274d68b3ca46484c43afba16134aa35eebdd6f5076a7ad668107ca6e30df7",
+      "imageSize": {
+        "width": 720,
+        "height": 1280
+      },
+      "status": "evaluated",
+      "pose": {
+        "detected": true,
+        "inferenceMs": 44,
+        "frontFacing": {
+          "valid": true,
+          "reason": null
+        }
+      },
+      "hands": [
+        {
+          "id": "leftHand",
+          "roi": {
+            "x": 0.6297904434536602,
+            "y": 0.4888469222440148,
+            "width": 0.07153879881680185,
+            "height": 0.1146234142342109
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.43689,
+            "max": 0.498757,
+            "top3Mean": 0.474516,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.18014,
+            "globalTopK": 0.478372,
+            "globalMax": 0.515638,
+            "spatialMean": 0.215104,
+            "spatialTopK": 0.567902,
+            "spatialMax": 0.680322,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 453,
+            "top": 625,
+            "right": 505,
+            "bottom": 773
+          },
+          "roiCropFile": "hand-rois/existing-ng-no-ppe__leftHand.png",
+          "roiCropSha256": "3f0d207a49194a081e43bb496aea79f396dfc27ab270d20f95fe46ffc832c36c",
+          "roiCropSizePx": {
+            "width": 52,
+            "height": 148
+          }
+        },
+        {
+          "id": "rightHand",
+          "roi": {
+            "x": 0.22777216525746155,
+            "y": 0.48868916313911015,
+            "width": 0.0847089280143598,
+            "height": 0.11227086411975522
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.506721,
+            "max": 0.633185,
+            "top3Mean": 0.585254,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.193335,
+            "globalTopK": 0.460297,
+            "globalMax": 0.49703,
+            "spatialMean": 0.232652,
+            "spatialTopK": 0.522684,
+            "spatialMax": 0.589308,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 163,
+            "top": 625,
+            "right": 225,
+            "bottom": 770
+          },
+          "roiCropFile": "hand-rois/existing-ng-no-ppe__rightHand.png",
+          "roiCropSha256": "86a39a045c21c8c4339d18b038abd4929594659a927cf84c042c667c9dce3d4a",
+          "roiCropSizePx": {
+            "width": 62,
+            "height": 145
+          }
+        }
+      ],
+      "timings": {
+        "photoDecodeMs": 1,
+        "roiPreparationMs": 8,
+        "ssimMs": 0.4,
+        "mobileNetDownloadMs": 176.8,
+        "mobileNetInitializationMs": 114,
+        "mobileNetInitializationState": "warm",
+        "mobileNetModelBytes": 3713737,
+        "mobileNetReferenceInferenceMs": 0,
+        "mobileNetInferenceMs": 18.4,
+        "mobileNetPreprocessMs": 2.2,
+        "mobileNetReferencePreprocessMs": 0,
+        "mobileNetInferenceTotalMs": 18.4,
+        "handFeatureExtractionMs": 0.4,
+        "handPatchDistanceMs": 2,
+        "handPatchAggregationMs": 0,
+        "handPatchTotalMs": 2.1,
+        "mobileNetCosineMs": 0.4,
+        "singleCosineMs": 0.2,
+        "maxCosineMs": 0.2,
+        "topKMeanMs": 0,
+        "mobileNetCompareMs": 21.8,
+        "mobileNetVectorDimension": 576,
+        "totalMs": 33.4,
+        "imageWidth": 720,
+        "imageHeight": 1280,
+        "poseInferenceMs": 44
+      },
+      "sourcePath": "evaluation-data/hand/ng_no_ppe.jpg"
+    },
+    {
+      "sampleId": "existing-ng-green",
+      "sourceFile": "/evaluation-data/hand/ng_no_gloves_green.jpg",
+      "sourceGroup": "existing-ng-photo-set",
+      "timestampSeconds": null,
+      "label": "NG",
+      "labelBasis": "manual visual confirmation of bare hands; glove-specific exploratory NG",
+      "manualReview": "Existing project hand-test image; manual review confirms exposed hands.",
+      "sha256": "a59124f8b7caf209d77c4711bef855d183e65e2897f35cf05a9390b962843805",
+      "imageSize": {
+        "width": 335,
+        "height": 500
+      },
+      "status": "evaluated",
+      "pose": {
+        "detected": true,
+        "inferenceMs": 41,
+        "frontFacing": {
+          "valid": true,
+          "reason": null
+        }
+      },
+      "hands": [
+        {
+          "id": "leftHand",
+          "roi": {
+            "x": 0.6272328428651701,
+            "y": 0.4280131106079924,
+            "width": 0.06617285167658127,
+            "height": 0.09925244483082313
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.622365,
+            "max": 0.638288,
+            "top3Mean": 0.627956,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.240044,
+            "globalTopK": 0.662015,
+            "globalMax": 0.737131,
+            "spatialMean": 0.277528,
+            "spatialTopK": 0.740441,
+            "spatialMax": 0.902865,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 210,
+            "top": 214,
+            "right": 233,
+            "bottom": 264
+          },
+          "roiCropFile": "hand-rois/existing-ng-green__leftHand.png",
+          "roiCropSha256": "9dcff27d561696d0afdc17a7d49b353919f3bc77722b03f6b99a729fb0690433",
+          "roiCropSizePx": {
+            "width": 23,
+            "height": 50
+          }
+        },
+        {
+          "id": "rightHand",
+          "roi": {
+            "x": 0.38284735590154956,
+            "y": 0.434418735240919,
+            "width": 0.08132435846136876,
+            "height": 0.10226250632842021
+          },
+          "roiReliability": {
+            "reliable": true
+          },
+          "available": true,
+          "mobileNetReason": null,
+          "mobileNetCosine": {
+            "single": 0.544485,
+            "max": 0.611672,
+            "top3Mean": 0.590015,
+            "referenceCount": 4
+          },
+          "patchAnomaly": {
+            "globalMean": 0.282709,
+            "globalTopK": 0.628574,
+            "globalMax": 0.70364,
+            "spatialMean": 0.33516,
+            "spatialTopK": 0.737275,
+            "spatialMax": 0.775282,
+            "queryPatchCount": 49,
+            "referencePatchCount": 196,
+            "referenceSourceCount": 4
+          },
+          "sourceCropBoundsPx": {
+            "left": 128,
+            "top": 217,
+            "right": 156,
+            "bottom": 269
+          },
+          "roiCropFile": "hand-rois/existing-ng-green__rightHand.png",
+          "roiCropSha256": "2da1dd17e8334ff8463bd295e1a0f3de95a63711eb3941b8d59c8e966bf82852",
+          "roiCropSizePx": {
+            "width": 28,
+            "height": 52
+          }
+        }
+      ],
+      "timings": {
+        "photoDecodeMs": 0.7,
+        "roiPreparationMs": 4.5,
+        "ssimMs": 0.3,
+        "mobileNetDownloadMs": 176.8,
+        "mobileNetInitializationMs": 114,
+        "mobileNetInitializationState": "warm",
+        "mobileNetModelBytes": 3713737,
+        "mobileNetReferenceInferenceMs": 0,
+        "mobileNetInferenceMs": 21.5,
+        "mobileNetPreprocessMs": 2.2,
+        "mobileNetReferencePreprocessMs": 0,
+        "mobileNetInferenceTotalMs": 21.5,
+        "handFeatureExtractionMs": 0.6,
+        "handPatchDistanceMs": 2.9,
+        "handPatchAggregationMs": 0,
+        "handPatchTotalMs": 3.2,
+        "mobileNetCosineMs": 0.5,
+        "singleCosineMs": 0.1,
+        "maxCosineMs": 0.4,
+        "topKMeanMs": 0,
+        "mobileNetCompareMs": 25.5,
+        "mobileNetVectorDimension": 576,
+        "totalMs": 34.2,
+        "imageWidth": 335,
+        "imageHeight": 500,
+        "poseInferenceMs": 41
+      },
+      "sourcePath": "evaluation-data/hand/ng_no_gloves_green.jpg"
+    }
+  ],
+  "exclusions": [
+    {
+      "source": "vendor_pass_front.jpg",
+      "label": "PASS",
+      "reason": "Excluded as a test query because it is the base reference; self-comparison is only a pipeline check."
+    },
+    {
+      "source": "reference-sources/vendor_pass_360.mp4 selected frames at 5.602, 6.536, 7.469 seconds",
+      "label": "PASS",
+      "reason": "These frames already form the multi-reference embedding and Patch Bank; excluded from test scoring to prevent reference leakage."
+    }
+  ],
+  "limitations": [
+    "Only one process video/person group; its two sampled frames are not independent.",
+    "Two pre-existing NG photographs are the only separate NG photo sources; no NG capture/session diversity is available.",
+    "Vendor side/back views may not align with front-view ROI bank and are exploratory only.",
+    "The front vendor still and selected front frames used to build references are excluded from test samples.",
+    "Scores are cosine similarities and patch anomaly distances, not probabilities; no threshold/accuracy is produced.",
+    "The source process video is a screen-recording view; screen glare/moire and small hands can affect ROIs."
+  ],
+  "summary": {
+    "sampleFramesAttempted": 6,
+    "sampleFramesWithAnyScoredHand": 4,
+    "scoredHandRois": 7,
+    "vendorPassHandRoisScored": 1,
+    "gloveNgHandRoisScored": 6,
+    "independentProcessVideoGroups": 1,
+    "formalThresholdSet": false,
+    "accuracyClaimed": false,
+    "interpretation": "Exploratory only: one vendor PASS hand ROI was scoreable and only one side; six glove-NG hand ROIs were scoreable across the one process-video group and two existing photos. This does not support an operating threshold or acceptance/rejection rate."
+  },
+  "cropArtifactDirectory": "evaluation-data/hand/phase5-1-source-review/hand-rois/",
+  "status": "SUPERSEDED_WRONG_VIDEO_SOURCE",
+  "superseded_by": "evaluation-data/hand/phase5-1-correct-video-review/phase5-1-hand-feasibility-correct-video.json",
+  "superseded_reason": "This earlier exploratory report used 813664312.387157.mp4, which the user clarified is not the correct wearing-process video. Do not use its process-video observations as evidence for Phase 5-1."
+}

@@ -30,11 +30,11 @@
     <p v-if="loadError" class="history-load-error" role="alert">{{ loadError }}</p>
     <div class="history-table panel">
       <div class="history-row history-table__header-row"><span>檢查編號</span><span>操作員</span><span>檢查時間</span><span>結果</span><span></span></div>
-      <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :class="{ 'history-row--failed': !entry.passed }" :to="`/history/${entry.id}`">
+      <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :class="{ 'history-row--failed': getStatus(entry) === 'NG', 'history-row--unknown': getStatus(entry) === 'UNKNOWN' }" :to="`/history/${entry.id}`">
         <strong>{{ entry.inspection_code }}</strong>
         <span>{{ formatOperatorNo(entry.operator_no) }}</span>
         <span>{{ entry.inspect_time }}</span>
-        <span><b class="result-badge" :class="entry.passed ? 'result-badge--passed' : 'result-badge--failed'">{{ entry.passed ? '通過' : '未通過' }}</b></span>
+        <span><b class="result-badge" :class="`result-badge--${getStatus(entry).toLowerCase()}`">{{ statusLabel(getStatus(entry)) }}</b></span>
         <span class="history-row__open-indicator">→</span>
       </RouterLink>
       <div v-if="!isLoading && entries.length === 0" class="empty-state">目前沒有符合條件的紀錄。</div>
@@ -52,7 +52,8 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { getAllInspections, getFailedInspections, getPassedInspections } from '../services/database'
+import { getAllInspections, getFailedInspections, getPassedInspections, getSimulatedInspections, getUnknownInspections } from '../services/database'
+import { getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import '../assets/styles/HistoryView.css'
 
@@ -61,7 +62,7 @@ const startDate = ref('')
 const endDate = ref('')
 const currentPage = ref(1)
 const pageSize = 10
-const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }]
+const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }, { key: 'unknown', label: '無法判定' }, { key: 'simulation', label: '測試範例' }]
 const entries = ref([])
 const allCount = ref(0)
 const isLoading = ref(true)
@@ -94,8 +95,12 @@ async function refreshEntries() {
         ? getPassedInspections(dateFilters)
         : filter.value === 'failed'
           ? getFailedInspections(dateFilters)
-          : getAllInspections(dateFilters),
-      getAllInspections(),
+          : filter.value === 'unknown'
+            ? getUnknownInspections(dateFilters)
+            : filter.value === 'simulation'
+              ? getSimulatedInspections(dateFilters)
+              : getAllInspections(dateFilters),
+      getAllInspections(dateFilters),
     ])
     if (requestId !== requestNumber) return
     entries.value = filtered
@@ -108,6 +113,9 @@ async function refreshEntries() {
     if (requestId === requestNumber) isLoading.value = false
   }
 }
+
+function getStatus(entry) { return getOverallInspectionStatus(entry) }
+function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定' }
 
 function clearDateRange() {
   startDate.value = ''

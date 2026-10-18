@@ -1,0 +1,3341 @@
+{
+  "schemaVersion": 1,
+  "decisionMode": "demo",
+  "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity against 4 vendor-confirmed PASS ROI features; per-ROI threshold + existing five-item Rule Engine",
+  "thresholdVersion": "phase5-demo-v1",
+  "generatedAt": "2026-10-17T12:48:37.792Z",
+  "calibrationStatus": "uncalibrated_demo",
+  "referenceManifest": "/reference/vendor_pass_demo_regions.json",
+  "referenceCounts": {
+    "hood": 4,
+    "mask": 4,
+    "fullSuit": 4,
+    "zipper": 4,
+    "leftHand": 4,
+    "rightHand": 4,
+    "leftFoot": 4,
+    "rightFoot": 4
+  },
+  "samples": [
+    {
+      "sampleId": "vendor-pass-front",
+      "source": "/reference/vendor_pass_front.jpg",
+      "sourceGroup": "vendor-pass-photo",
+      "manualLabel": {
+        "overall": "PASS",
+        "items": {
+          "hood": "PASS",
+          "mask": "PASS",
+          "suit": "PASS",
+          "gloves": "PASS",
+          "shoes": "PASS"
+        },
+        "basis": "廠商確認的正面 PASS 標準照片。"
+      },
+      "imageSize": {
+        "width": 768,
+        "height": 1024
+      },
+      "pose": {
+        "detected": true,
+        "inferenceMs": 138,
+        "wallMs": 347.1,
+        "completeBody": true
+      },
+      "prediction": {
+        "source": "ai",
+        "status": "PASS",
+        "overallStatus": "PASS",
+        "overallReason": "",
+        "passed": true,
+        "items": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.936499,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.936499
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.936499,
+              "topKMeanCosine": 0.9094196666666666
+            },
+            "inferenceDetailMs": 116.6,
+            "similarityMs": 0.3,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 116.6,
+            "cropMs": 0.5,
+            "passed": true
+          },
+          "mask": {
+            "status": "PASS",
+            "score": 0.861182,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.861182
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.861182,
+              "topKMeanCosine": 0.8331203333333334
+            },
+            "inferenceDetailMs": 115.3,
+            "similarityMs": 0.2,
+            "reason": "",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 115.3,
+            "cropMs": 0.5,
+            "passed": true
+          },
+          "suit": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "fullSuit",
+              "zipper"
+            ],
+            "inferenceMs": 229.5,
+            "cropMs": 0.7,
+            "passed": true,
+            "regions": {
+              "fullSuit": {
+                "status": "PASS",
+                "score": 0.857506,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.65,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.857506
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.857506,
+                  "topKMeanCosine": 0.8372936666666666
+                },
+                "inferenceDetailMs": 114.7,
+                "similarityMs": 0.2,
+                "reason": "",
+                "roiIds": [
+                  "fullSuit"
+                ],
+                "inferenceMs": 114.7,
+                "cropMs": 0.4,
+                "passed": true
+              },
+              "zipper": {
+                "status": "PASS",
+                "score": 0.841989,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.841989
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.841989,
+                  "topKMeanCosine": 0.756176
+                },
+                "inferenceDetailMs": 114.8,
+                "similarityMs": 0.1,
+                "reason": "",
+                "roiIds": [
+                  "zipper"
+                ],
+                "inferenceMs": 114.8,
+                "cropMs": 0.3,
+                "passed": true
+              }
+            }
+          },
+          "gloves": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "leftHand",
+              "rightHand"
+            ],
+            "inferenceMs": 230.8,
+            "cropMs": 0.4,
+            "passed": true,
+            "regions": {
+              "leftHand": {
+                "status": "PASS",
+                "score": 0.789802,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+                  "sourceId": "vendor360_028",
+                  "similarity": 0.789802
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.789802,
+                  "topKMeanCosine": 0.7558943333333333
+                },
+                "inferenceDetailMs": 114.6,
+                "similarityMs": 0.6,
+                "reason": "",
+                "roiIds": [
+                  "leftHand"
+                ],
+                "inferenceMs": 114.6,
+                "cropMs": 0.2,
+                "passed": true
+              },
+              "rightHand": {
+                "status": "PASS",
+                "score": 0.866943,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.866943
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.866943,
+                  "topKMeanCosine": 0.816917
+                },
+                "inferenceDetailMs": 116.2,
+                "similarityMs": 0.2,
+                "reason": "",
+                "roiIds": [
+                  "rightHand"
+                ],
+                "inferenceMs": 116.2,
+                "cropMs": 0.2,
+                "passed": true
+              }
+            }
+          },
+          "shoes": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "leftFoot",
+              "rightFoot"
+            ],
+            "inferenceMs": 231.5,
+            "cropMs": 0.4,
+            "passed": true,
+            "regions": {
+              "leftFoot": {
+                "status": "PASS",
+                "score": 0.791658,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.791658
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.791658,
+                  "topKMeanCosine": 0.7481863333333334
+                },
+                "inferenceDetailMs": 116,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "leftFoot"
+                ],
+                "inferenceMs": 116,
+                "cropMs": 0.2,
+                "passed": true
+              },
+              "rightFoot": {
+                "status": "PASS",
+                "score": 0.754753,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.62,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 3,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+                  "sourceId": "vendor360_028",
+                  "similarity": 0.754753
+                },
+                "scoreDetails": {
+                  "singleCosine": null,
+                  "maxCosine": 0.754753,
+                  "topKMeanCosine": 0.7508953333333332
+                },
+                "inferenceDetailMs": 115.5,
+                "similarityMs": 0.1,
+                "reason": "",
+                "roiIds": [
+                  "rightFoot"
+                ],
+                "inferenceMs": 115.5,
+                "cropMs": 0.2,
+                "passed": true
+              }
+            }
+          }
+        },
+        "regions": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.936499,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.936499
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.936499,
+              "topKMeanCosine": 0.9094196666666666
+            },
+            "inferenceDetailMs": 116.6,
+            "similarityMs": 0.3,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 116.6,
+            "cropMs": 0.5,
+            "passed": true
+          },
+          "mask": {
+            "status": "PASS",
+            "score": 0.861182,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.861182
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.861182,
+              "topKMeanCosine": 0.8331203333333334
+            },
+            "inferenceDetailMs": 115.3,
+            "similarityMs": 0.2,
+            "reason": "",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 115.3,
+            "cropMs": 0.5,
+            "passed": true
+          },
+          "fullSuit": {
+            "status": "PASS",
+            "score": 0.857506,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.857506
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.857506,
+              "topKMeanCosine": 0.8372936666666666
+            },
+            "inferenceDetailMs": 114.7,
+            "similarityMs": 0.2,
+            "reason": "",
+            "roiIds": [
+              "fullSuit"
+            ],
+            "inferenceMs": 114.7,
+            "cropMs": 0.4,
+            "passed": true
+          },
+          "zipper": {
+            "status": "PASS",
+            "score": 0.841989,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.841989
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.841989,
+              "topKMeanCosine": 0.756176
+            },
+            "inferenceDetailMs": 114.8,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "zipper"
+            ],
+            "inferenceMs": 114.8,
+            "cropMs": 0.3,
+            "passed": true
+          },
+          "leftHand": {
+            "status": "PASS",
+            "score": 0.789802,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.789802
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.789802,
+              "topKMeanCosine": 0.7558943333333333
+            },
+            "inferenceDetailMs": 114.6,
+            "similarityMs": 0.6,
+            "reason": "",
+            "roiIds": [
+              "leftHand"
+            ],
+            "inferenceMs": 114.6,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "rightHand": {
+            "status": "PASS",
+            "score": 0.866943,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.866943
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.866943,
+              "topKMeanCosine": 0.816917
+            },
+            "inferenceDetailMs": 116.2,
+            "similarityMs": 0.2,
+            "reason": "",
+            "roiIds": [
+              "rightHand"
+            ],
+            "inferenceMs": 116.2,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "leftFoot": {
+            "status": "PASS",
+            "score": 0.791658,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.791658
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.791658,
+              "topKMeanCosine": 0.7481863333333334
+            },
+            "inferenceDetailMs": 116,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "leftFoot"
+            ],
+            "inferenceMs": 116,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "rightFoot": {
+            "status": "PASS",
+            "score": 0.754753,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.62,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.754753
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.754753,
+              "topKMeanCosine": 0.7508953333333332
+            },
+            "inferenceDetailMs": 115.5,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "rightFoot"
+            ],
+            "inferenceMs": 115.5,
+            "cropMs": 0.2,
+            "passed": true
+          }
+        },
+        "summary": "",
+        "ngReason": null,
+        "inferenceTime": 923.7,
+        "method": "mobilenet_demo_thresholds_and_rule_engine",
+        "poseWallMs": 347.09999999403954,
+        "poseInferenceMs": 138,
+        "pipelineStartedAt": 406.39999997615814,
+        "timings": {
+          "poseWallMs": 347.09999999403954,
+          "poseInferenceMs": 138,
+          "pipelineStartedAt": 406.39999997615814,
+          "regionCropMs": {
+            "hood": 0.5,
+            "mask": 0.5,
+            "fullSuit": 0.4,
+            "zipper": 0.3,
+            "leftHand": 0.2,
+            "rightHand": 0.2,
+            "leftFoot": 0.2,
+            "rightFoot": 0.2
+          },
+          "regionInferenceMs": {
+            "hood": 116.6,
+            "mask": 115.3,
+            "fullSuit": 114.7,
+            "zipper": 114.8,
+            "leftHand": 114.6,
+            "rightHand": 116.2,
+            "leftFoot": 116,
+            "rightFoot": 115.5
+          },
+          "totalRoiCropMs": 2.5000000000000004,
+          "decisionMs": 429,
+          "ruleEngineMs": 0.1,
+          "endToEndMs": 840.1,
+          "aiModelsConfigured": true
+        },
+        "decisionMode": "demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "thresholdVersion": "phase5-demo-v1",
+        "referenceVersion": "vendor-pass-demo-regions-v1",
+        "thresholds": {
+          "hood": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+          },
+          "mask": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+          },
+          "fullSuit": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+          },
+          "zipper": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+          },
+          "leftHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+          },
+          "rightHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+          },
+          "leftFoot": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+          },
+          "rightFoot": {
+            "threshold": 0.62,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.755); low engineering setting to tolerate side asymmetry, with known overlap risk"
+          }
+        }
+      },
+      "durationMs": 840.1,
+      "comparison": {
+        "overallMatch": true,
+        "itemMatches": {
+          "hood": true,
+          "mask": true,
+          "suit": true,
+          "gloves": true,
+          "shoes": true
+        }
+      }
+    },
+    {
+      "sampleId": "ng-no-ppe",
+      "source": "/evaluation-data/hand/ng_no_ppe.jpg",
+      "sourceGroup": "existing-ng-photo",
+      "manualLabel": {
+        "overall": "NG",
+        "items": {
+          "hood": "NG",
+          "mask": "NG",
+          "suit": "NG",
+          "gloves": "NG",
+          "shoes": "NG"
+        },
+        "basis": "人工檢視：一般服裝，沒有帽、口罩、連身衣、手套或無塵鞋。"
+      },
+      "imageSize": {
+        "width": 720,
+        "height": 1280
+      },
+      "pose": {
+        "detected": true,
+        "inferenceMs": 52,
+        "wallMs": 51.9,
+        "completeBody": true
+      },
+      "prediction": {
+        "source": "ai",
+        "status": "NG",
+        "overallStatus": "NG",
+        "overallReason": "MobileNet Max Cosine 0.538 低於 Demo 門檻 0.70。；MobileNet Max Cosine 0.498 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+        "passed": false,
+        "items": {
+          "hood": {
+            "status": "NG",
+            "score": 0.538063,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.538063
+            },
+            "scoreDetails": {
+              "singleCosine": 0.480695,
+              "maxCosine": 0.538063,
+              "topKMeanCosine": 0.5188396666666666
+            },
+            "inferenceDetailMs": 91.5,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.538 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 91.5,
+            "cropMs": 0.5,
+            "passed": false
+          },
+          "mask": {
+            "status": "NG",
+            "score": 0.497956,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.497956
+            },
+            "scoreDetails": {
+              "singleCosine": 0.438429,
+              "maxCosine": 0.497956,
+              "topKMeanCosine": 0.4711476666666667
+            },
+            "inferenceDetailMs": 90.8,
+            "similarityMs": 0.1,
+            "reason": "MobileNet Max Cosine 0.498 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 90.8,
+            "cropMs": 0.4,
+            "passed": false
+          },
+          "suit": {
+            "status": "NG",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "fullSuit",
+              "zipper"
+            ],
+            "inferenceMs": 179.5,
+            "cropMs": 0.5,
+            "passed": false,
+            "regions": {
+              "fullSuit": {
+                "status": "NG",
+                "score": 0.583668,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.65,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.583668
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.583668,
+                  "maxCosine": 0.583668,
+                  "topKMeanCosine": 0.5435406666666668
+                },
+                "inferenceDetailMs": 90.1,
+                "similarityMs": 0.1,
+                "reason": "MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。",
+                "roiIds": [
+                  "fullSuit"
+                ],
+                "inferenceMs": 90.1,
+                "cropMs": 0.3,
+                "passed": false
+              },
+              "zipper": {
+                "status": "PASS",
+                "score": 0.758375,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.758375
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.758375,
+                  "maxCosine": 0.758375,
+                  "topKMeanCosine": 0.6860163333333333
+                },
+                "inferenceDetailMs": 89.4,
+                "similarityMs": 0.5,
+                "reason": "",
+                "roiIds": [
+                  "zipper"
+                ],
+                "inferenceMs": 89.4,
+                "cropMs": 0.2,
+                "passed": true
+              }
+            }
+          },
+          "gloves": {
+            "status": "NG",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "leftHand",
+              "rightHand"
+            ],
+            "inferenceMs": 176.7,
+            "cropMs": 0.4,
+            "passed": false,
+            "regions": {
+              "leftHand": {
+                "status": "NG",
+                "score": 0.571862,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.571862
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.485277,
+                  "maxCosine": 0.571862,
+                  "topKMeanCosine": 0.5275223333333333
+                },
+                "inferenceDetailMs": 88.7,
+                "similarityMs": 0.2,
+                "reason": "MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。",
+                "roiIds": [
+                  "leftHand"
+                ],
+                "inferenceMs": 88.7,
+                "cropMs": 0.2,
+                "passed": false
+              },
+              "rightHand": {
+                "status": "NG",
+                "score": 0.602758,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.602758
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.543509,
+                  "maxCosine": 0.602758,
+                  "topKMeanCosine": 0.5769380000000001
+                },
+                "inferenceDetailMs": 88,
+                "similarityMs": 0.1,
+                "reason": "MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。",
+                "roiIds": [
+                  "rightHand"
+                ],
+                "inferenceMs": 88,
+                "cropMs": 0.2,
+                "passed": false
+              }
+            }
+          },
+          "shoes": {
+            "status": "NG",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "leftFoot",
+              "rightFoot"
+            ],
+            "inferenceMs": 172.8,
+            "cropMs": 0.30000000000000004,
+            "passed": false,
+            "regions": {
+              "leftFoot": {
+                "status": "NG",
+                "score": 0.62702,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.62702
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.62702,
+                  "maxCosine": 0.62702,
+                  "topKMeanCosine": 0.6095940000000001
+                },
+                "inferenceDetailMs": 86.8,
+                "similarityMs": 0,
+                "reason": "MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+                "roiIds": [
+                  "leftFoot"
+                ],
+                "inferenceMs": 86.8,
+                "cropMs": 0.2,
+                "passed": false
+              },
+              "rightFoot": {
+                "status": "PASS",
+                "score": 0.649116,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.62,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+                  "sourceId": "vendor360_028",
+                  "similarity": 0.649116
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.584373,
+                  "maxCosine": 0.649116,
+                  "topKMeanCosine": 0.616728
+                },
+                "inferenceDetailMs": 86,
+                "similarityMs": 0.2,
+                "reason": "",
+                "roiIds": [
+                  "rightFoot"
+                ],
+                "inferenceMs": 86,
+                "cropMs": 0.1,
+                "passed": true
+              }
+            }
+          }
+        },
+        "regions": {
+          "hood": {
+            "status": "NG",
+            "score": 0.538063,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.538063
+            },
+            "scoreDetails": {
+              "singleCosine": 0.480695,
+              "maxCosine": 0.538063,
+              "topKMeanCosine": 0.5188396666666666
+            },
+            "inferenceDetailMs": 91.5,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.538 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 91.5,
+            "cropMs": 0.5,
+            "passed": false
+          },
+          "mask": {
+            "status": "NG",
+            "score": 0.497956,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.497956
+            },
+            "scoreDetails": {
+              "singleCosine": 0.438429,
+              "maxCosine": 0.497956,
+              "topKMeanCosine": 0.4711476666666667
+            },
+            "inferenceDetailMs": 90.8,
+            "similarityMs": 0.1,
+            "reason": "MobileNet Max Cosine 0.498 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 90.8,
+            "cropMs": 0.4,
+            "passed": false
+          },
+          "fullSuit": {
+            "status": "NG",
+            "score": 0.583668,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.583668
+            },
+            "scoreDetails": {
+              "singleCosine": 0.583668,
+              "maxCosine": 0.583668,
+              "topKMeanCosine": 0.5435406666666668
+            },
+            "inferenceDetailMs": 90.1,
+            "similarityMs": 0.1,
+            "reason": "MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "fullSuit"
+            ],
+            "inferenceMs": 90.1,
+            "cropMs": 0.3,
+            "passed": false
+          },
+          "zipper": {
+            "status": "PASS",
+            "score": 0.758375,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.758375
+            },
+            "scoreDetails": {
+              "singleCosine": 0.758375,
+              "maxCosine": 0.758375,
+              "topKMeanCosine": 0.6860163333333333
+            },
+            "inferenceDetailMs": 89.4,
+            "similarityMs": 0.5,
+            "reason": "",
+            "roiIds": [
+              "zipper"
+            ],
+            "inferenceMs": 89.4,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "leftHand": {
+            "status": "NG",
+            "score": 0.571862,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.571862
+            },
+            "scoreDetails": {
+              "singleCosine": 0.485277,
+              "maxCosine": 0.571862,
+              "topKMeanCosine": 0.5275223333333333
+            },
+            "inferenceDetailMs": 88.7,
+            "similarityMs": 0.2,
+            "reason": "MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "leftHand"
+            ],
+            "inferenceMs": 88.7,
+            "cropMs": 0.2,
+            "passed": false
+          },
+          "rightHand": {
+            "status": "NG",
+            "score": 0.602758,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.602758
+            },
+            "scoreDetails": {
+              "singleCosine": 0.543509,
+              "maxCosine": 0.602758,
+              "topKMeanCosine": 0.5769380000000001
+            },
+            "inferenceDetailMs": 88,
+            "similarityMs": 0.1,
+            "reason": "MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "rightHand"
+            ],
+            "inferenceMs": 88,
+            "cropMs": 0.2,
+            "passed": false
+          },
+          "leftFoot": {
+            "status": "NG",
+            "score": 0.62702,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.62702
+            },
+            "scoreDetails": {
+              "singleCosine": 0.62702,
+              "maxCosine": 0.62702,
+              "topKMeanCosine": 0.6095940000000001
+            },
+            "inferenceDetailMs": 86.8,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "leftFoot"
+            ],
+            "inferenceMs": 86.8,
+            "cropMs": 0.2,
+            "passed": false
+          },
+          "rightFoot": {
+            "status": "PASS",
+            "score": 0.649116,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.62,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.649116
+            },
+            "scoreDetails": {
+              "singleCosine": 0.584373,
+              "maxCosine": 0.649116,
+              "topKMeanCosine": 0.616728
+            },
+            "inferenceDetailMs": 86,
+            "similarityMs": 0.2,
+            "reason": "",
+            "roiIds": [
+              "rightFoot"
+            ],
+            "inferenceMs": 86,
+            "cropMs": 0.1,
+            "passed": true
+          }
+        },
+        "summary": "MobileNet Max Cosine 0.538 低於 Demo 門檻 0.70。；MobileNet Max Cosine 0.498 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+        "ngReason": "MobileNet Max Cosine 0.538 低於 Demo 門檻 0.70。；MobileNet Max Cosine 0.498 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.584 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.572 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.603 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.627 低於 Demo 門檻 0.70。",
+        "inferenceTime": 711.3,
+        "method": "mobilenet_demo_thresholds_and_rule_engine",
+        "poseWallMs": 51.900000005960464,
+        "poseInferenceMs": 52,
+        "pipelineStartedAt": 1246.5999999940395,
+        "timings": {
+          "poseWallMs": 51.900000005960464,
+          "poseInferenceMs": 52,
+          "pipelineStartedAt": 1246.5999999940395,
+          "regionCropMs": {
+            "hood": 0.5,
+            "mask": 0.4,
+            "fullSuit": 0.3,
+            "zipper": 0.2,
+            "leftHand": 0.2,
+            "rightHand": 0.2,
+            "leftFoot": 0.2,
+            "rightFoot": 0.1
+          },
+          "regionInferenceMs": {
+            "hood": 91.5,
+            "mask": 90.8,
+            "fullSuit": 90.1,
+            "zipper": 89.4,
+            "leftHand": 88.7,
+            "rightHand": 88,
+            "leftFoot": 86.8,
+            "rightFoot": 86
+          },
+          "totalRoiCropMs": 2.0999999999999996,
+          "decisionMs": 109.7,
+          "ruleEngineMs": 0.1,
+          "endToEndMs": 199.5,
+          "aiModelsConfigured": true
+        },
+        "decisionMode": "demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "thresholdVersion": "phase5-demo-v1",
+        "referenceVersion": "vendor-pass-demo-regions-v1",
+        "thresholds": {
+          "hood": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+          },
+          "mask": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+          },
+          "fullSuit": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+          },
+          "zipper": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+          },
+          "leftHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+          },
+          "rightHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+          },
+          "leftFoot": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+          },
+          "rightFoot": {
+            "threshold": 0.62,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.755); low engineering setting to tolerate side asymmetry, with known overlap risk"
+          }
+        }
+      },
+      "durationMs": 199.5,
+      "comparison": {
+        "overallMatch": true,
+        "itemMatches": {
+          "hood": true,
+          "mask": true,
+          "suit": true,
+          "gloves": true,
+          "shoes": true
+        }
+      }
+    },
+    {
+      "sampleId": "ng-no-gloves-green",
+      "source": "/evaluation-data/hand/ng_no_gloves_green.jpg",
+      "sourceGroup": "existing-ng-photo",
+      "manualLabel": {
+        "overall": "NG",
+        "items": {
+          "gloves": "NG"
+        },
+        "basis": "人工檢視：左右手均無手套；其他項目不作此筆的人工真值。"
+      },
+      "imageSize": {
+        "width": 335,
+        "height": 500
+      },
+      "pose": {
+        "detected": true,
+        "inferenceMs": 45,
+        "wallMs": 45.3,
+        "completeBody": true
+      },
+      "prediction": {
+        "source": "ai",
+        "status": "NG",
+        "overallStatus": "NG",
+        "overallReason": "MobileNet Max Cosine 0.524 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+        "passed": false,
+        "items": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.708272,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.708272
+            },
+            "scoreDetails": {
+              "singleCosine": 0.642576,
+              "maxCosine": 0.708272,
+              "topKMeanCosine": 0.680454
+            },
+            "inferenceDetailMs": 96.7,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 96.7,
+            "cropMs": 0.6,
+            "passed": true
+          },
+          "mask": {
+            "status": "NG",
+            "score": 0.523722,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.523722
+            },
+            "scoreDetails": {
+              "singleCosine": 0.485456,
+              "maxCosine": 0.523722,
+              "topKMeanCosine": 0.5082473333333334
+            },
+            "inferenceDetailMs": 95.7,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.524 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 95.7,
+            "cropMs": 0.5,
+            "passed": false
+          },
+          "suit": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "fullSuit",
+              "zipper"
+            ],
+            "inferenceMs": 187.60000000000002,
+            "cropMs": 0.8,
+            "passed": true,
+            "regions": {
+              "fullSuit": {
+                "status": "PASS",
+                "score": 0.708979,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.65,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.708979
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.652568,
+                  "maxCosine": 0.708979,
+                  "topKMeanCosine": 0.6754903333333333
+                },
+                "inferenceDetailMs": 94.4,
+                "similarityMs": 0.1,
+                "reason": "",
+                "roiIds": [
+                  "fullSuit"
+                ],
+                "inferenceMs": 94.4,
+                "cropMs": 0.4,
+                "passed": true
+              },
+              "zipper": {
+                "status": "PASS",
+                "score": 0.717518,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.717518
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.686414,
+                  "maxCosine": 0.717518,
+                  "topKMeanCosine": 0.707233
+                },
+                "inferenceDetailMs": 93.2,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "zipper"
+                ],
+                "inferenceMs": 93.2,
+                "cropMs": 0.4,
+                "passed": true
+              }
+            }
+          },
+          "gloves": {
+            "status": "NG",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "leftHand",
+              "rightHand"
+            ],
+            "inferenceMs": 183.89999999999998,
+            "cropMs": 0.5,
+            "passed": false,
+            "regions": {
+              "leftHand": {
+                "status": "NG",
+                "score": 0.659975,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.659975
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.629991,
+                  "maxCosine": 0.659975,
+                  "topKMeanCosine": 0.647238
+                },
+                "inferenceDetailMs": 92.3,
+                "similarityMs": 0,
+                "reason": "MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。",
+                "roiIds": [
+                  "leftHand"
+                ],
+                "inferenceMs": 92.3,
+                "cropMs": 0.3,
+                "passed": false
+              },
+              "rightHand": {
+                "status": "NG",
+                "score": 0.606503,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.606503
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.571808,
+                  "maxCosine": 0.606503,
+                  "topKMeanCosine": 0.6020516666666667
+                },
+                "inferenceDetailMs": 91.6,
+                "similarityMs": 0,
+                "reason": "MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。",
+                "roiIds": [
+                  "rightHand"
+                ],
+                "inferenceMs": 91.6,
+                "cropMs": 0.2,
+                "passed": false
+              }
+            }
+          },
+          "shoes": {
+            "status": "NG",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "leftFoot",
+              "rightFoot"
+            ],
+            "inferenceMs": 180.7,
+            "cropMs": 0.30000000000000004,
+            "passed": false,
+            "regions": {
+              "leftFoot": {
+                "status": "NG",
+                "score": 0.586096,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.586096
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.462767,
+                  "maxCosine": 0.586096,
+                  "topKMeanCosine": 0.48193366666666665
+                },
+                "inferenceDetailMs": 90.8,
+                "similarityMs": 0.5,
+                "reason": "MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+                "roiIds": [
+                  "leftFoot"
+                ],
+                "inferenceMs": 90.8,
+                "cropMs": 0.2,
+                "passed": false
+              },
+              "rightFoot": {
+                "status": "PASS",
+                "score": 0.685537,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.62,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+                  "sourceId": "vendor360_032",
+                  "similarity": 0.685537
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.614413,
+                  "maxCosine": 0.685537,
+                  "topKMeanCosine": 0.643799
+                },
+                "inferenceDetailMs": 89.9,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "rightFoot"
+                ],
+                "inferenceMs": 89.9,
+                "cropMs": 0.1,
+                "passed": true
+              }
+            }
+          }
+        },
+        "regions": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.708272,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.708272
+            },
+            "scoreDetails": {
+              "singleCosine": 0.642576,
+              "maxCosine": 0.708272,
+              "topKMeanCosine": 0.680454
+            },
+            "inferenceDetailMs": 96.7,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 96.7,
+            "cropMs": 0.6,
+            "passed": true
+          },
+          "mask": {
+            "status": "NG",
+            "score": 0.523722,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.523722
+            },
+            "scoreDetails": {
+              "singleCosine": 0.485456,
+              "maxCosine": 0.523722,
+              "topKMeanCosine": 0.5082473333333334
+            },
+            "inferenceDetailMs": 95.7,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.524 低於 Demo 門檻 0.65。",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 95.7,
+            "cropMs": 0.5,
+            "passed": false
+          },
+          "fullSuit": {
+            "status": "PASS",
+            "score": 0.708979,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.708979
+            },
+            "scoreDetails": {
+              "singleCosine": 0.652568,
+              "maxCosine": 0.708979,
+              "topKMeanCosine": 0.6754903333333333
+            },
+            "inferenceDetailMs": 94.4,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "fullSuit"
+            ],
+            "inferenceMs": 94.4,
+            "cropMs": 0.4,
+            "passed": true
+          },
+          "zipper": {
+            "status": "PASS",
+            "score": 0.717518,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.717518
+            },
+            "scoreDetails": {
+              "singleCosine": 0.686414,
+              "maxCosine": 0.717518,
+              "topKMeanCosine": 0.707233
+            },
+            "inferenceDetailMs": 93.2,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "zipper"
+            ],
+            "inferenceMs": 93.2,
+            "cropMs": 0.4,
+            "passed": true
+          },
+          "leftHand": {
+            "status": "NG",
+            "score": 0.659975,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.659975
+            },
+            "scoreDetails": {
+              "singleCosine": 0.629991,
+              "maxCosine": 0.659975,
+              "topKMeanCosine": 0.647238
+            },
+            "inferenceDetailMs": 92.3,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "leftHand"
+            ],
+            "inferenceMs": 92.3,
+            "cropMs": 0.3,
+            "passed": false
+          },
+          "rightHand": {
+            "status": "NG",
+            "score": 0.606503,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.606503
+            },
+            "scoreDetails": {
+              "singleCosine": 0.571808,
+              "maxCosine": 0.606503,
+              "topKMeanCosine": 0.6020516666666667
+            },
+            "inferenceDetailMs": 91.6,
+            "similarityMs": 0,
+            "reason": "MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。",
+            "roiIds": [
+              "rightHand"
+            ],
+            "inferenceMs": 91.6,
+            "cropMs": 0.2,
+            "passed": false
+          },
+          "leftFoot": {
+            "status": "NG",
+            "score": 0.586096,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.586096
+            },
+            "scoreDetails": {
+              "singleCosine": 0.462767,
+              "maxCosine": 0.586096,
+              "topKMeanCosine": 0.48193366666666665
+            },
+            "inferenceDetailMs": 90.8,
+            "similarityMs": 0.5,
+            "reason": "MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+            "roiIds": [
+              "leftFoot"
+            ],
+            "inferenceMs": 90.8,
+            "cropMs": 0.2,
+            "passed": false
+          },
+          "rightFoot": {
+            "status": "PASS",
+            "score": 0.685537,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.62,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.685537
+            },
+            "scoreDetails": {
+              "singleCosine": 0.614413,
+              "maxCosine": 0.685537,
+              "topKMeanCosine": 0.643799
+            },
+            "inferenceDetailMs": 89.9,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "rightFoot"
+            ],
+            "inferenceMs": 89.9,
+            "cropMs": 0.1,
+            "passed": true
+          }
+        },
+        "summary": "MobileNet Max Cosine 0.524 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+        "ngReason": "MobileNet Max Cosine 0.524 低於 Demo 門檻 0.65。；MobileNet Max Cosine 0.660 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.607 低於 Demo 門檻 0.68。；MobileNet Max Cosine 0.586 低於 Demo 門檻 0.70。",
+        "inferenceTime": 744.5999999999999,
+        "method": "mobilenet_demo_thresholds_and_rule_engine",
+        "poseWallMs": 45.30000001192093,
+        "poseInferenceMs": 45,
+        "pipelineStartedAt": 1446.199999988079,
+        "timings": {
+          "poseWallMs": 45.30000001192093,
+          "poseInferenceMs": 45,
+          "pipelineStartedAt": 1446.199999988079,
+          "regionCropMs": {
+            "hood": 0.6,
+            "mask": 0.5,
+            "fullSuit": 0.4,
+            "zipper": 0.4,
+            "leftHand": 0.3,
+            "rightHand": 0.2,
+            "leftFoot": 0.2,
+            "rightFoot": 0.1
+          },
+          "regionInferenceMs": {
+            "hood": 96.7,
+            "mask": 95.7,
+            "fullSuit": 94.4,
+            "zipper": 93.2,
+            "leftHand": 92.3,
+            "rightHand": 91.6,
+            "leftFoot": 90.8,
+            "rightFoot": 89.9
+          },
+          "totalRoiCropMs": 2.7,
+          "decisionMs": 118.9,
+          "ruleEngineMs": 0.1,
+          "endToEndMs": 217.2,
+          "aiModelsConfigured": true
+        },
+        "decisionMode": "demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "thresholdVersion": "phase5-demo-v1",
+        "referenceVersion": "vendor-pass-demo-regions-v1",
+        "thresholds": {
+          "hood": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+          },
+          "mask": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+          },
+          "fullSuit": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+          },
+          "zipper": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+          },
+          "leftHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+          },
+          "rightHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+          },
+          "leftFoot": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+          },
+          "rightFoot": {
+            "threshold": 0.62,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.755); low engineering setting to tolerate side asymmetry, with known overlap risk"
+          }
+        }
+      },
+      "durationMs": 217.2,
+      "comparison": {
+        "overallMatch": true,
+        "itemMatches": {
+          "gloves": true
+        }
+      }
+    },
+    {
+      "sampleId": "pass-001",
+      "source": "/pass_001.jpg",
+      "sourceGroup": "existing-pass-photo",
+      "manualLabel": {
+        "overall": "PASS",
+        "items": {
+          "hood": "PASS",
+          "mask": "PASS",
+          "suit": "PASS",
+          "gloves": "PASS",
+          "shoes": "PASS"
+        },
+        "basis": "人工檢視：帽、口罩、連身衣、左右手覆蓋物及鞋套均可見；非廠商確認照片，未對手套顏色設條件。"
+      },
+      "imageSize": {
+        "width": 283,
+        "height": 541
+      },
+      "pose": {
+        "detected": true,
+        "inferenceMs": 45,
+        "wallMs": 45.1,
+        "completeBody": true
+      },
+      "prediction": {
+        "source": "ai",
+        "status": "PASS",
+        "overallStatus": "PASS",
+        "overallReason": "",
+        "passed": true,
+        "items": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.870556,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.870556
+            },
+            "scoreDetails": {
+              "singleCosine": 0.870556,
+              "maxCosine": 0.870556,
+              "topKMeanCosine": 0.8597903333333333
+            },
+            "inferenceDetailMs": 94,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 94,
+            "cropMs": 0.3,
+            "passed": true
+          },
+          "mask": {
+            "status": "PASS",
+            "score": 0.704782,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.704782
+            },
+            "scoreDetails": {
+              "singleCosine": 0.645879,
+              "maxCosine": 0.704782,
+              "topKMeanCosine": 0.6687639999999999
+            },
+            "inferenceDetailMs": 93.3,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 93.3,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "suit": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "fullSuit",
+              "zipper"
+            ],
+            "inferenceMs": 184.2,
+            "cropMs": 0.4,
+            "passed": true,
+            "regions": {
+              "fullSuit": {
+                "status": "PASS",
+                "score": 0.699985,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.65,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.699985
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.699985,
+                  "maxCosine": 0.699985,
+                  "topKMeanCosine": 0.6715363333333334
+                },
+                "inferenceDetailMs": 92.5,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "fullSuit"
+                ],
+                "inferenceMs": 92.5,
+                "cropMs": 0.2,
+                "passed": true
+              },
+              "zipper": {
+                "status": "PASS",
+                "score": 0.796356,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.796356
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.796356,
+                  "maxCosine": 0.796356,
+                  "topKMeanCosine": 0.7026103333333333
+                },
+                "inferenceDetailMs": 91.7,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "zipper"
+                ],
+                "inferenceMs": 91.7,
+                "cropMs": 0.2,
+                "passed": true
+              }
+            }
+          },
+          "gloves": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "leftHand",
+              "rightHand"
+            ],
+            "inferenceMs": 180.8,
+            "cropMs": 0.2,
+            "passed": true,
+            "regions": {
+              "leftHand": {
+                "status": "PASS",
+                "score": 0.700464,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.700464
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.700464,
+                  "maxCosine": 0.700464,
+                  "topKMeanCosine": 0.6869546666666665
+                },
+                "inferenceDetailMs": 90.9,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "leftHand"
+                ],
+                "inferenceMs": 90.9,
+                "cropMs": 0.1,
+                "passed": true
+              },
+              "rightHand": {
+                "status": "PASS",
+                "score": 0.732577,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.732577
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.695732,
+                  "maxCosine": 0.732577,
+                  "topKMeanCosine": 0.7010993333333334
+                },
+                "inferenceDetailMs": 89.9,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "rightHand"
+                ],
+                "inferenceMs": 89.9,
+                "cropMs": 0.1,
+                "passed": true
+              }
+            }
+          },
+          "shoes": {
+            "status": "PASS",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "",
+            "roiIds": [
+              "leftFoot",
+              "rightFoot"
+            ],
+            "inferenceMs": 175.7,
+            "cropMs": 0.4,
+            "passed": true,
+            "regions": {
+              "leftFoot": {
+                "status": "PASS",
+                "score": 0.724148,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference/vendor_pass_front.jpg",
+                  "sourceId": "vendor-pass-front",
+                  "similarity": 0.724148
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.724148,
+                  "maxCosine": 0.724148,
+                  "topKMeanCosine": 0.70175
+                },
+                "inferenceDetailMs": 88.5,
+                "similarityMs": 0,
+                "reason": "",
+                "roiIds": [
+                  "leftFoot"
+                ],
+                "inferenceMs": 88.5,
+                "cropMs": 0.2,
+                "passed": true
+              },
+              "rightFoot": {
+                "status": "PASS",
+                "score": 0.631033,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.62,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": 4,
+                "bestReference": {
+                  "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+                  "sourceId": "vendor360_024",
+                  "similarity": 0.631033
+                },
+                "scoreDetails": {
+                  "singleCosine": 0.600689,
+                  "maxCosine": 0.631033,
+                  "topKMeanCosine": 0.6087703333333333
+                },
+                "inferenceDetailMs": 87.2,
+                "similarityMs": 0.1,
+                "reason": "",
+                "roiIds": [
+                  "rightFoot"
+                ],
+                "inferenceMs": 87.2,
+                "cropMs": 0.2,
+                "passed": true
+              }
+            }
+          }
+        },
+        "regions": {
+          "hood": {
+            "status": "PASS",
+            "score": 0.870556,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.870556
+            },
+            "scoreDetails": {
+              "singleCosine": 0.870556,
+              "maxCosine": 0.870556,
+              "topKMeanCosine": 0.8597903333333333
+            },
+            "inferenceDetailMs": 94,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 94,
+            "cropMs": 0.3,
+            "passed": true
+          },
+          "mask": {
+            "status": "PASS",
+            "score": 0.704782,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.704782
+            },
+            "scoreDetails": {
+              "singleCosine": 0.645879,
+              "maxCosine": 0.704782,
+              "topKMeanCosine": 0.6687639999999999
+            },
+            "inferenceDetailMs": 93.3,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 93.3,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "fullSuit": {
+            "status": "PASS",
+            "score": 0.699985,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.699985
+            },
+            "scoreDetails": {
+              "singleCosine": 0.699985,
+              "maxCosine": 0.699985,
+              "topKMeanCosine": 0.6715363333333334
+            },
+            "inferenceDetailMs": 92.5,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "fullSuit"
+            ],
+            "inferenceMs": 92.5,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "zipper": {
+            "status": "PASS",
+            "score": 0.796356,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.796356
+            },
+            "scoreDetails": {
+              "singleCosine": 0.796356,
+              "maxCosine": 0.796356,
+              "topKMeanCosine": 0.7026103333333333
+            },
+            "inferenceDetailMs": 91.7,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "zipper"
+            ],
+            "inferenceMs": 91.7,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "leftHand": {
+            "status": "PASS",
+            "score": 0.700464,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.700464
+            },
+            "scoreDetails": {
+              "singleCosine": 0.700464,
+              "maxCosine": 0.700464,
+              "topKMeanCosine": 0.6869546666666665
+            },
+            "inferenceDetailMs": 90.9,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "leftHand"
+            ],
+            "inferenceMs": 90.9,
+            "cropMs": 0.1,
+            "passed": true
+          },
+          "rightHand": {
+            "status": "PASS",
+            "score": 0.732577,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.732577
+            },
+            "scoreDetails": {
+              "singleCosine": 0.695732,
+              "maxCosine": 0.732577,
+              "topKMeanCosine": 0.7010993333333334
+            },
+            "inferenceDetailMs": 89.9,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "rightHand"
+            ],
+            "inferenceMs": 89.9,
+            "cropMs": 0.1,
+            "passed": true
+          },
+          "leftFoot": {
+            "status": "PASS",
+            "score": 0.724148,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference/vendor_pass_front.jpg",
+              "sourceId": "vendor-pass-front",
+              "similarity": 0.724148
+            },
+            "scoreDetails": {
+              "singleCosine": 0.724148,
+              "maxCosine": 0.724148,
+              "topKMeanCosine": 0.70175
+            },
+            "inferenceDetailMs": 88.5,
+            "similarityMs": 0,
+            "reason": "",
+            "roiIds": [
+              "leftFoot"
+            ],
+            "inferenceMs": 88.5,
+            "cropMs": 0.2,
+            "passed": true
+          },
+          "rightFoot": {
+            "status": "PASS",
+            "score": 0.631033,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.62,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": 4,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.631033
+            },
+            "scoreDetails": {
+              "singleCosine": 0.600689,
+              "maxCosine": 0.631033,
+              "topKMeanCosine": 0.6087703333333333
+            },
+            "inferenceDetailMs": 87.2,
+            "similarityMs": 0.1,
+            "reason": "",
+            "roiIds": [
+              "rightFoot"
+            ],
+            "inferenceMs": 87.2,
+            "cropMs": 0.2,
+            "passed": true
+          }
+        },
+        "summary": "",
+        "ngReason": null,
+        "inferenceTime": 728,
+        "method": "mobilenet_demo_thresholds_and_rule_engine",
+        "poseWallMs": 45.10000002384186,
+        "poseInferenceMs": 45,
+        "pipelineStartedAt": 1663.5,
+        "timings": {
+          "poseWallMs": 45.10000002384186,
+          "poseInferenceMs": 45,
+          "pipelineStartedAt": 1663.5,
+          "regionCropMs": {
+            "hood": 0.3,
+            "mask": 0.2,
+            "fullSuit": 0.2,
+            "zipper": 0.2,
+            "leftHand": 0.1,
+            "rightHand": 0.1,
+            "leftFoot": 0.2,
+            "rightFoot": 0.2
+          },
+          "regionInferenceMs": {
+            "hood": 94,
+            "mask": 93.3,
+            "fullSuit": 92.5,
+            "zipper": 91.7,
+            "leftHand": 90.9,
+            "rightHand": 89.9,
+            "leftFoot": 88.5,
+            "rightFoot": 87.2
+          },
+          "totalRoiCropMs": 1.4999999999999998,
+          "decisionMs": 110.1,
+          "ruleEngineMs": 0,
+          "endToEndMs": 188.7,
+          "aiModelsConfigured": true
+        },
+        "decisionMode": "demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "thresholdVersion": "phase5-demo-v1",
+        "referenceVersion": "vendor-pass-demo-regions-v1",
+        "thresholds": {
+          "hood": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+          },
+          "mask": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+          },
+          "fullSuit": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+          },
+          "zipper": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+          },
+          "leftHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+          },
+          "rightHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+          },
+          "leftFoot": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+          },
+          "rightFoot": {
+            "threshold": 0.62,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.755); low engineering setting to tolerate side asymmetry, with known overlap risk"
+          }
+        }
+      },
+      "durationMs": 188.7,
+      "comparison": {
+        "overallMatch": true,
+        "itemMatches": {
+          "hood": true,
+          "mask": true,
+          "suit": true,
+          "gloves": true,
+          "shoes": true
+        }
+      }
+    },
+    {
+      "sampleId": "ng-001",
+      "source": "/ng_001.jpg",
+      "sourceGroup": "existing-ng-photo",
+      "manualLabel": {
+        "overall": "UNKNOWN",
+        "items": {
+          "hood": "UNKNOWN",
+          "mask": "UNKNOWN",
+          "suit": "UNKNOWN",
+          "gloves": "UNKNOWN",
+          "shoes": "UNKNOWN"
+        },
+        "basis": "人工檢視：照片下緣未完整拍入腳部，整體影像不適合作完整穿戴檢查；不能可靠確認各裝備細項。"
+      },
+      "imageSize": {
+        "width": 192,
+        "height": 347
+      },
+      "pose": {
+        "detected": true,
+        "inferenceMs": 43,
+        "wallMs": 43.5,
+        "completeBody": false,
+        "validationReason": "incomplete_body"
+      },
+      "prediction": {
+        "source": "ai",
+        "status": "UNKNOWN",
+        "overallStatus": "UNKNOWN",
+        "overallReason": "尚有項目無法可靠判定，請勿視為通過。",
+        "items": {
+          "hood": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "mask": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "suit": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "無塵衣與拉鍊未能全部確認通過。",
+            "roiIds": [
+              "fullSuit",
+              "zipper"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0,
+            "regions": {
+              "fullSuit": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.65,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "fullSuit"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              },
+              "zipper": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "zipper"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              }
+            }
+          },
+          "gloves": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "左右手套未能全部確認通過。",
+            "roiIds": [
+              "leftHand",
+              "rightHand"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0,
+            "regions": {
+              "leftHand": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "leftHand"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              },
+              "rightHand": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.68,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "rightHand"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              }
+            }
+          },
+          "shoes": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "rule_engine",
+            "threshold": null,
+            "thresholdVersion": "",
+            "calibrationStatus": "",
+            "comparisonMethod": "",
+            "classifierMethod": "",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "左右無塵鞋未能全部確認通過。",
+            "roiIds": [
+              "leftFoot",
+              "rightFoot"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0,
+            "regions": {
+              "leftFoot": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.7,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "leftFoot"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              },
+              "rightFoot": {
+                "status": "UNKNOWN",
+                "score": null,
+                "method": "mobilenet_max_cosine_demo",
+                "threshold": 0.62,
+                "thresholdVersion": "phase5-demo-v1",
+                "calibrationStatus": "uncalibrated_demo",
+                "comparisonMethod": "max_cosine_similarity",
+                "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+                "referenceCount": null,
+                "bestReference": null,
+                "scoreDetails": null,
+                "inferenceDetailMs": null,
+                "similarityMs": null,
+                "reason": "incomplete_body",
+                "roiIds": [
+                  "rightFoot"
+                ],
+                "inferenceMs": 0,
+                "cropMs": 0
+              }
+            }
+          }
+        },
+        "regions": {
+          "hood": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "hood"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "mask": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "mask"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "fullSuit": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.65,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "fullSuit"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "zipper": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "zipper"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "leftHand": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "leftHand"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "rightHand": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.68,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "rightHand"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "leftFoot": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.7,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "leftFoot"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          },
+          "rightFoot": {
+            "status": "UNKNOWN",
+            "score": null,
+            "method": "mobilenet_max_cosine_demo",
+            "threshold": 0.62,
+            "thresholdVersion": "phase5-demo-v1",
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "referenceCount": null,
+            "bestReference": null,
+            "scoreDetails": null,
+            "inferenceDetailMs": null,
+            "similarityMs": null,
+            "reason": "incomplete_body",
+            "roiIds": [
+              "rightFoot"
+            ],
+            "inferenceMs": 0,
+            "cropMs": 0
+          }
+        },
+        "summary": "尚有項目無法可靠判定，請勿視為通過。",
+        "ngReason": null,
+        "inferenceTime": 0,
+        "method": "mobilenet_demo_thresholds_and_rule_engine",
+        "poseWallMs": 43.5,
+        "poseInferenceMs": 43,
+        "pipelineStartedAt": 1852.2999999821186,
+        "timings": {
+          "poseWallMs": 43.5,
+          "poseInferenceMs": 43,
+          "pipelineStartedAt": 1852.2999999821186,
+          "regionCropMs": {
+            "hood": 0,
+            "mask": 0,
+            "fullSuit": 0,
+            "zipper": 0,
+            "leftHand": 0,
+            "rightHand": 0,
+            "leftFoot": 0,
+            "rightFoot": 0
+          },
+          "regionInferenceMs": {
+            "hood": 0,
+            "mask": 0,
+            "fullSuit": 0,
+            "zipper": 0,
+            "leftHand": 0,
+            "rightHand": 0,
+            "leftFoot": 0,
+            "rightFoot": 0
+          },
+          "totalRoiCropMs": 0,
+          "decisionMs": 0.1,
+          "ruleEngineMs": 0,
+          "endToEndMs": 74.3,
+          "aiModelsConfigured": true
+        },
+        "decisionMode": "demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "thresholdVersion": "phase5-demo-v1",
+        "referenceVersion": "vendor-pass-demo-regions-v1",
+        "thresholds": {
+          "hood": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+          },
+          "mask": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+          },
+          "fullSuit": {
+            "threshold": 0.65,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+          },
+          "zipper": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+          },
+          "leftHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+          },
+          "rightHand": {
+            "threshold": 0.68,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+          },
+          "leftFoot": {
+            "threshold": 0.7,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+          },
+          "rightFoot": {
+            "threshold": 0.62,
+            "calibrationStatus": "uncalibrated_demo",
+            "comparisonMethod": "max_cosine_similarity",
+            "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.755); low engineering setting to tolerate side asymmetry, with known overlap risk"
+          }
+        }
+      },
+      "durationMs": 74.3,
+      "comparison": {
+        "overallMatch": null,
+        "itemMatches": {
+          "hood": null,
+          "mask": null,
+          "suit": null,
+          "gloves": null,
+          "shoes": null
+        }
+      }
+    }
+  ],
+  "claims": {
+    "accuracyClaimed": false,
+    "thresholdsFormallyCalibrated": false,
+    "rawPhotosIncluded": false
+  }
+}

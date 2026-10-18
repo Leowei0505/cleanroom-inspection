@@ -14,6 +14,8 @@ export async function selectImage(file) {
   const preview = await createPreviewData(file)
   return {
     previewUrl: preview.previewUrl,
+    drawable: preview.drawable,
+    sourceBlob: file,
     width: preview.width,
     height: preview.height,
     fileName: file.name ?? 'inspection-photo',
@@ -29,6 +31,8 @@ export async function createCapturedImage(file) {
   const preview = await createPreviewData(file, Number.MAX_SAFE_INTEGER, 0.92)
   return {
     previewUrl: preview.previewUrl,
+    drawable: preview.drawable,
+    sourceBlob: file,
     width: preview.width,
     height: preview.height,
     fileName: file.name ?? 'inspection-capture.jpg',
@@ -197,6 +201,7 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82) {
       URL.revokeObjectURL(objectUrl)
       resolve({
         previewUrl: canvas.toDataURL('image/jpeg', quality),
+        drawable: canvas,
         width: image.naturalWidth,
         height: image.naturalHeight,
       })

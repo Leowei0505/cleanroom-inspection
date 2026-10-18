@@ -14,6 +14,7 @@
           'camera-stage--live': cameraStream,
           'camera-stage--photo': !cameraStream && selectedImage && !imageUnavailable,
           'camera-stage--portrait': !cameraStream && isPortraitPhoto,
+          'camera-stage--roi-selected': Boolean(selectedRoi),
         }">
           <video
             v-show="cameraStream"
@@ -47,14 +48,18 @@
               @error="imageUnavailable = true"
             >
             <RoiOverlay
-              v-if="showRoiDebug && rois.length"
-              :rois="rois"
+              v-if="showRoiAreas && overlayRois.length"
+              :rois="overlayRois"
               :image-width="selectedImage.width"
               :image-height="selectedImage.height"
-              :show-labels="true"
+              :show-labels="false"
+              :selected-roi-id="selectedRoiId"
+              interactive
+              @select="selectRoi"
+              @clear="clearRoiSelection"
             />
             <PoseOverlay
-              v-if="showPoseDebug && poseResult?.landmarks"
+              v-if="showPoseOverlay && poseResult?.landmarks"
               :landmarks="poseResult.landmarks"
               :visibility-threshold="POSE_CONFIG.visibilityThreshold"
             />
@@ -86,33 +91,38 @@
           <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ cameraMessage }}</p>
           <div v-if="!cameraStream && displayedImage && !imageUnavailable" class="camera-overlay" aria-hidden="true"></div>
         </div>
-        <p v-if="roiTestPhotoMessage" class="roi-test-photo-message" role="status">{{ roiTestPhotoMessage }}</p>
+        <div v-if="selectedImage && !cameraStream" class="inspection-overlay-controls" aria-label="影像輔助顯示">
+          <label class="inspection-overlay-toggle">
+            <input v-model="showPoseOverlay" type="checkbox">
+            <span>顯示人體骨架</span>
+          </label>
+          <label class="inspection-overlay-toggle">
+            <input v-model="showRoiAreas" type="checkbox">
+            <span>顯示 ROI 區域</span>
+          </label>
+        </div>
+        <section v-if="selectedRoi" class="roi-info-panel" aria-live="polite" aria-label="ROI 區域資訊">
+          <div class="roi-info-panel__heading">
+            <div>
+              <strong>{{ selectedRoi.label }}</strong>
+              <span>對應項目：{{ selectedRoiItems }}</span>
+            </div>
+            <button class="roi-info-panel__close" type="button" aria-label="關閉 ROI 資訊" @click="clearRoiSelection">×</button>
+          </div>
+          <div class="roi-info-panel__details">
+            <span>人體定位：{{ selectedRoiPositionLabel }}</span>
+            <span>穿戴判定：{{ statusLabel(selectedRoi.status) }}</span>
+            <img v-if="selectedRoiPreview" :src="selectedRoiPreview" alt="選取 ROI 裁切預覽">
+          </div>
+        </section>
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ poseMessage }}</strong>
           <span v-if="poseState === 'failed'">請確認頭部、雙手及雙腳皆完整位於拍攝框內</span>
-          <small v-if="poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
+          <small v-if="isDevelopmentBuild && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
           {{ gallerySaveMessage }}
         </p>
-        <div v-if="selectedImage?.width && selectedImage?.height" class="pose-debug-controls" aria-label="人體定位開發工具">
-          <label class="roi-debug-toggle">
-            <input v-model="showPoseDebug" type="checkbox">
-            顯示人體關鍵點
-          </label>
-          <label class="roi-debug-toggle">
-            <input v-model="showRoiDebug" type="checkbox">
-            顯示辨識區域
-          </label>
-          <label class="roi-source-select">
-            ROI Source
-            <select v-model="roiSource" @change="handleRoiSourceChange">
-              <option value="AUTO">AUTO</option>
-              <option value="MANUAL">MANUAL</option>
-            </select>
-          </label>
-        </div>
-
         <input
           ref="imageInput"
           class="camera-file-input"
@@ -150,6 +160,13 @@
             </button>
             <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
             <button
+              v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
+              class="action-button action-button--primary"
+              type="button"
+              :disabled="isSaving"
+              @click="runFormalInspection"
+            >執行穿戴判定</button>
+            <button
               v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'failed')"
               class="action-button action-button--compact"
               type="button"
@@ -176,20 +193,29 @@
             </span>
           </span>
         </div>
+        <p v-if="inspectionResult?.source === 'manual_simulation'" class="decision-source-note" role="note">
+          手動模擬結果，非 AI 判定；不會寫入正式檢查紀錄。
+        </p>
+        <p v-else-if="inspectionResult?.source === 'ai' && inspectionResult.overallStatus === 'UNKNOWN'" class="decision-source-note" role="note">
+          {{ poseState === 'failed' ? '照片品質或人體定位不足，請重新拍攝。' : inspectionResult.overallReason || '有項目缺少可分析的 ROI、模型特徵或有效分數。' }}
+        </p>
 
         <ol class="inspection-items">
           <li v-for="(item, index) in inspectionItems" :key="item" :class="itemResultClass(itemKeys[index])">
             <span class="inspection-item__index">0{{ index + 1 }}</span>
             <span class="inspection-item__name">
               {{ item }}
-              <small v-if="itemReason(itemKeys[index])" class="inspection-item__reason">
+              <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
                 <b>✕ 未通過</b><span>{{ itemReason(itemKeys[index]) }}</span>
               </small>
-              <small v-else class="inspection-item__state" :class="{ 'inspection-item__state--done': inspectionState === 'result' }">
+              <small v-else class="inspection-item__state" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
                 {{ itemResult(itemKeys[index]) }}
               </small>
+              <small v-if="['suit', 'gloves', 'shoes'].includes(itemKeys[index])" class="inspection-item__subresults">
+                {{ itemRegionSummary(itemKeys[index]) }}
+              </small>
             </span>
-            <span class="inspection-item__status-indicator" :class="{ 'inspection-item__status-indicator--done': inspectionState === 'result' }" aria-hidden="true">{{ itemIndicator(itemKeys[index]) || '○' }}</span>
+            <span class="inspection-item__status-indicator" :class="`inspection-item__status-indicator--${itemStatus(itemKeys[index]).toLowerCase()}`" aria-hidden="true">{{ itemIndicator(itemKeys[index]) || '○' }}</span>
           </li>
         </ol>
 
@@ -199,29 +225,25 @@
 
       <div class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <button class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
+          <button v-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ isSaving ? '儲存中…' : '確認結果' }}
           </button>
+          <template v-else>
+            <p class="decision-persistence-note" role="note">
+              {{ inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? '照片品質或人體定位不足，請重新拍攝。' : '辨識功能尚未完成，這張照片目前無法判定。' }}
+            </p>
+            <button v-if="inspectionResult?.source !== 'manual_simulation' && inspectionResult?.overallStatus === 'UNKNOWN' && poseState === 'failed'" class="action-button action-button--primary" type="button" :disabled="cameraStarting || isSaving" @click="retakePhoto">
+              重新拍攝
+            </button>
+          </template>
         </template>
-        <div v-else class="dev-tools" aria-label="開發測試模式">
-          <span class="dev-tools__label">開發測試</span>
-          <button class="action-button action-button--compact" type="button" :disabled="inspectionState === 'analyzing' || isSaving" @click="loadRoiTestPhoto">
-            載入 ROI 測試照片
-          </button>
-          <button class="action-button action-button--compact" type="button" :disabled="inspectionState === 'analyzing' || isSaving" @click="runSimulation('pass')">
-            {{ inspectionState === 'analyzing' ? '分析中…' : '模擬通過' }}
-          </button>
-          <button class="action-button action-button--compact action-button--danger" type="button" :disabled="inspectionState === 'analyzing' || isSaving" @click="runSimulation('ng')">
-            {{ inspectionState === 'analyzing' ? '分析中…' : '模擬未通過' }}
-          </button>
-        </div>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -234,13 +256,17 @@ import {
   stopCameraPreview,
   switchCamera as switchCameraPreview,
 } from '../services/imageSourceService'
-import { simulatePassInspection, simulateNgInspection } from '../services/inspectionService'
-import { createRoisFromPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
-import { detectPose, POSE_CONFIG } from '../services/ai/poseService'
+import { runInspection } from '../services/inspectionService'
+import { isPersistableInspectionDecision } from '../services/ai/inspectionDecisionService'
+import { cropRoiImage } from '../services/ai/roiCropService'
+import { createInspectionRoiSetFromPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
+import { detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
+import { createDiagnosticReport, recordDiagnosticDecision, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
 import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
 const inspectionResult = ref(null)
@@ -256,27 +282,71 @@ const imageUnavailable = ref(false)
 const isSaving = ref(false)
 const saveError = ref('')
 const saveSuccess = ref('')
-const showRoiDebug = ref(true)
-const showPoseDebug = ref(true)
-const roiSource = ref('AUTO')
+const showRoiDebug = ref(isDevelopmentBuild && localStorage.getItem('cleanroom.debug.showRoi') === 'true')
+const showPoseDebug = ref(isDevelopmentBuild && localStorage.getItem('cleanroom.debug.showPose') === 'true')
+const roiSource = ref(isDevelopmentBuild && localStorage.getItem('cleanroom.debug.roiSource') === 'MANUAL' ? 'MANUAL' : 'AUTO')
 const poseState = ref('idle')
 const poseResult = ref(null)
 const dynamicRois = ref([])
+const inspectionRoiSet = ref(null)
 const poseInferenceMs = ref(null)
-const roiTestPhotoMessage = ref('')
+const poseWallMs = ref(null)
+const poseInitializationMs = ref(null)
+const poseInitializationState = ref('unknown')
+const roiGenerationMs = ref(null)
+const subRoiGenerationMs = ref(null)
+const photoDecodeMs = ref(null)
+const pipelineStartedAt = ref(null)
 const capturedPhotoFile = ref(null)
 const gallerySaveState = ref('')
 const gallerySaveMessage = ref('')
 const isNativeApp = Capacitor.isNativePlatform()
+const showPoseOverlay = ref(false)
+const showRoiAreas = ref(true)
+const selectedRoiId = ref(null)
+const selectedRoiPreview = ref('')
+const canSaveResult = computed(() => isPersistableInspectionDecision(inspectionResult.value))
 const manualRois = getManualRois()
 const rois = computed(() => roiSource.value === 'MANUAL'
   ? manualRois
   : poseResult.value?.detected
     ? dynamicRois.value
     : [])
+const overlayRois = computed(() => {
+  const regions = inspectionResult.value?.regions
+  const roiSet = inspectionRoiSet.value
+  const mainRois = (roiSet?.mainRois || rois.value).map((roi) => {
+    let status = regions?.[roi.id]?.status || 'UNKNOWN'
+    if (roi.id === 'head') status = combineRoiStatuses(regions?.hood?.status, regions?.mask?.status)
+    if (roi.id === 'chest') status = combineRoiStatuses(regions?.fullSuit?.status, regions?.zipper?.status)
+    return { ...roi, status }
+  })
+  const subRois = ['hood', 'mask', 'zipper', 'fullSuit']
+    .map((id) => {
+      const entry = roiSet?.subRois?.[id]
+      return entry?.roi ? { ...entry.roi, status: regions?.[id]?.status || 'UNKNOWN' } : null
+    })
+    .filter(Boolean)
+  return [...mainRois, ...subRois]
+})
+const selectedRoi = computed(() => overlayRois.value.find(({ id }) => id === selectedRoiId.value) || null)
+const selectedRoiItems = computed(() => ({
+  head: '無塵帽、口罩', chest: '無塵衣', hood: '無塵帽', mask: '口罩',
+  zipper: '無塵衣', fullSuit: '無塵衣', leftHand: '手套', rightHand: '手套', leftFoot: '無塵鞋', rightFoot: '無塵鞋',
+}[selectedRoi.value?.id] || '—'))
+const selectedRoiPositionLabel = computed(() => poseState.value === 'success'
+  ? '成功'
+  : poseState.value === 'manual'
+    ? '使用手動 ROI'
+    : poseState.value === 'failed'
+      ? '失敗'
+      : '尚未完成')
 let saveSuccessTimer
 let cameraOperationId = 0
 let orientationTrackingActive = false
+
+if (isDevelopmentBuild) watch(roiSource, (source) => localStorage.setItem('cleanroom.debug.roiSource', source))
+watch(showRoiAreas, (visible) => { if (!visible) clearRoiSelection() })
 
 const displayedImage = computed(() => selectedImage.value?.previewUrl ?? inspectionResult.value?.imagePath ?? '')
 const isPortraitPhoto = computed(() => (selectedImage.value?.height ?? 0) > (selectedImage.value?.width ?? 0))
@@ -307,22 +377,29 @@ const poseMessage = computed(() => {
 const resultBadgeClass = computed(() => {
   if (inspectionState.value === 'analyzing') return 'pending-badge--analyzing'
   if (inspectionState.value !== 'result') return ''
-  return inspectionResult.value.passed ? 'pending-badge--passed' : 'pending-badge--failed'
+  const status = inspectionResult.value.overallStatus || inspectionResult.value.status
+  return status === 'PASS' ? 'pending-badge--passed' : status === 'NG' ? 'pending-badge--failed' : 'pending-badge--unknown'
 })
 const resultIcon = computed(() => {
   if (inspectionState.value === 'analyzing') return '…'
   if (inspectionState.value !== 'result') return '…'
-  return inspectionResult.value.passed ? '✓' : '×'
+  const status = inspectionResult.value.overallStatus || inspectionResult.value.status
+  return status === 'PASS' ? '✓' : status === 'NG' ? '×' : '?'
 })
 const resultTitle = computed(() => {
   if (inspectionState.value === 'analyzing') return '分析中'
   if (inspectionState.value !== 'result') return '待檢查'
-  return inspectionResult.value.passed ? '通過' : '未通過'
+  const status = inspectionResult.value.overallStatus || inspectionResult.value.status
+  return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '檢查未完成'
 })
 const resultDescription = computed(() => {
   if (inspectionState.value === 'analyzing') return '請稍候'
   if (inspectionState.value !== 'result') return '等待穿戴檢查結果'
-  return inspectionResult.value.passed ? 'PASS' : 'NG'
+  const status = inspectionResult.value.overallStatus || inspectionResult.value.status
+  if (inspectionResult.value.source === 'manual_simulation') return '手動模擬 · 非 AI 判定'
+  if (status === 'PASS') return 'PASS'
+  if (status === 'NG') return 'NG'
+  return poseState.value === 'failed' ? '拍攝品質不足，請重新拍攝' : '部分項目目前無法分析'
 })
 const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving'
   ? '儲存中…'
@@ -332,22 +409,6 @@ const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving
 
 function selectImage() {
   imageInput.value?.click()
-}
-
-async function loadRoiTestPhoto() {
-  roiTestPhotoMessage.value = ''
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}test-images/vendor_person_01.jpg`)
-    if (!response.ok) throw new Error('ROI test photo is not available')
-
-    const blob = await response.blob()
-    const file = new File([blob], 'vendor_person_01.jpg', { type: blob.type || 'image/jpeg' })
-    stopCamera()
-    await loadImageFile(file)
-  } catch (error) {
-    console.info('ROI 測試照片尚未放入 public/test-images。', error)
-    roiTestPhotoMessage.value = '尚未放入 ROI 測試照片'
-  }
 }
 
 async function startCamera() {
@@ -416,13 +477,14 @@ async function handleSwitchCamera() {
 }
 
 async function captureCameraPhoto() {
+  const captureStartedAt = performance.now()
   try {
     const photo = await capturePhoto(cameraVideo.value, {
       mirror: currentFacingMode.value === 'user',
       portrait: isPhysicalPortrait.value,
     })
     stopCamera()
-    const loaded = await loadImageFile(photo, true)
+    const loaded = await loadImageFile(photo, true, captureStartedAt)
     if (!loaded) return
 
     if (isNativeApp) await saveCurrentPhotoToGallery()
@@ -536,33 +598,46 @@ async function handleImageSelected(event) {
   await loadImageFile(file)
 }
 
-async function loadImageFile(file, isCameraCapture = false) {
+async function loadImageFile(file, isCameraCapture = false, pipelineStart = performance.now()) {
+  clearRoiSelection()
   saveError.value = ''
   saveSuccess.value = ''
-  roiTestPhotoMessage.value = ''
   capturedPhotoFile.value = isCameraCapture ? file : null
   gallerySaveState.value = isCameraCapture ? 'available' : ''
   gallerySaveMessage.value = isCameraCapture && !isNativeApp
     ? '點選「儲存到相簿」，再於 iPad 分享面板選擇「儲存影像」。'
     : ''
   imageUnavailable.value = false
+  pipelineStartedAt.value = pipelineStart
+  photoDecodeMs.value = null
+  poseWallMs.value = null
+  poseInitializationMs.value = null
+  poseInitializationState.value = 'unknown'
+  roiGenerationMs.value = null
   try {
+    const decodeStart = performance.now()
     selectedImage.value = isCameraCapture
       ? await createCapturedImage(file)
       : await createSelectedImage(file)
+    selectedImage.value = { ...selectedImage.value, capturedAt: isCameraCapture ? new Date().toISOString() : null }
+    photoDecodeMs.value = performance.now() - decodeStart
     inspectionResult.value = null
     inspectionState.value = 'preview'
     dynamicRois.value = []
+    inspectionRoiSet.value = null
+    subRoiGenerationMs.value = null
     poseResult.value = null
     poseInferenceMs.value = null
-    if (roiSource.value === 'AUTO') await runPoseDetection(selectedImage.value.previewUrl)
+    if (roiSource.value === 'AUTO') await runPoseDetection(selectedImage.value.drawable)
     else poseState.value = 'manual'
+    if (roiSource.value === 'MANUAL') refreshLatestDiagnosticReport()
     return true
   } catch (error) {
     console.error('讀取檢查照片失敗：', error)
     saveError.value = error.message || '照片讀取失敗，請改選其他圖片。'
     poseResult.value = { detected: false, reason: 'image_error' }
     poseState.value = 'failed'
+    setLatestDiagnosticReport(createDiagnosticReport({ image: selectedImage.value, pose: poseResult.value, timings: { poseWallMs: poseWallMs.value }, photoDecodeMs: photoDecodeMs.value }))
     return false
   }
 }
@@ -571,13 +646,25 @@ async function runPoseDetection(image) {
   poseState.value = 'processing'
   poseResult.value = null
   dynamicRois.value = []
+  inspectionRoiSet.value = null
+  subRoiGenerationMs.value = null
   poseInferenceMs.value = null
+  poseWallMs.value = null
+  roiGenerationMs.value = null
 
+  const initializationBefore = getPoseInitializationMetrics()
+  const poseStart = performance.now()
   const result = await detectPose(image)
+  poseWallMs.value = performance.now() - poseStart
+  const initializationAfter = getPoseInitializationMetrics()
+  poseInitializationMs.value = initializationAfter.initializationMs
+  poseInitializationState.value = initializationBefore.initialized ? 'warm' : 'cold-start'
   poseResult.value = result
   poseInferenceMs.value = result.inferenceMs
   if (!result.detected) {
     poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(result.reason || '未偵測到完整人體。')
     return
   }
 
@@ -585,28 +672,88 @@ async function runPoseDetection(image) {
   if (!validation.valid) {
     poseResult.value = { ...result, detected: false, personDetected: true, reason: validation.reason, validation }
     poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(validation.reason || '照片未完整包含人體。')
     return
   }
 
   try {
-    dynamicRois.value = createRoisFromPose(result.landmarks)
+    const roiStart = performance.now()
+    inspectionRoiSet.value = createInspectionRoiSetFromPose(result.landmarks)
+    dynamicRois.value = inspectionRoiSet.value.mainRois
+    roiGenerationMs.value = inspectionRoiSet.value.timings?.mainRoiMs ?? performance.now() - roiStart
+    subRoiGenerationMs.value = inspectionRoiSet.value.timings?.subRoiMs ?? 0
     poseState.value = 'success'
+    refreshLatestDiagnosticReport()
+    await runFormalInspection()
   } catch (error) {
     console.error('根據人體關鍵點建立 ROI 失敗：', error)
     poseResult.value = { ...result, detected: false, personDetected: true, reason: error.reason ?? 'incomplete_body' }
     dynamicRois.value = []
+    inspectionRoiSet.value = null
+    subRoiGenerationMs.value = null
     poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(error.reason || error.message || 'Dynamic ROI 無法可靠建立。')
   }
+}
+
+async function runUnknownDemoDecision(reason) {
+  if (!selectedImage.value) return
+  const unavailable = (id) => ({ status: 'unavailable', reason })
+  const roiSet = {
+    mainRois: [],
+    subRois: { hood: unavailable('hood'), mask: unavailable('mask'), fullSuit: unavailable('fullSuit'), zipper: unavailable('zipper') },
+    unavailableReason: reason,
+  }
+  try {
+    const result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, roiSet, {
+      sourceBlob: selectedImage.value.sourceBlob,
+      upstreamTimings: {
+        photoDecodeMs: photoDecodeMs.value,
+        poseInferenceMs: poseInferenceMs.value,
+        poseWallMs: poseWallMs.value,
+        mainRoiGenerationMs: roiGenerationMs.value,
+        pipelineStartedAt: pipelineStartedAt.value,
+      },
+    })
+    result.imagePath = selectedImage.value.previewUrl
+    inspectionResult.value = result
+    inspectionState.value = 'result'
+    recordDiagnosticDecision(result, { totalProcessingMs: result.timings.endToEndMs })
+  } catch (error) {
+    console.error('建立 UNKNOWN Demo 結果失敗：', error)
+    inspectionResult.value = null
+    inspectionState.value = 'preview'
+  }
+}
+
+function refreshLatestDiagnosticReport() {
+  setLatestDiagnosticReport(createDiagnosticReport({
+    image: selectedImage.value,
+    pose: poseResult.value,
+    roiSet: inspectionRoiSet.value,
+    timings: {
+      poseWallMs: poseWallMs.value,
+      poseInitializationMs: poseInitializationMs.value,
+      roiGenerationMs: roiGenerationMs.value,
+      coldStartMs: poseInitializationState.value === 'cold-start' ? poseInitializationMs.value : null,
+      warmInferenceMs: poseInitializationState.value === 'warm' ? poseInferenceMs.value : null,
+    },
+    photoDecodeMs: photoDecodeMs.value,
+  }))
 }
 
 function handleRoiSourceChange() {
   if (roiSource.value === 'MANUAL') {
     poseState.value = selectedImage.value ? 'manual' : 'idle'
     dynamicRois.value = []
+    inspectionRoiSet.value = null
+    subRoiGenerationMs.value = null
     return
   }
   if (selectedImage.value?.previewUrl && poseState.value !== 'success') {
-    void runPoseDetection(selectedImage.value.previewUrl)
+    void runPoseDetection(selectedImage.value.drawable)
   }
 }
 
@@ -615,39 +762,103 @@ async function retakePhoto() {
   await startCamera()
 }
 
-async function runSimulation(type) {
-  clearCurrentNotices()
-  imageUnavailable.value = false
-  inspectionResult.value = null
-  inspectionState.value = 'analyzing'
+async function runFormalInspection() {
+  if (inspectionState.value === 'analyzing' || poseState.value !== 'success' || !selectedImage.value || !inspectionRoiSet.value) return
 
-  await new Promise((resolve) => window.setTimeout(resolve, 550))
-  const result = type === 'pass' ? simulatePassInspection() : simulateNgInspection()
-  if (selectedImage.value?.previewUrl) result.imagePath = selectedImage.value.previewUrl
-  inspectionResult.value = result
-  inspectionState.value = 'result'
+  clearCurrentNotices()
+  inspectionState.value = 'analyzing'
+  const resultStart = performance.now()
+  try {
+    const result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, inspectionRoiSet.value, {
+      sourceBlob: selectedImage.value.sourceBlob,
+      upstreamTimings: {
+        photoDecodeMs: photoDecodeMs.value,
+        poseInferenceMs: poseInferenceMs.value,
+        mainRoiGenerationMs: roiGenerationMs.value,
+        subRoiGenerationMs: subRoiGenerationMs.value,
+        pipelineStartedAt: pipelineStartedAt.value,
+      },
+    })
+    result.imagePath = selectedImage.value.previewUrl
+    const uiUpdateStart = performance.now()
+    inspectionResult.value = result
+    inspectionState.value = 'result'
+    await nextTick()
+    result.timings.uiUpdateMs = Math.round((performance.now() - uiUpdateStart) * 10) / 10
+    result.timings.endToEndMs = pipelineStartedAt.value === null
+      ? Math.round((performance.now() - resultStart) * 10) / 10
+      : Math.round((performance.now() - pipelineStartedAt.value) * 10) / 10
+    recordDiagnosticDecision(result, { uiUpdateMs: result.timings.uiUpdateMs, totalProcessingMs: result.timings.endToEndMs })
+  } catch (error) {
+    console.error('執行穿戴判定服務失敗：', error)
+    inspectionState.value = 'preview'
+    saveError.value = error.message || '判定服務執行失敗。'
+  }
+}
+
+function itemStatus(key) {
+  if (inspectionState.value !== 'result') return 'UNKNOWN'
+  const item = inspectionResult.value?.items?.[key]
+  return item?.status || (item?.passed === true ? 'PASS' : item?.passed === false ? 'NG' : 'UNKNOWN')
 }
 
 function itemResult(key) {
   if (inspectionState.value === 'analyzing') return '分析中…'
   if (inspectionState.value !== 'result') return '等待檢查'
-  return inspectionResult.value.items[key].passed ? '通過' : '未通過'
+  return statusLabel(itemStatus(key))
 }
 
 function itemReason(key) {
-  if (inspectionState.value !== 'result') return ''
-  return inspectionResult.value.items[key].reason ?? ''
+  if (inspectionState.value !== 'result' || itemStatus(key) !== 'NG') return ''
+  return inspectionResult.value?.items?.[key]?.reason || '已確認未通過。'
 }
 
 function itemIndicator(key) {
   if (inspectionState.value === 'analyzing') return '…'
   if (inspectionState.value !== 'result') return ''
-  return inspectionResult.value.items[key].passed ? '✓' : '×'
+  return itemStatus(key) === 'PASS' ? '✓' : itemStatus(key) === 'NG' ? '×' : '?'
 }
 
 function itemResultClass(key) {
   if (inspectionState.value !== 'result') return ''
-  return inspectionResult.value.items[key].passed ? 'inspection-item--passed' : 'inspection-item--failed'
+  const statusClass = itemStatus(key) === 'PASS' ? 'passed' : itemStatus(key) === 'NG' ? 'failed' : 'unknown'
+  return `inspection-item--${statusClass}`
+}
+
+function combineRoiStatuses(...statuses) {
+  if (statuses.includes('NG')) return 'NG'
+  if (statuses.length && statuses.every((status) => status === 'PASS')) return 'PASS'
+  return 'UNKNOWN'
+}
+
+function statusLabel(status) {
+  return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定'
+}
+
+function itemRegionSummary(key) {
+  const labels = {
+    suit: [['fullSuit', '連身衣'], ['zipper', '拉鍊']],
+    gloves: [['leftHand', '左手套'], ['rightHand', '右手套']],
+    shoes: [['leftFoot', '左無塵鞋'], ['rightFoot', '右無塵鞋']],
+  }
+  return (labels[key] || []).map(([regionId, label]) => `${label} ${statusLabel(inspectionResult.value?.regions?.[regionId]?.status || 'UNKNOWN')}`).join(' · ')
+}
+
+function selectRoi(roi) {
+  selectedRoiId.value = roi.id
+  selectedRoiPreview.value = ''
+  const source = selectedImage.value?.drawable
+  if (!source || !roi?.width || !roi?.height) return
+  try {
+    selectedRoiPreview.value = cropRoiImage(source, roi).image.toDataURL('image/jpeg', 0.82)
+  } catch (error) {
+    console.warn('無法建立 ROI 裁切預覽：', error)
+  }
+}
+
+function clearRoiSelection() {
+  selectedRoiId.value = null
+  selectedRoiPreview.value = ''
 }
 
 function resetInspection() {
@@ -657,11 +868,20 @@ function resetInspection() {
   selectedImage.value = null
   poseResult.value = null
   dynamicRois.value = []
+  inspectionRoiSet.value = null
+  subRoiGenerationMs.value = null
   poseState.value = 'idle'
   poseInferenceMs.value = null
+  poseWallMs.value = null
+  poseInitializationMs.value = null
+  poseInitializationState.value = 'unknown'
+  roiGenerationMs.value = null
+  photoDecodeMs.value = null
+  pipelineStartedAt.value = null
   capturedPhotoFile.value = null
   gallerySaveState.value = ''
   gallerySaveMessage.value = ''
+  clearRoiSelection()
   imageUnavailable.value = false
   clearCurrentNotices()
 }
@@ -673,18 +893,23 @@ function clearCurrentNotices() {
 }
 
 async function confirmInspection() {
-  if (inspectionState.value !== 'result' || isSaving.value) return
+  if (inspectionState.value !== 'result' || isSaving.value || !canSaveResult.value) return
 
   isSaving.value = true
   saveError.value = ''
   try {
-    await insertInspection(inspectionResult.value)
+    await insertInspection({
+      ...inspectionResult.value,
+      imageWidth: selectedImage.value?.width,
+      imageHeight: selectedImage.value?.height,
+      roiAnnotations: overlayRois.value,
+    })
     resetInspection()
     saveSuccess.value = '檢查紀錄已儲存。'
     saveSuccessTimer = window.setTimeout(() => { saveSuccess.value = '' }, 3200)
   } catch (error) {
     console.error('儲存檢查紀錄失敗：', error)
-    saveError.value = '儲存失敗，請確認本機資料庫後再試一次。'
+    saveError.value = error.message || '儲存失敗，請確認本機資料庫後再試一次。'
   } finally {
     isSaving.value = false
   }

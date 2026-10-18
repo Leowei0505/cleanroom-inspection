@@ -1,0 +1,285 @@
+{
+  "phase": "5-5",
+  "device": "Android Emulator emulator-5554 (Android 14 x86_64)",
+  "timingCondition": "MobileNet and Pose initialized before tests; same ng_no_ppe.jpg selected and analyzed five times.",
+  "testImage": "ng_no_ppe.jpg",
+  "repetitions": 5,
+  "totalProcessingMs": {
+    "median": 1569.5,
+    "maximum": 1821.3,
+    "samples": [
+      1518.4,
+      1525.4,
+      1569.5,
+      1654.2,
+      1821.3
+    ]
+  },
+  "timingNote": "Per-region crop and MobileNet timings are sums across concurrent ROIs, not end-to-end wall time.",
+  "inferenceCount": {
+    "before": 8,
+    "after": 8,
+    "footPatchBankUsedInNormalFlow": false,
+    "note": "Eight unique required regions remain; Patch Bank reused existing features.6 output and did not execute extra ONNX calls."
+  },
+  "labeledSpotChecks": [
+    {
+      "image": "vendor_person_01.jpg",
+      "expectedOverall": "PASS",
+      "actualOverall": "PASS",
+      "items": {
+        "hood": "PASS",
+        "mask": "PASS",
+        "suit": "PASS",
+        "gloves": "PASS",
+        "shoes": "PASS"
+      },
+      "roiPixels": {
+        "leftFoot": {
+          "x": 387,
+          "y": 860,
+          "width": 68,
+          "height": 149
+        },
+        "rightFoot": {
+          "x": 342,
+          "y": 861,
+          "width": 81,
+          "height": 144
+        }
+      },
+      "rightFootCosine": 0.758972
+    },
+    {
+      "image": "pass_001.jpg",
+      "expectedOverall": "PASS",
+      "actualOverall": "NG",
+      "items": {
+        "hood": "PASS",
+        "mask": "PASS",
+        "suit": "NG",
+        "gloves": "PASS",
+        "shoes": "UNKNOWN"
+      },
+      "roiPixels": {
+        "leftFoot": {
+          "x": 145,
+          "y": 441,
+          "width": 52,
+          "height": 100
+        },
+        "rightFoot": {
+          "x": 32,
+          "y": 421,
+          "width": 92,
+          "height": 87
+        }
+      },
+      "rightFootCosine": 0.641235
+    },
+    {
+      "image": "ng_no_ppe.jpg",
+      "expectedOverall": "NG",
+      "actualOverall": "NG",
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "roiPixels": {
+        "leftFoot": {
+          "x": 344,
+          "y": 1001,
+          "width": 79,
+          "height": 154
+        },
+        "rightFoot": {
+          "x": 250,
+          "y": 1003,
+          "width": 80,
+          "height": 150
+        }
+      },
+      "rightFootCosine": 0.625791
+    }
+  ],
+  "runs": [
+    {
+      "source": "ng_no_ppe.jpg",
+      "totalProcessingMs": 1821.3,
+      "stepsMs": {
+        "photoDecode": 712.0999999940395,
+        "pose": 241.60000002384186,
+        "roiGeneration": 12,
+        "roiCropSumAcrossRegions": 483.5,
+        "mobilenetInferenceSumAcrossRegions": 1648.0000000000002,
+        "similarity": 13.1,
+        "patchAnalysis": null,
+        "ruleEngine": 0.4,
+        "uiUpdate": 10.6
+      },
+      "footPatchBankUsed": false,
+      "feet": {
+        "left": [
+          0.615007,
+          "NG"
+        ],
+        "right": [
+          0.625791,
+          "UNKNOWN"
+        ]
+      },
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "overall": "NG",
+      "rawReport": "phase5-5-run-01.json"
+    },
+    {
+      "source": "ng_no_ppe.jpg",
+      "totalProcessingMs": 1569.5,
+      "stepsMs": {
+        "photoDecode": 561.8000000119209,
+        "pose": 382.19999998807907,
+        "roiGeneration": 0,
+        "roiCropSumAcrossRegions": 23.5,
+        "mobilenetInferenceSumAcrossRegions": 1708.9,
+        "similarity": 11.6,
+        "patchAnalysis": null,
+        "ruleEngine": 0.1,
+        "uiUpdate": 16.5
+      },
+      "footPatchBankUsed": false,
+      "feet": {
+        "left": [
+          0.615007,
+          "NG"
+        ],
+        "right": [
+          0.625791,
+          "UNKNOWN"
+        ]
+      },
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "overall": "NG",
+      "rawReport": "phase5-5-run-02.json"
+    },
+    {
+      "source": "ng_no_ppe.jpg",
+      "totalProcessingMs": 1525.4,
+      "stepsMs": {
+        "photoDecode": 517.2000000178814,
+        "pose": 355.40000000596046,
+        "roiGeneration": 0.2,
+        "roiCropSumAcrossRegions": 32,
+        "mobilenetInferenceSumAcrossRegions": 1290.6000000000001,
+        "similarity": 33.6,
+        "patchAnalysis": null,
+        "ruleEngine": 0.1,
+        "uiUpdate": 11.1
+      },
+      "footPatchBankUsed": false,
+      "feet": {
+        "left": [
+          0.615007,
+          "NG"
+        ],
+        "right": [
+          0.625791,
+          "UNKNOWN"
+        ]
+      },
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "overall": "NG",
+      "rawReport": "phase5-5-run-03.json"
+    },
+    {
+      "source": "ng_no_ppe.jpg",
+      "totalProcessingMs": 1518.4,
+      "stepsMs": {
+        "photoDecode": 549.5999999940395,
+        "pose": 320.90000000596046,
+        "roiGeneration": 0.1,
+        "roiCropSumAcrossRegions": 16.8,
+        "mobilenetInferenceSumAcrossRegions": 1392.3000000000002,
+        "similarity": 1.9,
+        "patchAnalysis": null,
+        "ruleEngine": 0,
+        "uiUpdate": 4.2
+      },
+      "footPatchBankUsed": false,
+      "feet": {
+        "left": [
+          0.615007,
+          "NG"
+        ],
+        "right": [
+          0.625791,
+          "UNKNOWN"
+        ]
+      },
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "overall": "NG",
+      "rawReport": "phase5-5-run-04.json"
+    },
+    {
+      "source": "ng_no_ppe.jpg",
+      "totalProcessingMs": 1654.2,
+      "stepsMs": {
+        "photoDecode": 688.6000000238419,
+        "pose": 207.19999998807907,
+        "roiGeneration": 0.5,
+        "roiCropSumAcrossRegions": 49.2,
+        "mobilenetInferenceSumAcrossRegions": 1819.3,
+        "similarity": 9.899999999999999,
+        "patchAnalysis": null,
+        "ruleEngine": 0,
+        "uiUpdate": 8.9
+      },
+      "footPatchBankUsed": false,
+      "feet": {
+        "left": [
+          0.615007,
+          "NG"
+        ],
+        "right": [
+          0.625791,
+          "UNKNOWN"
+        ]
+      },
+      "items": {
+        "hood": "NG",
+        "mask": "NG",
+        "suit": "NG",
+        "gloves": "NG",
+        "shoes": "NG"
+      },
+      "overall": "NG",
+      "rawReport": "phase5-5-run-05.json"
+    }
+  ]
+}

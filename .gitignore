@@ -12,6 +12,9 @@ pnpm-debug.log*
 public/assets/sql-wasm.wasm
 public/mediapipe/wasm/
 
+# Development-only extraction output; never package candidate video frames.
+reference-sources/vendor_pass_360_frames/
+
 # Capacitor / Android build output
 android/.gradle/
 android/local.properties
@@ -27,3 +30,4 @@ android/capacitor-cordova-android-plugins/
 .DS_Store
 Thumbs.db
 desktop.ini
+public/dev-evaluation/

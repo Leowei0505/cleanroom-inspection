@@ -64,6 +64,203 @@
   font-size:12px;
 }
 
+.settings-diagnostics,
+.settings-developer,
+.settings-demo-thresholds {
+  align-items:flex-start;
+}
+
+.settings-demo-thresholds__content {
+  flex:1;
+  min-width:0;
+}
+
+.settings-demo-thresholds__grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin:14px 0;
+}
+
+.settings-demo-thresholds__grid label {
+  min-width:0;
+  display:grid;
+  gap:5px;
+  color:#46685c;
+  font-size:12px;
+}
+
+.settings-demo-thresholds__grid label > span small,
+.settings-demo-thresholds__grid label > small {
+  color:#899791;
+  font-size:10px;
+}
+
+.settings-demo-thresholds__grid input {
+  width:100%;
+  min-height:34px;
+  padding:5px 8px;
+  border:1px solid #dce6e1;
+  border-radius:7px;
+  background:white;
+  color:#385b50;
+  font:inherit;
+}
+
+.settings-demo-thresholds__content > .action-button {
+  margin-top:11px;
+}
+
+.settings-diagnostics__copy {
+  flex:1;
+  min-width:0;
+}
+
+.settings-diagnostics > .action-button {
+  flex:none;
+  align-self:center;
+}
+
+.settings-feedback {
+  margin-top:8px !important;
+  color:#287553 !important;
+}
+
+.settings-developer__body {
+  width:100%;
+  min-width:0;
+}
+
+.settings-developer {
+  display:block;
+}
+
+.settings-developer__summary {
+  display:flex;
+  align-items:center;
+  gap:17px;
+  list-style:none;
+  cursor:pointer;
+}
+
+.settings-developer__summary::-webkit-details-marker {
+  display:none;
+}
+
+.settings-developer__heading {
+  flex:1;
+  min-width:0;
+}
+
+.settings-developer__heading .settings-developer__body {
+  width:auto;
+}
+
+.settings-developer__heading h2 {
+  margin:6px 0 4px;
+}
+
+.settings-developer__chevron {
+  color:#799087;
+  font-size:20px;
+  transition:transform .2s ease;
+}
+
+.settings-developer[open] .settings-developer__chevron {
+  transform:rotate(180deg);
+}
+
+.settings-developer__content {
+  margin:20px 0 0 60px;
+}
+
+.settings-toggle-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 14px;
+  margin-top:17px;
+}
+
+.settings-toggle-list label,
+.settings-manual-test__fields label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  color:#526861;
+  font-size:13px;
+}
+
+.settings-toggle-list input {
+  width:18px;
+  height:18px;
+  accent-color:var(--green);
+}
+
+.settings-manual-test {
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+}
+
+.settings-manual-test h3 {
+  margin:0 0 4px;
+  font-size:14px;
+}
+
+.settings-manual-test__fields {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  margin:12px 0;
+}
+
+.settings-manual-test__fields label {
+  min-width:0;
+  display:grid;
+  gap:5px;
+  font-size:12px;
+}
+
+.settings-manual-test__fields select {
+  width:100%;
+  min-height:34px;
+  border:1px solid #dce6e1;
+  border-radius:7px;
+  background:white;
+  color:#385b50;
+  font:inherit;
+}
+
+.settings-simulation-result {
+  margin-top:10px !important;
+  padding:10px 12px;
+  border-radius:9px;
+  background:#f2f6f4;
+  color:#526861 !important;
+  line-height:1.6;
+}
+
+.settings-research {
+  margin-top:18px;
+  border-top:1px solid var(--line);
+  padding-top:14px;
+}
+
+.settings-research > summary {
+  color:#46685c;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.settings-research .reference-roi-panel {
+  margin-top:12px;
+}
+
 @media(max-width:640px) {
   .settings-card {
     padding:18px;
@@ -72,5 +269,28 @@
   .settings-icon {
     width:38px;
     height:38px;
+  }
+
+  .settings-diagnostics {
+    flex-wrap:wrap;
+  }
+
+  .settings-diagnostics > .action-button {
+    margin-left:60px;
+    align-self:flex-start;
+  }
+
+  .settings-developer__summary {
+    align-items:flex-start;
+  }
+
+  .settings-developer__content {
+    margin-left:0;
+  }
+
+  .settings-toggle-list,
+  .settings-manual-test__fields,
+  .settings-demo-thresholds__grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }

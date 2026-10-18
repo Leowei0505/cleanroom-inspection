@@ -175,6 +175,10 @@
   color:#a8423d;
 }
 
+.history-row--unknown {
+  background:#f7f8f7;
+}
+
 .history-row strong {
   color:#344744;
   font-size:13px;
@@ -372,3 +376,4 @@
   }
   
 }
+

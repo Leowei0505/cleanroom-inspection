@@ -54,10 +54,15 @@
         <strong class="statistics-summary-card__value">{{ summary.failed }}</strong>
         <span class="statistics-summary-card__note">需要留意的紀錄</span>
       </article>
+      <article class="statistics-summary-card statistics-summary-card--unknown">
+        <span class="statistics-summary-card__label">無法判定筆數</span>
+        <strong class="statistics-summary-card__value">{{ summary.unknown }}</strong>
+        <span class="statistics-summary-card__note">不計入通過率</span>
+      </article>
       <article class="statistics-summary-card">
         <span class="statistics-summary-card__label">通過率</span>
-        <strong class="statistics-summary-card__value">{{ summary.passRate }}<small>%</small></strong>
-        <span class="statistics-summary-card__note">通過筆數 / 總筆數</span>
+        <strong class="statistics-summary-card__value">{{ summary.passRate === null ? '—' : summary.passRate }}<small v-if="summary.passRate !== null">%</small></strong>
+        <span class="statistics-summary-card__note">PASS / (PASS + NG)</span>
       </article>
     </div>
 
@@ -118,6 +123,30 @@
           </RouterLink>
         </div>
       </section>
+      <section class="statistics-panel statistics-panel--trend" aria-labelledby="daily-trend-title">
+        <header class="statistics-panel__header">
+          <div>
+            <p class="section-kicker">DAILY INSPECTION TREND</p>
+            <h2 id="daily-trend-title">每日檢查結果</h2>
+          </div>
+          <span class="statistics-panel__caption">PASS · NG · UNKNOWN</span>
+        </header>
+        <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ errorMessage }}</div>
+        <div v-else-if="loading" class="statistics-empty" aria-live="polite">正在讀取統計資料…</div>
+        <div v-else-if="dailyTrend.length === 0" class="statistics-empty">目前期間沒有檢查紀錄</div>
+        <div v-else class="statistics-trend-list">
+          <div v-for="day in dailyTrendItems" :key="day.date" class="statistics-trend-row">
+            <time :datetime="day.date">{{ formatDate(day.date) }}</time>
+            <div class="statistics-trend-track" :aria-label="`PASS ${day.passed}、NG ${day.failed}、無法判定 ${day.unknown}`">
+              <span class="statistics-trend-track__passed" :style="{ width: `${day.passedWidth}%` }"></span>
+              <span class="statistics-trend-track__failed" :style="{ width: `${day.failedWidth}%` }"></span>
+              <span class="statistics-trend-track__unknown" :style="{ width: `${day.unknownWidth}%` }"></span>
+            </div>
+            <strong>{{ day.total }}</strong>
+            <small>通過 {{ day.passed }} · 未通過 {{ day.failed }} · 無法判定 {{ day.unknown }}</small>
+          </div>
+        </div>
+      </section>
     </div>
   </section>
 </template>
@@ -148,9 +177,10 @@ const customStartDate = ref('')
 const customEndDate = ref('')
 const rangeStart = ref('')
 const rangeEnd = ref('')
-const summary = ref({ total: 0, passed: 0, failed: 0, passRate: 0 })
+const summary = ref({ total: 0, passed: 0, failed: 0, unknown: 0, passRate: null })
 const ngStatistics = ref({ hood: 0, mask: 0, suit: 0, gloves: 0, shoes: 0 })
 const recentFailures = ref([])
+const dailyTrend = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
 const validationMessage = ref('')
@@ -167,6 +197,15 @@ const ngItems = computed(() => {
     const count = Number(ngStatistics.value[item.key]) || 0
     return { ...item, count, width: maximum === 0 ? 0 : (count / maximum) * 100 }
   })
+})
+const dailyTrendItems = computed(() => {
+  const maximum = Math.max(0, ...dailyTrend.value.map(({ total }) => Number(total) || 0))
+  return dailyTrend.value.map((day) => ({
+    ...day,
+    passedWidth: maximum ? day.passed / maximum * 100 : 0,
+    failedWidth: maximum ? day.failed / maximum * 100 : 0,
+    unknownWidth: maximum ? day.unknown / maximum * 100 : 0,
+  }))
 })
 
 function toLocalDateInput(date) {
@@ -211,6 +250,7 @@ async function refreshStatistics(startDate, endDate) {
     summary.value = result.summary
     ngStatistics.value = result.ngStatistics
     recentFailures.value = result.recentFailedInspections
+    dailyTrend.value = result.dailyTrend
   } catch (error) {
     if (requestId !== currentRequest) return
     errorMessage.value = '統計資料讀取失敗，請確認本機資料庫已初始化後重新整理。'

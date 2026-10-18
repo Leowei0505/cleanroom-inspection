@@ -9,7 +9,7 @@
           <h1>檢查紀錄</h1>
           <p>{{ entry.inspection_code }} · {{ entry.inspect_time }}</p>
         </div>
-        <b class="result-badge result-badge--large" :class="entry.passed ? 'result-badge--passed' : 'result-badge--failed'">{{ entry.passed ? '通過' : '未通過' }}</b>
+        <b class="result-badge result-badge--large" :class="`result-badge--${overallStatus.toLowerCase()}`">{{ statusLabel(overallStatus) }}</b>
       </div>
 
       <div class="detail-summary panel">
@@ -20,24 +20,35 @@
 
       <div class="detail-items panel">
         <h2>檢查項目</h2>
-        <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="item.passed ? 'detail-item--passed' : 'detail-item--failed'">
+        <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
           <span class="detail-item__index">0{{ index + 1 }}</span>
           <strong>{{ item.label }}</strong>
-          <span class="detail-status" :class="item.passed ? 'detail-status--passed' : 'detail-status--failed'">{{ item.passed ? '通過' : '未通過' }}</span>
+          <span class="detail-status" :class="`detail-status--${item.status.toLowerCase()}`">{{ statusLabel(item.status) }}</span>
         </div>
       </div>
 
-      <div v-if="entry.ng_reason" class="detail-ng-reason panel">
+      <div v-if="recordMetadata.ngReason" class="detail-ng-reason panel">
         <span class="section-kicker">NG REASON</span>
-        <strong>{{ entry.ng_reason }}</strong>
+        <strong>{{ recordMetadata.ngReason }}</strong>
       </div>
 
       <section class="detail-evidence panel" aria-labelledby="detail-evidence-title">
         <div class="detail-evidence__heading"><span class="section-kicker">PHOTO EVIDENCE</span><h2 id="detail-evidence-title">檢查照片</h2></div>
         <div v-if="entry.image_path && !imageUnavailable" class="detail-evidence__gallery">
           <div class="detail-evidence__photo-frame">
-            <img class="detail-evidence__photo" :src="entry.image_path" :alt="`${entry.inspection_code} 檢查照片`" @error="imageUnavailable = true">
+            <div class="detail-evidence__photo-stage" :style="{ aspectRatio: `${photoWidth} / ${photoHeight}` }">
+              <img class="detail-evidence__photo" :src="entry.image_path" :alt="`${entry.inspection_code} 檢查照片`" @load="handlePhotoLoad" @error="imageUnavailable = true">
+              <RoiOverlay
+                v-if="evidenceRois.length && photoWidth && photoHeight"
+                :rois="evidenceRois"
+                :image-width="photoWidth"
+                :image-height="photoHeight"
+                :show-labels="false"
+              />
+            </div>
           </div>
+          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 灰框：無法判定</p>
+          <p v-else class="detail-evidence__legend">此照片沒有可用的區域框線資料。</p>
         </div>
         <div v-else class="detail-evidence__empty">
           <span class="detail-evidence__placeholder-icon" aria-hidden="true">▧</span>
@@ -60,7 +71,13 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getInspectionById, inspectionItems } from '../services/database'
+import { detectPose } from '../services/ai/poseService.js'
+import { createInspectionRoiSetFromPose } from '../services/ai/roiService.js'
+import RoiOverlay from '../components/inspection/RoiOverlay.vue'
+import { createLegacyInspectionRoiAnnotations, parseInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
+import { decodeInspectionRecordMetadata } from '../services/demoRecordMetadata'
+import { getInspectionItemStatuses, getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
 import '../assets/styles/HistoryDetailView.css'
 
 const route = useRoute()
@@ -68,18 +85,31 @@ const entry = ref(null)
 const isLoading = ref(true)
 const imageUnavailable = ref(false)
 const loadError = ref('')
+const photoSize = ref({ width: 0, height: 0 })
+const recoveredRoiData = ref(null)
 
 const itemResults = computed(() => {
   if (!entry.value) return []
-  const columns = ['hood_passed', 'mask_passed', 'suit_passed', 'gloves_passed', 'shoes_passed']
-  return inspectionItems.map((label, index) => ({ label, passed: Boolean(entry.value[columns[index]]) }))
+  const statuses = getInspectionItemStatuses(entry.value)
+  const keys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+  return inspectionItems.map((label, index) => ({ label, status: statuses[keys[index]] }))
 })
+const overallStatus = computed(() => getOverallInspectionStatus(entry.value || {}))
+const recordMetadata = computed(() => decodeInspectionRecordMetadata(entry.value?.ng_reason))
+const savedRoiData = computed(() => parseInspectionRoiData(entry.value?.roi_json))
+const evidenceRois = computed(() => savedRoiData.value?.rois || recoveredRoiData.value?.rois || [])
+const photoWidth = computed(() => savedRoiData.value?.imageWidth || recoveredRoiData.value?.imageWidth || photoSize.value.width)
+const photoHeight = computed(() => savedRoiData.value?.imageHeight || recoveredRoiData.value?.imageHeight || photoSize.value.height)
+
+function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定' }
 
 watch(() => route.params.id, loadEntry, { immediate: true })
 
 async function loadEntry(id) {
   entry.value = null
   imageUnavailable.value = false
+  photoSize.value = { width: 0, height: 0 }
+  recoveredRoiData.value = null
   loadError.value = ''
   isLoading.value = true
   try {
@@ -89,6 +119,27 @@ async function loadEntry(id) {
     loadError.value = '無法讀取本機資料庫中的檢查紀錄。'
   } finally {
     isLoading.value = false
+  }
+}
+
+async function handlePhotoLoad(event) {
+  const image = event.target
+  photoSize.value = { width: image.naturalWidth, height: image.naturalHeight }
+  recoveredRoiData.value = null
+  if (savedRoiData.value || !image.naturalWidth || !image.naturalHeight) return
+
+  const recordId = entry.value?.id
+  const pose = await detectPose(image)
+  if (!pose.detected || !pose.landmarks || entry.value?.id !== recordId) return
+  try {
+    const roiSet = createInspectionRoiSetFromPose(pose.landmarks)
+    const statuses = getInspectionItemStatuses(entry.value)
+    const rois = createLegacyInspectionRoiAnnotations(roiSet, statuses)
+    recoveredRoiData.value = rois.length
+      ? { imageWidth: image.naturalWidth, imageHeight: image.naturalHeight, rois }
+      : null
+  } catch {
+    recoveredRoiData.value = null
   }
 }
 </script>
