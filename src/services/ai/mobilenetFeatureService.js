@@ -1,4 +1,7 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { compareFootPatchFeatures, compareHandPatchFeatures, compareLocalPatchFeatures } from './localPatchComparison.js'
+
+export { compareFootPatchFeatures, compareHandPatchFeatures, compareLocalPatchFeatures }
 
 export const MOBILENET_MODEL_VERSION = 'torchvision-mobilenet_v3_small-imagenet1k_v1-features-onnx-v1'
 export const MOBILENET_PREPROCESS_VERSION = 'rgb-letterbox-224-imagenet-normalize-v1'
@@ -7,6 +10,10 @@ export const MOBILENET_VECTOR_SIZE = 576
 export const MOBILENET_HAND_FEATURE_LAYER = 'features.6'
 export const MOBILENET_HAND_FEATURE_MAP = Object.freeze({ height: 14, width: 14, channels: 40, pooledHeight: 7, pooledWidth: 7, patchCount: 49, patchDimension: 40 })
 export const MOBILENET_HAND_PATCH_VERSION = 'mobilenetv3-small-features6-pool2x2-l2-v1'
+// Shared names for local features used by both hand and foot patch banks.
+export const MOBILENET_LOCAL_FEATURE_LAYER = MOBILENET_HAND_FEATURE_LAYER
+export const MOBILENET_LOCAL_FEATURE_MAP = MOBILENET_HAND_FEATURE_MAP
+export const MOBILENET_LOCAL_PATCH_VERSION = MOBILENET_HAND_PATCH_VERSION
 const INPUT_SIZE = 224
 const PATCH_SIZE = 128
 const CACHE_KEY_PREFIX = 'cleanroom.mobilenet-reference-features.v1'
@@ -57,9 +64,9 @@ async function createSession() {
   return session
 }
 
-export async function inferMobileNetEmbedding(rgbPixels) {
+export async function inferMobileNetEmbedding(rgbPixels, { includeLocalFeatures = true } = {}) {
   const session = await initializeMobileNetFeatureExtractor()
-  const prediction = await infer(session, rgbPixels)
+  const prediction = await infer(session, rgbPixels, includeLocalFeatures)
   return {
     embedding: Array.from(prediction.vector),
     preprocessMs: roundMs(prediction.preprocessMs),
@@ -72,6 +79,39 @@ export async function inferMobileNetEmbedding(rgbPixels) {
     handFeatureMap: MOBILENET_HAND_FEATURE_MAP,
     handPatchFeatures: prediction.handPatchFeatures,
   }
+}
+
+export async function inferMobileNetEmbeddingFromImage(image, options) {
+  return inferMobileNetEmbedding(createMobileNetRgbPatch(image), options)
+}
+
+export function createMobileNetRgbPatch(image) {
+  const sourceWidth = image?.naturalWidth || image?.videoWidth || image?.width
+  const sourceHeight = image?.naturalHeight || image?.videoHeight || image?.height
+  if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) || sourceWidth < 1 || sourceHeight < 1) {
+    throw new Error('MobileNet ROI 缺少有效影像尺寸。')
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = PATCH_SIZE
+  canvas.height = PATCH_SIZE
+  const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
+  if (!context) throw new Error('無法建立 MobileNet ROI 前處理畫布。')
+  context.fillStyle = 'rgb(127,127,127)'
+  context.fillRect(0, 0, PATCH_SIZE, PATCH_SIZE)
+  const scale = Math.min(PATCH_SIZE / sourceWidth, PATCH_SIZE / sourceHeight)
+  const width = sourceWidth * scale
+  const height = sourceHeight * scale
+  context.drawImage(image, (PATCH_SIZE - width) / 2, (PATCH_SIZE - height) / 2, width, height)
+
+  const rgba = context.getImageData(0, 0, PATCH_SIZE, PATCH_SIZE).data
+  const rgb = new Uint8Array(PATCH_SIZE * PATCH_SIZE * 3)
+  for (let source = 0, target = 0; source < rgba.length; source += 4, target += 3) {
+    rgb[target] = rgba[source]
+    rgb[target + 1] = rgba[source + 1]
+    rgb[target + 2] = rgba[source + 2]
+  }
+  return rgb
 }
 
 export async function compareMobileNetRois(referenceRois, currentRois, sourceHash, multiReferenceManifest = null) {
@@ -240,7 +280,7 @@ function referenceSummary(entry) {
   }
 }
 
-async function infer(session, rgbBytes) {
+async function infer(session, rgbBytes, includeLocalFeatures = true) {
   if (!(rgbBytes instanceof Uint8Array) || rgbBytes.length !== PATCH_SIZE * PATCH_SIZE * 3) {
     throw new Error('MobileNet ROI 像素資料尺寸不正確')
   }
@@ -256,9 +296,9 @@ async function infer(session, rgbBytes) {
   if (!isValidVector(vector)) throw new Error('MobileNet 輸出不是有效的 576 維特徵向量')
   const mapOutputName = session.outputNames.find((name) => name === 'hand_feature_map')
   const handMap = mapOutputName ? output[mapOutputName] : null
-  const handFeatureStart = performance.now()
-  const handPatchFeatures = toHandPatchFeatures(handMap)
-  const handFeatureExtractionMs = performance.now() - handFeatureStart
+  const handFeatureStart = includeLocalFeatures ? performance.now() : 0
+  const handPatchFeatures = includeLocalFeatures ? toHandPatchFeatures(handMap) : null
+  const handFeatureExtractionMs = includeLocalFeatures ? performance.now() - handFeatureStart : 0
   return { vector: l2Normalize(vector), handPatchFeatures, handFeatureExtractionMs, preprocessMs, inferenceMs }
 }
 
@@ -297,108 +337,6 @@ function toHandPatchFeatures(tensor) {
     featureDimension: patchDimension,
     patches: vectors,
   }
-}
-
-export function compareHandPatchFeatures(currentFeatures, handBank, spatialRadius = 1, topFraction = 0.1) {
-  const totalStart = performance.now()
-  const queryPatches = currentFeatures?.patches
-  const sourceRecords = handBank?.sources
-  const referencePatches = Array.isArray(sourceRecords)
-    ? sourceRecords.flatMap((source, sourceIndex) => (source.patches || []).map((patch) => ({ ...patch, sourceIndex })))
-    : []
-  const featureDimension = MOBILENET_HAND_FEATURE_MAP.patchDimension
-  if (!Array.isArray(queryPatches) || queryPatches.length !== MOBILENET_HAND_FEATURE_MAP.patchCount
-    || !referencePatches.length
-    || referencePatches.some(({ vector }) => !isValidPatchVector(vector, featureDimension))) {
-    return { available: false, reason: '缺少有效 Hand Patch 或標準 Patch Bank。' }
-  }
-
-  const distanceStart = performance.now()
-  const allNearestDistances = []
-  const spatialNearestDistances = []
-  for (const query of queryPatches) {
-    if (!isValidPatchVector(query.vector, featureDimension)) {
-      return { available: false, reason: 'Hand Patch 向量包含無效值。' }
-    }
-    let allNearest = Number.POSITIVE_INFINITY
-    let spatialNearest = Number.POSITIVE_INFINITY
-    for (const reference of referencePatches) {
-      const similarity = normalizedDot(query.vector, reference.vector)
-      const distance = 1 - similarity
-      if (distance < allNearest) allNearest = distance
-      if (Math.abs(query.x - reference.x) <= spatialRadius
-        && Math.abs(query.y - reference.y) <= spatialRadius
-        && distance < spatialNearest) spatialNearest = distance
-    }
-    if (!Number.isFinite(allNearest)) return { available: false, reason: 'Patch 距離計算無有效結果。' }
-    if (!Number.isFinite(spatialNearest)) spatialNearest = allNearest
-    allNearestDistances.push(allNearest)
-    spatialNearestDistances.push(spatialNearest)
-  }
-  const distanceMs = performance.now() - distanceStart
-
-  const aggregateStart = performance.now()
-  const topK = Math.max(1, Math.min(queryPatches.length, Math.ceil(queryPatches.length * topFraction)))
-  const allScores = aggregateAnomaly(allNearestDistances, topK)
-  const spatialScores = aggregateAnomaly(spatialNearestDistances, topK)
-  const aggregationMs = performance.now() - aggregateStart
-  return {
-    available: true,
-    primaryMethod: 'topKMean',
-    topK,
-    patchCount: queryPatches.length,
-    referencePatchCount: referencePatches.length,
-    referenceSourceCount: sourceRecords.length,
-    featureLayer: currentFeatures.layer,
-    featureMap: currentFeatures.map,
-    pooledGrid: currentFeatures.grid,
-    featureDimension,
-    distanceMethod: 'cosine distance (1 - normalized cosine similarity)',
-    spatialRadius,
-    global: allScores,
-    spatial: spatialScores,
-    heatmap: {
-      width: currentFeatures.grid[0],
-      height: currentFeatures.grid[1],
-      global: allNearestDistances.map(roundScore),
-      spatial: spatialNearestDistances.map(roundScore),
-    },
-    timings: {
-      patchDistanceMs: roundMs(distanceMs),
-      anomalyAggregationMs: roundMs(aggregationMs),
-      totalMs: roundMs(performance.now() - totalStart),
-    },
-  }
-}
-
-function aggregateAnomaly(distances, topK) {
-  const sorted = [...distances].sort((a, b) => b - a)
-  const topKMean = sorted.slice(0, topK).reduce((sum, value) => sum + value, 0) / topK
-  return {
-    meanPatchAnomaly: roundScore(distances.reduce((sum, value) => sum + value, 0) / distances.length),
-    topKPatchAnomaly: roundScore(topKMean),
-    maximumPatchAnomaly: roundScore(sorted[0]),
-  }
-}
-
-function normalizedDot(first, second) {
-  let dot = 0
-  for (let index = 0; index < first.length; index += 1) dot += first[index] * second[index]
-  return Math.max(-1, Math.min(1, dot))
-}
-
-function isValidPatchVector(vector, dimension) {
-  if (!vector || vector.length !== dimension) return false
-  let sumSquares = 0
-  for (const value of vector) {
-    if (!Number.isFinite(value)) return false
-    sumSquares += value * value
-  }
-  return Math.abs(Math.sqrt(sumSquares) - 1) <= 0.02
-}
-
-function roundScore(value) {
-  return Number(value.toFixed(6))
 }
 
 function preprocessRgb(rgbBytes) {

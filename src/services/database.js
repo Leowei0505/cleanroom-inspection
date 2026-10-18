@@ -1,6 +1,9 @@
 import { Capacitor } from '@capacitor/core'
 import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite'
 import { createInspectionCode, formatInspectionDate } from '../utils/inspectionCode'
+import { getInspectionItemStatuses, hasExplicitInspectionItemStatuses, hasOnlyKnownInspectionStatuses } from './inspectionPersistenceGuard.js'
+import { encodeInspectionRecordMetadata } from './demoRecordMetadata.js'
+import { serializeInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
 
 export const DATABASE_NAME = 'cleanroom_inspection'
 export const inspectionItems = ['無塵帽', '口罩', '無塵衣', '手套', '無塵鞋']
@@ -113,6 +116,14 @@ export function initializeDatabase() {
         suit_passed INTEGER NOT NULL,
         gloves_passed INTEGER NOT NULL,
         shoes_passed INTEGER NOT NULL,
+        overall_status TEXT,
+        hood_status TEXT,
+        mask_status TEXT,
+        suit_status TEXT,
+        gloves_status TEXT,
+        shoes_status TEXT,
+        roi_json TEXT,
+        source_type TEXT NOT NULL DEFAULT 'legacy',
         ng_reason TEXT,
         image_path TEXT,
         inference_time REAL DEFAULT 0,
@@ -123,7 +134,9 @@ export function initializeDatabase() {
         value TEXT NOT NULL
       );
     `)
+    await ensureInspectionStatusColumns(databaseConnection)
     await seedInitialDataOnce()
+    await markLegacyRecordSources(databaseConnection)
     await persistWebDatabase()
     return databaseConnection
   })().catch((error) => {
@@ -134,17 +147,47 @@ export function initializeDatabase() {
   return initializationPromise
 }
 
+async function ensureInspectionStatusColumns(db) {
+  const existing = await db.query('PRAGMA table_info(inspections)')
+  const columns = new Set((existing.values ?? []).map(({ name }) => name))
+  const additions = [
+    ['overall_status', 'TEXT'], ['hood_status', 'TEXT'], ['mask_status', 'TEXT'],
+    ['suit_status', 'TEXT'], ['gloves_status', 'TEXT'], ['shoes_status', 'TEXT'],
+    ['roi_json', 'TEXT'],
+    ['source_type', "TEXT NOT NULL DEFAULT 'legacy'"],
+  ]
+  for (const [name, definition] of additions) {
+    if (!columns.has(name)) await db.execute(`ALTER TABLE inspections ADD COLUMN ${name} ${definition}`)
+  }
+  await db.run(`UPDATE inspections SET overall_status = CASE WHEN passed = 1 THEN 'PASS' ELSE 'NG' END WHERE overall_status IS NULL`)
+  for (const [name, column] of [['hood_status', 'hood_passed'], ['mask_status', 'mask_passed'], ['suit_status', 'suit_passed'], ['gloves_status', 'gloves_passed'], ['shoes_status', 'shoes_passed']]) {
+    await db.run(`UPDATE inspections SET ${name} = CASE WHEN ${column} = 1 THEN 'PASS' ELSE 'NG' END WHERE ${name} IS NULL`)
+  }
+}
+
+async function markLegacyRecordSources(db) {
+  await db.run(`UPDATE inspections SET source_type = 'ai_demo'
+    WHERE source_type = 'legacy' AND instr(COALESCE(ng_reason, ''), '[AI_DEMO:') > 0`)
+  await db.run(`UPDATE inspections SET source_type = 'simulation_seed'
+    WHERE source_type = 'legacy' AND image_path IN ('/test-images/pass_001.jpg', '/test-images/ng_001.jpg')`)
+}
+
 async function requireDatabase() {
   await initializeDatabase()
   return databaseConnection
 }
 
-function buildInspectionQuery({ passed, startDate, endDate } = {}) {
-  const conditions = []
+function buildInspectionQuery({ passed, status, startDate, endDate, sourceType, includeSimulated = false } = {}) {
+  const conditions = includeSimulated ? [] : ["inspections.source_type NOT IN ('simulation_seed', 'manual_simulation')"]
   const values = []
-  if (passed !== undefined) {
-    conditions.push('inspections.passed = ?')
-    values.push(passed ? 1 : 0)
+  const requestedStatus = status ?? (passed === undefined ? null : passed ? 'PASS' : 'NG')
+  if (sourceType) {
+    conditions.push('inspections.source_type = ?')
+    values.push(sourceType)
+  }
+  if (requestedStatus) {
+    conditions.push(`COALESCE(inspections.overall_status, CASE WHEN inspections.passed = 1 THEN 'PASS' ELSE 'NG' END) = ?`)
+    values.push(requestedStatus)
   }
   if (startDate) {
     conditions.push('date(inspections.inspect_time) >= date(?)')
@@ -176,11 +219,19 @@ export async function getAllInspections(filters = {}) {
 }
 
 export async function getPassedInspections(filters = {}) {
-  return getInspections({ ...filters, passed: true })
+  return getInspections({ ...filters, status: 'PASS' })
 }
 
 export async function getFailedInspections(filters = {}) {
-  return getInspections({ ...filters, passed: false })
+  return getInspections({ ...filters, status: 'NG' })
+}
+
+export async function getUnknownInspections(filters = {}) {
+  return getInspections({ ...filters, status: 'UNKNOWN' })
+}
+
+export async function getSimulatedInspections(filters = {}) {
+  return getInspections({ ...filters, sourceType: 'simulation_seed', includeSimulated: true })
 }
 
 export async function getInspectionById(id) {
@@ -195,28 +246,53 @@ export async function getInspectionById(id) {
 }
 
 export async function insertInspection(record) {
+  if (record?.source === 'manual_simulation' || record?.method === 'manual_simulation') {
+    throw new Error('手動模擬結果不會寫入檢查紀錄。')
+  }
+
+  const itemStatuses = getInspectionItemStatuses(record)
+  if (!hasOnlyKnownInspectionStatuses(itemStatuses) || !hasExplicitInspectionItemStatuses(record)) {
+    throw new Error('檢查項目包含無效狀態，無法儲存。')
+  }
+
+  const expectedStatus = Object.values(itemStatuses).includes('NG')
+    ? 'NG'
+    : Object.values(itemStatuses).every((status) => status === 'PASS') ? 'PASS' : 'UNKNOWN'
+  const overallStatus = record.overallStatus ?? record.overall_status ?? record.status
+  if (overallStatus && overallStatus !== expectedStatus) {
+    throw new Error('整體判定與五項檢查結果不一致，無法儲存。')
+  }
   const db = await requireDatabase()
-  const passed = Boolean(record.passed)
-  const operatorId = await getOperatorId(Number(record.operatorNo ?? (passed ? 0 : 1)))
+  const operatorId = await getOperatorId(Number(record.operatorNo ?? (expectedStatus === 'PASS' ? 0 : 1)))
   const inspectionCode = await getNextInspectionCode()
-  const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
-  const items = record.items ?? Object.fromEntries(itemKeys.map((key) => [key, { passed: Boolean(record.results?.[key]) }]))
+  const legacyPassed = expectedStatus === 'PASS' ? 1 : 0
+  const legacyItemPassed = Object.fromEntries(Object.entries(itemStatuses).map(([key, status]) => [key, status === 'PASS' ? 1 : 0]))
+  const sourceType = record.decisionMode === 'demo' ? 'ai_demo' : 'ai'
+  const roiJson = serializeInspectionRoiData(record.imageWidth, record.imageHeight, record.roiAnnotations)
 
   const insert = await db.run(
     `INSERT INTO inspections
-      (inspection_code, operator_id, inspect_time, passed, hood_passed, mask_passed, suit_passed, gloves_passed, shoes_passed, ng_reason, image_path, inference_time)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (inspection_code, operator_id, inspect_time, passed, hood_passed, mask_passed, suit_passed, gloves_passed, shoes_passed, overall_status, hood_status, mask_status, suit_status, gloves_status, shoes_status, roi_json, source_type, ng_reason, image_path, inference_time)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       inspectionCode,
       operatorId,
       localDateTime(),
-      passed ? 1 : 0,
-      items.hood?.passed ? 1 : 0,
-      items.mask?.passed ? 1 : 0,
-      items.suit?.passed ? 1 : 0,
-      items.gloves?.passed ? 1 : 0,
-      items.shoes?.passed ? 1 : 0,
-      record.ngReason ?? null,
+      legacyPassed,
+      legacyItemPassed.hood,
+      legacyItemPassed.mask,
+      legacyItemPassed.suit,
+      legacyItemPassed.gloves,
+      legacyItemPassed.shoes,
+      expectedStatus,
+      itemStatuses.hood,
+      itemStatuses.mask,
+      itemStatuses.suit,
+      itemStatuses.gloves,
+      itemStatuses.shoes,
+      roiJson,
+      sourceType,
+      encodeInspectionRecordMetadata(record),
       // TODO: Camera photos must be copied to permanent app-local storage; SQLite stores only the path.
       record.imagePath ?? null,
       Number(record.inferenceTime ?? 0),

@@ -19,6 +19,31 @@ export const ROI_CONFIG = Object.freeze({
   foot: {
     paddingScale: 0.16,
   },
+  subRoi: {
+    hood: {
+      horizontalMarginScale: 0.12,
+      topMarginScale: 0.44,
+      bottomMarginScale: 0.1,
+      minimumWidthScale: 0.62,
+    },
+    mask: {
+      horizontalMarginScale: 0.1,
+      topMarginScale: 0.08,
+      bottomMarginScale: 0.36,
+      minimumWidthScale: 0.52,
+    },
+    zipper: {
+      widthScale: 0.22,
+      topMarginScale: 0.08,
+      bottomInsetScale: 0.04,
+      minimumHeightScale: 0.42,
+    },
+    fullSuit: {
+      horizontalMarginScale: 0.1,
+      topMarginScale: 0.08,
+      ankleInsetScale: 0.035,
+    },
+  },
 })
 
 const REQUIRED_LANDMARKS = Object.freeze([
@@ -157,7 +182,7 @@ export function createFootRoisFromPose(landmarks, shoulderWidth = getShoulderWid
   ))
 }
 
-export function createRoisFromPose(landmarks) {
+export function createInspectionRoiSetFromPose(landmarks) {
   const validation = validateCompleteBody(landmarks)
   if (!validation.valid) {
     const error = new Error('未偵測到完整人體')
@@ -173,12 +198,137 @@ export function createRoisFromPose(landmarks) {
     throw error
   }
 
-  return [
+  const roiStartedAt = now()
+  const mainRoiStartedAt = now()
+  const mainRois = [
     createHeadRoiFromPose(landmarks, shoulderWidth),
     createChestRoiFromPose(landmarks, shoulderWidth),
     ...createHandRoisFromPose(landmarks, shoulderWidth),
     ...createFootRoisFromPose(landmarks, shoulderWidth),
   ].map(normalizeRoi)
+  const mainRoiMs = elapsedSince(mainRoiStartedAt)
+
+  const subRoiStartedAt = now()
+  const subRois = createSubRoisFromPose(landmarks, mainRois, shoulderWidth)
+  const subRoiMs = elapsedSince(subRoiStartedAt)
+
+  const mainRoisById = Object.fromEntries(mainRois.map((roi) => [roi.id, roi]))
+  return {
+    coordinateSystem: 'normalized-0-1',
+    shoulderWidth,
+    ...mainRoisById,
+    mainRois,
+    subRois,
+    timings: {
+      mainRoiMs,
+      subRoiMs,
+      totalRoiMs: elapsedSince(roiStartedAt),
+    },
+  }
+}
+
+// Keep the original array API for PoseOverlay and reference-image tooling.
+export function createRoisFromPose(landmarks) {
+  return createInspectionRoiSetFromPose(landmarks).mainRois
+}
+
+export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getShoulderWidth(landmarks)) {
+  const head = mainRois.find(({ id }) => id === 'head')
+  const shoulderCenter = midpoint(landmarks.leftShoulder.x, landmarks.rightShoulder.x)
+  const shoulderY = midpoint(landmarks.leftShoulder.y, landmarks.rightShoulder.y)
+  const hipCenter = midpoint(landmarks.leftHip.x, landmarks.rightHip.x)
+  const hipY = midpoint(landmarks.leftHip.y, landmarks.rightHip.y)
+  const eyesAndEars = ['leftEye', 'rightEye', 'leftEar', 'rightEar']
+    .map((name) => landmarks[name]).filter(isVisible)
+  const nose = isVisible(landmarks.nose) ? landmarks.nose : null
+
+  const hood = nose && eyesAndEars.length >= 2
+    ? (() => {
+        const headPoints = [...eyesAndEars, nose]
+        const minX = Math.min(...headPoints.map(({ x }) => x))
+        const maxX = Math.max(...headPoints.map(({ x }) => x))
+        const top = Math.min(...eyesAndEars.map(({ y }) => y)) - shoulderWidth * ROI_CONFIG.subRoi.hood.topMarginScale
+        const bottom = Math.min(
+          Math.max(...headPoints.map(({ y }) => y)) + shoulderWidth * ROI_CONFIG.subRoi.hood.bottomMarginScale,
+          head.y + head.height,
+        )
+        const width = Math.max(
+          maxX - minX + shoulderWidth * ROI_CONFIG.subRoi.hood.horizontalMarginScale * 2,
+          shoulderWidth * ROI_CONFIG.subRoi.hood.minimumWidthScale,
+        )
+        const centerX = midpoint(minX, maxX)
+        return createAvailableSubRoi('hood', 'HEAD HOOD', centerX - width / 2, top, width, bottom - top)
+      })()
+    : createUnavailableSubRoi('hood', 'HEAD HOOD', '需要可見的鼻子及至少兩個眼睛／耳朵關鍵點，才能估算帽緣範圍。')
+
+  const faceEdges = eyesAndEars
+  const mask = nose && faceEdges.length >= 2
+    ? (() => {
+        const minX = Math.min(...faceEdges.map(({ x }) => x), nose.x)
+        const maxX = Math.max(...faceEdges.map(({ x }) => x), nose.x)
+        const width = Math.max(
+          maxX - minX + shoulderWidth * ROI_CONFIG.subRoi.mask.horizontalMarginScale * 2,
+          shoulderWidth * ROI_CONFIG.subRoi.mask.minimumWidthScale,
+        )
+        const centerX = midpoint(minX, maxX)
+        const top = nose.y - shoulderWidth * ROI_CONFIG.subRoi.mask.topMarginScale
+        const bottom = nose.y + shoulderWidth * ROI_CONFIG.subRoi.mask.bottomMarginScale
+        return createAvailableSubRoi('mask', 'HEAD MASK', centerX - width / 2, top, width, bottom - top)
+      })()
+    : createUnavailableSubRoi('mask', 'HEAD MASK', '缺少可見鼻子或眼睛／耳朵關鍵點，無法估算口罩與下巴範圍。')
+
+  const torsoHeight = hipY - shoulderY
+  const zipper = Number.isFinite(torsoHeight) && torsoHeight > shoulderWidth * ROI_CONFIG.subRoi.zipper.minimumHeightScale
+    ? (() => {
+        const width = shoulderWidth * ROI_CONFIG.subRoi.zipper.widthScale
+        const topY = shoulderY - shoulderWidth * ROI_CONFIG.subRoi.zipper.topMarginScale
+        const bottomY = hipY - shoulderWidth * ROI_CONFIG.subRoi.zipper.bottomInsetScale
+        const middleX = midpoint(shoulderCenter, hipCenter)
+        const halfWidth = width / 2 + Math.abs(hipCenter - shoulderCenter) / 2
+        const left = Math.min(shoulderCenter, hipCenter) - width / 2
+        const right = Math.max(shoulderCenter, hipCenter) + width / 2
+        return createAvailableSubRoi('zipper', 'ZIPPER', left, topY, right - left, bottomY - topY, {
+          centerline: { x1: shoulderCenter, y1: topY, x2: hipCenter, y2: bottomY },
+          centerX: middleX,
+          halfWidth,
+        })
+      })()
+    : createUnavailableSubRoi('zipper', 'ZIPPER', '肩膀與髖部的垂直距離不足，無法可靠估算前襟拉鍊範圍。')
+
+  const suitLandmarkNames = [
+    'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip',
+    'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle',
+  ]
+  const suitPoints = suitLandmarkNames.map((name) => landmarks[name])
+  const fullSuit = suitPoints.every(isVisible)
+    ? (() => {
+        const shoulderPoints = [landmarks.leftShoulder, landmarks.rightShoulder]
+        const lowerBodyPoints = [
+          landmarks.leftHip, landmarks.rightHip,
+          landmarks.leftKnee, landmarks.rightKnee,
+          landmarks.leftAnkle, landmarks.rightAnkle,
+        ]
+        const left = Math.min(...suitPoints.map(({ x }) => x)) - shoulderWidth * ROI_CONFIG.subRoi.fullSuit.horizontalMarginScale
+        const right = Math.max(...suitPoints.map(({ x }) => x)) + shoulderWidth * ROI_CONFIG.subRoi.fullSuit.horizontalMarginScale
+        const top = Math.min(...shoulderPoints.map(({ y }) => y)) - shoulderWidth * ROI_CONFIG.subRoi.fullSuit.topMarginScale
+        const bottom = Math.max(...lowerBodyPoints.map(({ y }) => y)) - shoulderWidth * ROI_CONFIG.subRoi.fullSuit.ankleInsetScale
+        return createAvailableSubRoi('fullSuit', 'FULL SUIT', left, top, right - left, bottom - top)
+      })()
+    : createUnavailableSubRoi('fullSuit', 'FULL SUIT', '需要完整可見的肩膀、髖部、膝蓋與腳踝，才能框出連身衣下半部。')
+
+  return { hood, mask, zipper, fullSuit }
+}
+
+function createAvailableSubRoi(id, label, x, y, width, height, metadata = {}) {
+  const roi = makeRoi(id, label, x, y, width, height)
+  if (roi.width <= 0 || roi.height <= 0) {
+    return createUnavailableSubRoi(id, label, '關鍵點產生的 ROI 範圍無效。')
+  }
+  return { status: 'available', reason: null, roi, ...metadata }
+}
+
+function createUnavailableSubRoi(id, label, reason) {
+  return { status: 'unavailable', reason, roi: null }
 }
 
 export function getShoulderWidth(landmarks) {
@@ -237,4 +387,12 @@ function clampUnit(value, max = 1) {
   const number = Number(value)
   if (!Number.isFinite(number)) return 0
   return Math.min(Math.max(number, 0), max)
+}
+
+function now() {
+  return globalThis.performance?.now?.() ?? Date.now()
+}
+
+function elapsedSince(startedAt) {
+  return Math.round((now() - startedAt) * 10) / 10
 }

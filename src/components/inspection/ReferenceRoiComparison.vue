@@ -1,8 +1,8 @@
 <template>
-  <details class="reference-roi-panel" open>
+  <details class="reference-roi-panel">
     <summary class="reference-roi-panel__summary">
-      <span>標準 ROI 比對</span>
-      <small>開發實驗 · SSIM 不代表穿戴合格 · 不改變正式結果</small>
+      <span>開發／模型研究工具</span>
+      <small>ROI、SSIM、MobileNet 與 Patch 驗證 · 不改變正式判定</small>
     </summary>
 
     <div class="reference-roi-panel__content">
@@ -62,7 +62,7 @@
         </div>
       </details>
 
-      <details class="reference-roi-panel__hand-tools">
+      <details class="reference-roi-panel__hand-tools" :open="isDevelopmentBuild">
         <summary>Hand Patch Anomaly 實驗 · 不參與正式 PASS/NG</summary>
         <p class="reference-roi-panel__note">只比較左右手 ROI。分數是局部特徵距離，不是 NG 機率；左右 Patch Bank 分開保存，不做鏡像或左右混用。</p>
         <div class="reference-roi-panel__hand-toolbar">
@@ -87,7 +87,7 @@
         </div>
         <p v-if="handPatchMessage" class="reference-roi-panel__note" role="status" aria-live="polite">{{ handPatchMessage }}</p>
         <p v-if="handPatchError" class="reference-roi-panel__error" role="alert">{{ handPatchError }}</p>
-        <details v-if="isDevelopmentBuild" class="reference-roi-panel__validation" :open="Boolean(handValidationReport)">
+        <details v-if="isDevelopmentBuild" class="reference-roi-panel__validation" :open="isDevelopmentBuild || Boolean(handValidationReport)">
           <summary>Leave-One-Out / Group Holdout 驗證</summary>
           <p class="reference-roi-panel__note">每輪都從指定來源重新建置暫存 Patch Bank，再以同一個 Bank 評估留出 PASS 與兩張 NG。測試照片需通過目前正面 Pose 與完整人體 ROI 驗證；未通過時只記錄原因，不做手部 fallback、不當作手套 NG。執行期間暫時卸載 App 內建 Bank；每輪結束即釋放暫存 Bank。</p>
           <div class="reference-roi-panel__buttons">
@@ -263,6 +263,7 @@ const props = defineProps({
   autoCompareToken: { type: Number, default: 0 },
   comparisonEnabled: { type: Boolean, default: false },
 })
+const emit = defineEmits(['comparison-report', 'validation-report'])
 
 const referenceChecks = ref([])
 const manifest = ref(loadCachedReferenceManifest())
@@ -278,7 +279,7 @@ const modelError = ref('')
 const modelMetrics = ref(null)
 const modelStatusNote = ref('')
 const compareToken = ref(0)
-const isDevelopmentBuild = import.meta.env.DEV
+const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const reviewMetadata = ref(null)
 const reviewFrames = ref([])
 const videoFrameFiles = ref([])
@@ -474,7 +475,7 @@ async function loadVideoMetadata(event) {
 async function loadLocalExtractedCandidates() {
   errorMessage.value = ''
   try {
-    const root = `${import.meta.env.BASE_URL}reference-sources/vendor_pass_360_frames/`
+    const root = `${import.meta.env.BASE_URL}dev-evaluation/vendor_pass_360_frames/`
     const metadataResponse = await fetch(`${root}metadata.json`, { cache: 'no-cache' })
     if (!metadataResponse.ok) throw new Error('找不到候選影格 metadata.json；請先執行影格擷取腳本。')
     const parsed = await metadataResponse.json()
@@ -667,8 +668,8 @@ async function runHandCrossValidation() {
       samples.push({ id, name: frame.image_file, blob: file, label: 'PASS', sourceGroup: 'vendor-video-same-session', sourceIds: [sourceId] })
     }
     samples.push(
-      await fetchDevelopmentSample('ng-no-ppe', 'ng_no_ppe.jpg', 'evaluation-data/hand/ng_no_ppe.jpg', 'NG', 'bare-hand-selfie', []),
-      await fetchDevelopmentSample('ng-green', 'ng_no_gloves_green.jpg', 'evaluation-data/hand/ng_no_gloves_green.jpg', 'NG', 'green-garment-photo', []),
+      await fetchDevelopmentSample('ng-no-ppe', 'ng_no_ppe.jpg', 'dev-evaluation/hand/ng_no_ppe.jpg', 'NG', 'bare-hand-selfie', []),
+      await fetchDevelopmentSample('ng-green', 'ng_no_gloves_green.jpg', 'dev-evaluation/hand/ng_no_gloves_green.jpg', 'NG', 'green-garment-photo', []),
     )
     handValidationProgress.value = '開始 4 輪 Leave-One-Out 與 2 組 Group Holdout…'
     handValidationReport.value = await runHandPatchCrossValidation(
@@ -682,6 +683,7 @@ async function runHandCrossValidation() {
         else handValidationProgress.value = `${progress.roundId}：評估 ${progress.sampleId} (${progress.index}/${progress.total})`
       },
     )
+    emit('validation-report', handValidationReport.value)
     handValidationProgress.value = `交叉驗證完成；全批 ${displayMs(handValidationReport.value.total_ms)} ms。可下載 JSON/CSV 報告。`
     handPatchMessage.value = 'Leave-One-Out 與 Group Holdout 已用各輪新建的暫存 Patch Bank 完成；不修改正式 Bank 或正式判定。'
   } catch (error) {
@@ -739,6 +741,12 @@ async function setLastRun(comparison, actionStart, selfComparison) {
   await nextTick()
   await new Promise((resolve) => requestAnimationFrame(() => resolve()))
   lastRun.value.endToEndMs = displayMs(performance.now() - startedAt)
+  if (!selfComparison) emit('comparison-report', {
+    results: comparison.results,
+    timings: comparison.timings,
+    patchBank: comparison.handPatchBank || null,
+    referenceCount: comparison.referenceCount ?? null,
+  })
   compareToken.value += 1
 }
 

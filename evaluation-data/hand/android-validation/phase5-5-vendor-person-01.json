@@ -1,0 +1,1062 @@
+{
+  "reportVersion": "1.0.0",
+  "generatedAt": "2026-10-18T03:36:03.595Z",
+  "system": {
+    "appVersion": "0.1.0",
+    "platform": "android",
+    "browserWebView": "Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.036.A4; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Safari/537.36",
+    "modelVersion": "torchvision MobileNetV3-Small ImageNet-1K · 576-D ONNX",
+    "modelRuntime": "onnxruntime-web (runtime status unavailable)",
+    "referenceVersion": "vendor-pass-demo-regions-v1"
+  },
+  "photo": {
+    "imageWidth": 768,
+    "imageHeight": 1024,
+    "orientation": "portrait",
+    "imageSource": "selected-image",
+    "captureTimestamp": null
+  },
+  "pose": {
+    "success": true,
+    "completeBody": true,
+    "landmarkReliability": {
+      "visibleLandmarkCount": 33,
+      "totalLandmarkCount": 33,
+      "visibilityThreshold": 0.5
+    },
+    "inferenceMs": 173,
+    "wallMs": 186.2000000178814,
+    "initializationMs": 2497.2000000178814,
+    "failureReasons": []
+  },
+  "rois": {
+    "main": [
+      {
+        "id": "head",
+        "normalized": {
+          "x": 0.44846727379337736,
+          "y": 0.18600351595241166,
+          "width": 0.1600245092674933,
+          "height": 0.21495829603096114
+        },
+        "pixels": {
+          "x": 344,
+          "y": 190,
+          "width": 123,
+          "height": 220
+        },
+        "width": 0.1600245092674933,
+        "height": 0.21495829603096114,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "chest",
+        "normalized": {
+          "x": 0.3669151297741019,
+          "y": 0.3584436760650651,
+          "width": 0.3342330591811969,
+          "height": 0.23013693972225935
+        },
+        "pixels": {
+          "x": 282,
+          "y": 367,
+          "width": 257,
+          "height": 236
+        },
+        "width": 0.3342330591811969,
+        "height": 0.23013693972225935,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "leftHand",
+        "normalized": {
+          "x": 0.5912372053162628,
+          "y": 0.5728157183490247,
+          "width": 0.099223887446665,
+          "height": 0.12261090661501639
+        },
+        "pixels": {
+          "x": 454,
+          "y": 587,
+          "width": 76,
+          "height": 126
+        },
+        "width": 0.099223887446665,
+        "height": 0.12261090661501639,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "rightHand",
+        "normalized": {
+          "x": 0.34623302314117266,
+          "y": 0.532697234789976,
+          "width": 0.0803433348894273,
+          "height": 0.12670654824367567
+        },
+        "pixels": {
+          "x": 266,
+          "y": 545,
+          "width": 62,
+          "height": 130
+        },
+        "width": 0.0803433348894273,
+        "height": 0.12670654824367567,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "leftFoot",
+        "normalized": {
+          "x": 0.5043495839065618,
+          "y": 0.8397175019210882,
+          "width": 0.08794398203962915,
+          "height": 0.1451803554641592
+        },
+        "pixels": {
+          "x": 387,
+          "y": 860,
+          "width": 68,
+          "height": 149
+        },
+        "width": 0.08794398203962915,
+        "height": 0.1451803554641592,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "rightFoot",
+        "normalized": {
+          "x": 0.4455767517513341,
+          "y": 0.8407032435363836,
+          "width": 0.10600433841818445,
+          "height": 0.14021755353087062
+        },
+        "pixels": {
+          "x": 342,
+          "y": 861,
+          "width": 81,
+          "height": 144
+        },
+        "width": 0.10600433841818445,
+        "height": 0.14021755353087062,
+        "validity": "valid",
+        "qualityWarning": null
+      }
+    ],
+    "sub": [
+      {
+        "id": "hood",
+        "normalized": {
+          "x": 0.458740827329553,
+          "y": 0.14951069646798992,
+          "width": 0.14808238171021768,
+          "height": 0.14874881852281252
+        },
+        "pixels": {
+          "x": 352,
+          "y": 153,
+          "width": 114,
+          "height": 152
+        },
+        "width": 0.14808238171021768,
+        "height": 0.14874881852281252,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "mask",
+        "normalized": {
+          "x": 0.46378962355518755,
+          "y": 0.25526785578461025,
+          "width": 0.13798478925894866,
+          "height": 0.1050907225040254
+        },
+        "pixels": {
+          "x": 356,
+          "y": 261,
+          "width": 106,
+          "height": 108
+        },
+        "width": 0.13798478925894866,
+        "height": 0.1050907225040254,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "zipper",
+        "normalized": {
+          "x": 0.4845894910239265,
+          "y": 0.3530722382280383,
+          "width": 0.07571484896678021,
+          "height": 0.2756973667634947
+        },
+        "pixels": {
+          "x": 372,
+          "y": 362,
+          "width": 58,
+          "height": 282
+        },
+        "width": 0.07571484896678021,
+        "height": 0.2756973667634947,
+        "validity": "valid",
+        "qualityWarning": null
+      },
+      {
+        "id": "fullSuit",
+        "normalized": {
+          "x": 0.3907993848886531,
+          "y": 0.34888997401924465,
+          "width": 0.28646454895209444,
+          "height": 0.521668588410328
+        },
+        "pixels": {
+          "x": 300,
+          "y": 357,
+          "width": 220,
+          "height": 534
+        },
+        "width": 0.28646454895209444,
+        "height": 0.521668588410328,
+        "validity": "valid",
+        "qualityWarning": null
+      }
+    ]
+  },
+  "featureAnalysis": {
+    "status": "not_run",
+    "method": null,
+    "regions": null,
+    "patchBank": {
+      "status": "not_run",
+      "anomalyScore": null,
+      "comparisonStatistics": null,
+      "experimentalThreshold": null,
+      "source": null,
+      "version": null
+    }
+  },
+  "validation": {
+    "status": "not_run",
+    "testType": null,
+    "referenceGroups": null,
+    "evaluatedSamples": null,
+    "perSampleScores": null,
+    "comparisonStatistics": null,
+    "warnings": [],
+    "executionMs": null
+  },
+  "decision": {
+    "source": "ai",
+    "method": "mobilenet_demo_thresholds_and_rule_engine",
+    "decisionMode": "demo",
+    "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+    "thresholdVersion": "phase5-demo-v2",
+    "referenceVersion": "vendor-pass-demo-regions-v1",
+    "thresholds": {
+      "hood": {
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.7,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.907) with an engineering margin for demo variation"
+      },
+      "mask": {
+        "threshold": 0.65,
+        "previousThreshold": 0.65,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.65,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.861) and current demo photo scores; unverified on diverse people"
+      },
+      "fullSuit": {
+        "threshold": 0.65,
+        "previousThreshold": 0.65,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.65,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.858) and current demo photo scores; unverified on diverse clothes"
+      },
+      "zipper": {
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.7,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.714); existing NG cases do not isolate zipper state"
+      },
+      "leftHand": {
+        "threshold": 0.68,
+        "previousThreshold": 0.68,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.68,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.790) and two existing bare-hand photos"
+      },
+      "rightHand": {
+        "threshold": 0.68,
+        "previousThreshold": 0.68,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.68,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.838) and two existing bare-hand photos"
+      },
+      "leftFoot": {
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": null,
+        "previousValue": 0.7,
+        "initialValueSource": "vendor PASS leave-one-source-out scores (min 0.756); footwear NG evidence is indirect"
+      },
+      "rightFoot": {
+        "threshold": 0.75,
+        "previousThreshold": 0.62,
+        "calibrationStatus": "uncalibrated_demo",
+        "comparisonMethod": "max_cosine_similarity",
+        "rejectBelow": 0.62,
+        "previousValue": 0.62,
+        "initialValueSource": "PASS acceptance set just below the lowest existing vendor PASS score (0.754753); scores from 0.62 to 0.75 stay UNKNOWN because existing PASS and NG examples overlap"
+      }
+    },
+    "thresholdSource": "uncalibrated_demo",
+    "hood": "PASS",
+    "mask": "PASS",
+    "suit": "PASS",
+    "leftGlove": "PASS",
+    "rightGlove": "PASS",
+    "leftShoe": "PASS",
+    "rightShoe": "PASS",
+    "overall": "PASS",
+    "reasons": [],
+    "items": {
+      "hood": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.937554,
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+          "sourceId": "vendor360_028",
+          "similarity": 0.937554
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.937554,
+          "topKMeanCosine": 0.9096403333333333
+        },
+        "inferenceMs": 219,
+        "inferenceDetailMs": 219,
+        "similarityMs": 0.1,
+        "cropMs": 2.4,
+        "cropMetrics": {
+          "widthPx": 115,
+          "heightPx": 153,
+          "aspectRatio": 0.8,
+          "percentOfPhotoArea": 2.2
+        },
+        "footPatchAnomaly": null,
+        "reason": null,
+        "regions": {}
+      },
+      "mask": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.859502,
+        "threshold": 0.65,
+        "previousThreshold": 0.65,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.859502
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.859502,
+          "topKMeanCosine": 0.8314353333333333
+        },
+        "inferenceMs": 217.5,
+        "inferenceDetailMs": 217.5,
+        "similarityMs": 0.1,
+        "cropMs": 2.3,
+        "cropMetrics": {
+          "widthPx": 107,
+          "heightPx": 109,
+          "aspectRatio": 1,
+          "percentOfPhotoArea": 1.5
+        },
+        "footPatchAnomaly": null,
+        "reason": null,
+        "regions": {}
+      },
+      "suit": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "rule_engine",
+        "classifierMethod": null,
+        "comparisonMethod": null,
+        "calibrationStatus": null,
+        "thresholdVersion": "phase5-demo-v2",
+        "score": null,
+        "threshold": null,
+        "previousThreshold": null,
+        "rejectBelow": null,
+        "referenceCount": null,
+        "bestReference": null,
+        "scoreDetails": null,
+        "inferenceMs": 409.79999999999995,
+        "inferenceDetailMs": null,
+        "similarityMs": null,
+        "cropMs": 3.9,
+        "cropMetrics": null,
+        "footPatchAnomaly": null,
+        "reason": null,
+        "regions": {
+          "fullSuit": {
+            "status": "PASS",
+            "rawStatus": null,
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.85803,
+            "threshold": 0.65,
+            "previousThreshold": 0.65,
+            "rejectBelow": null,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.85803
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.85803,
+              "topKMeanCosine": 0.8373113333333334
+            },
+            "inferenceMs": 207.1,
+            "inferenceDetailMs": 207.1,
+            "similarityMs": 0,
+            "cropMs": 2,
+            "cropMetrics": {
+              "widthPx": 221,
+              "heightPx": 535,
+              "aspectRatio": 0.4,
+              "percentOfPhotoArea": 15
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          },
+          "zipper": {
+            "status": "PASS",
+            "rawStatus": "PASS",
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.79869,
+            "threshold": 0.7,
+            "previousThreshold": 0.7,
+            "rejectBelow": null,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.79869
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.79869,
+              "topKMeanCosine": 0.7210696666666667
+            },
+            "inferenceMs": 202.7,
+            "inferenceDetailMs": 202.7,
+            "similarityMs": 0.1,
+            "cropMs": 1.9,
+            "cropMetrics": {
+              "widthPx": 59,
+              "heightPx": 283,
+              "aspectRatio": 0.2,
+              "percentOfPhotoArea": 2.1
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          }
+        }
+      },
+      "gloves": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "rule_engine",
+        "classifierMethod": null,
+        "comparisonMethod": null,
+        "calibrationStatus": null,
+        "thresholdVersion": "phase5-demo-v2",
+        "score": null,
+        "threshold": null,
+        "previousThreshold": null,
+        "rejectBelow": null,
+        "referenceCount": null,
+        "bestReference": null,
+        "scoreDetails": null,
+        "inferenceMs": 399.3,
+        "inferenceDetailMs": null,
+        "similarityMs": null,
+        "cropMs": 3.5999999999999996,
+        "cropMetrics": null,
+        "footPatchAnomaly": null,
+        "reason": null,
+        "regions": {
+          "leftHand": {
+            "status": "PASS",
+            "rawStatus": null,
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.792523,
+            "threshold": 0.68,
+            "previousThreshold": 0.68,
+            "rejectBelow": null,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+              "sourceId": "vendor360_028",
+              "similarity": 0.792523
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.792523,
+              "topKMeanCosine": 0.7601183333333333
+            },
+            "inferenceMs": 200.8,
+            "inferenceDetailMs": 200.8,
+            "similarityMs": 0.1,
+            "cropMs": 1.9,
+            "cropMetrics": {
+              "widthPx": 77,
+              "heightPx": 127,
+              "aspectRatio": 0.6,
+              "percentOfPhotoArea": 1.2
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          },
+          "rightHand": {
+            "status": "PASS",
+            "rawStatus": null,
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.870998,
+            "threshold": 0.68,
+            "previousThreshold": 0.68,
+            "rejectBelow": null,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.870998
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.870998,
+              "topKMeanCosine": 0.8227053333333334
+            },
+            "inferenceMs": 198.5,
+            "inferenceDetailMs": 198.5,
+            "similarityMs": 0,
+            "cropMs": 1.7,
+            "cropMetrics": {
+              "widthPx": 63,
+              "heightPx": 131,
+              "aspectRatio": 0.5,
+              "percentOfPhotoArea": 1
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          }
+        }
+      },
+      "shoes": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "rule_engine",
+        "classifierMethod": null,
+        "comparisonMethod": null,
+        "calibrationStatus": null,
+        "thresholdVersion": "phase5-demo-v2",
+        "score": null,
+        "threshold": null,
+        "previousThreshold": null,
+        "rejectBelow": null,
+        "referenceCount": null,
+        "bestReference": null,
+        "scoreDetails": null,
+        "inferenceMs": 387.7,
+        "inferenceDetailMs": null,
+        "similarityMs": null,
+        "cropMs": 1,
+        "cropMetrics": null,
+        "footPatchAnomaly": null,
+        "reason": null,
+        "regions": {
+          "leftFoot": {
+            "status": "PASS",
+            "rawStatus": null,
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.793296,
+            "threshold": 0.7,
+            "previousThreshold": 0.7,
+            "rejectBelow": null,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+              "sourceId": "vendor360_032",
+              "similarity": 0.793296
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.793296,
+              "topKMeanCosine": 0.7480926666666666
+            },
+            "inferenceMs": 197.1,
+            "inferenceDetailMs": 197.1,
+            "similarityMs": 0.1,
+            "cropMs": 0.5,
+            "cropMetrics": {
+              "widthPx": 68,
+              "heightPx": 150,
+              "aspectRatio": 0.5,
+              "percentOfPhotoArea": 1.3
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          },
+          "rightFoot": {
+            "status": "PASS",
+            "rawStatus": null,
+            "effectiveStatus": "PASS",
+            "rawReason": null,
+            "method": "mobilenet_max_cosine_demo",
+            "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+            "comparisonMethod": "max_cosine_similarity",
+            "calibrationStatus": "uncalibrated_demo",
+            "thresholdVersion": "phase5-demo-v2",
+            "score": 0.758972,
+            "threshold": 0.75,
+            "previousThreshold": 0.62,
+            "rejectBelow": 0.62,
+            "referenceCount": 3,
+            "bestReference": {
+              "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+              "sourceId": "vendor360_024",
+              "similarity": 0.758972
+            },
+            "scoreDetails": {
+              "singleCosine": null,
+              "maxCosine": 0.758972,
+              "topKMeanCosine": 0.7535873333333334,
+              "decisionBand": {
+                "passAtOrAbove": 0.75,
+                "ngBelow": 0.62,
+                "between": "UNKNOWN"
+              }
+            },
+            "inferenceMs": 190.6,
+            "inferenceDetailMs": 190.6,
+            "similarityMs": 0,
+            "cropMs": 0.5,
+            "cropMetrics": {
+              "widthPx": 82,
+              "heightPx": 145,
+              "aspectRatio": 0.6,
+              "percentOfPhotoArea": 1.5
+            },
+            "footPatchAnomaly": null,
+            "reason": null
+          }
+        }
+      }
+    },
+    "regions": {
+      "hood": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.937554,
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+          "sourceId": "vendor360_028",
+          "similarity": 0.937554
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.937554,
+          "topKMeanCosine": 0.9096403333333333
+        },
+        "inferenceMs": 219,
+        "inferenceDetailMs": 219,
+        "similarityMs": 0.1,
+        "cropMs": 2.4,
+        "cropMetrics": {
+          "widthPx": 115,
+          "heightPx": 153,
+          "aspectRatio": 0.8,
+          "percentOfPhotoArea": 2.2
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "mask": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.859502,
+        "threshold": 0.65,
+        "previousThreshold": 0.65,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.859502
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.859502,
+          "topKMeanCosine": 0.8314353333333333
+        },
+        "inferenceMs": 217.5,
+        "inferenceDetailMs": 217.5,
+        "similarityMs": 0.1,
+        "cropMs": 2.3,
+        "cropMetrics": {
+          "widthPx": 107,
+          "heightPx": 109,
+          "aspectRatio": 1,
+          "percentOfPhotoArea": 1.5
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "fullSuit": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.85803,
+        "threshold": 0.65,
+        "previousThreshold": 0.65,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.85803
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.85803,
+          "topKMeanCosine": 0.8373113333333334
+        },
+        "inferenceMs": 207.1,
+        "inferenceDetailMs": 207.1,
+        "similarityMs": 0,
+        "cropMs": 2,
+        "cropMetrics": {
+          "widthPx": 221,
+          "heightPx": 535,
+          "aspectRatio": 0.4,
+          "percentOfPhotoArea": 15
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "zipper": {
+        "status": "PASS",
+        "rawStatus": "PASS",
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.79869,
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.79869
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.79869,
+          "topKMeanCosine": 0.7210696666666667
+        },
+        "inferenceMs": 202.7,
+        "inferenceDetailMs": 202.7,
+        "similarityMs": 0.1,
+        "cropMs": 1.9,
+        "cropMetrics": {
+          "widthPx": 59,
+          "heightPx": 283,
+          "aspectRatio": 0.2,
+          "percentOfPhotoArea": 2.1
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "leftHand": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.792523,
+        "threshold": 0.68,
+        "previousThreshold": 0.68,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+          "sourceId": "vendor360_028",
+          "similarity": 0.792523
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.792523,
+          "topKMeanCosine": 0.7601183333333333
+        },
+        "inferenceMs": 200.8,
+        "inferenceDetailMs": 200.8,
+        "similarityMs": 0.1,
+        "cropMs": 1.9,
+        "cropMetrics": {
+          "widthPx": 77,
+          "heightPx": 127,
+          "aspectRatio": 0.6,
+          "percentOfPhotoArea": 1.2
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "rightHand": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.870998,
+        "threshold": 0.68,
+        "previousThreshold": 0.68,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.870998
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.870998,
+          "topKMeanCosine": 0.8227053333333334
+        },
+        "inferenceMs": 198.5,
+        "inferenceDetailMs": 198.5,
+        "similarityMs": 0,
+        "cropMs": 1.7,
+        "cropMetrics": {
+          "widthPx": 63,
+          "heightPx": 131,
+          "aspectRatio": 0.5,
+          "percentOfPhotoArea": 1
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "leftFoot": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.793296,
+        "threshold": 0.7,
+        "previousThreshold": 0.7,
+        "rejectBelow": null,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+          "sourceId": "vendor360_032",
+          "similarity": 0.793296
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.793296,
+          "topKMeanCosine": 0.7480926666666666
+        },
+        "inferenceMs": 197.1,
+        "inferenceDetailMs": 197.1,
+        "similarityMs": 0.1,
+        "cropMs": 0.5,
+        "cropMetrics": {
+          "widthPx": 68,
+          "heightPx": 150,
+          "aspectRatio": 0.5,
+          "percentOfPhotoArea": 1.3
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      },
+      "rightFoot": {
+        "status": "PASS",
+        "rawStatus": null,
+        "effectiveStatus": "PASS",
+        "rawReason": null,
+        "method": "mobilenet_max_cosine_demo",
+        "classifierMethod": "MobileNetV3-Small 576-D max cosine similarity to vendor PASS references",
+        "comparisonMethod": "max_cosine_similarity",
+        "calibrationStatus": "uncalibrated_demo",
+        "thresholdVersion": "phase5-demo-v2",
+        "score": 0.758972,
+        "threshold": 0.75,
+        "previousThreshold": 0.62,
+        "rejectBelow": 0.62,
+        "referenceCount": 3,
+        "bestReference": {
+          "source": "reference-sources/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+          "sourceId": "vendor360_024",
+          "similarity": 0.758972
+        },
+        "scoreDetails": {
+          "singleCosine": null,
+          "maxCosine": 0.758972,
+          "topKMeanCosine": 0.7535873333333334,
+          "decisionBand": {
+            "passAtOrAbove": 0.75,
+            "ngBelow": 0.62,
+            "between": "UNKNOWN"
+          }
+        },
+        "inferenceMs": 190.6,
+        "inferenceDetailMs": 190.6,
+        "similarityMs": 0,
+        "cropMs": 0.5,
+        "cropMetrics": {
+          "widthPx": 82,
+          "heightPx": 145,
+          "aspectRatio": 0.6,
+          "percentOfPhotoArea": 1.5
+        },
+        "footPatchAnomaly": null,
+        "reason": null
+      }
+    }
+  },
+  "performance": {
+    "photoDecodeMs": 735.1999999880791,
+    "poseMs": 186.2000000178814,
+    "roiGenerationMs": 0.1,
+    "roiCropMs": 13.2,
+    "mobilenetInferenceMs": 1633.2999999999997,
+    "similarityMs": 0.5,
+    "patchAnalysisMs": null,
+    "ruleEngineMs": 0.5,
+    "uiUpdateMs": 6.2,
+    "totalProcessingMs": 1521,
+    "coldStartMs": null,
+    "warmInferenceMs": 173
+  }
+}

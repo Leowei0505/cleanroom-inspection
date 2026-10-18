@@ -36,6 +36,32 @@ function startApp() {
   }
 
   createApp(App).use(router).mount('#app')
+  window.setTimeout(() => {
+    void warmupAiInference()
+  }, 0)
+}
+
+async function warmupAiInference() {
+  try {
+    const [{ detectPose }, { inferMobileNetEmbeddingFromImage }] = await Promise.all([
+      import('./services/ai/poseService'),
+      import('./services/ai/mobilenetFeatureService'),
+    ])
+    const canvas = document.createElement('canvas')
+    canvas.width = 224
+    canvas.height = 224
+    const context = canvas.getContext('2d', { alpha: false })
+    if (!context) return
+    context.fillStyle = 'rgb(127,127,127)'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+
+    // Prime the local CPU models after the UI mounts so the first selected photo
+    // does not pay model and WebAssembly initialization costs.
+    await detectPose(canvas)
+    await inferMobileNetEmbeddingFromImage(canvas)
+  } catch (error) {
+    console.warn('AI Demo 預熱未完成，將於需要時重新載入模型。', error)
+  }
 }
 
 startApp()

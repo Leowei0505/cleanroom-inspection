@@ -26,3 +26,35 @@
   stroke-linejoin:round;
   stroke-width:.75px;
 }
+
+
+.roi-overlay__region--status-pass {
+  color:#16875d;
+}
+
+.roi-overlay__region--status-ng {
+  color:#dc4141;
+}
+
+.roi-overlay__region--status-unknown {
+  color:#899791;
+}
+
+.roi-overlay--interactive {
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+
+.roi-overlay--interactive .roi-overlay__region {
+  cursor:pointer;
+  pointer-events:visiblePainted;
+}
+
+.roi-overlay--interactive .roi-overlay__label {
+  pointer-events:none;
+}
+
+.roi-overlay__region--selected .roi-overlay__rectangle {
+  stroke-width:4.5px;
+  fill-opacity:.14;
+}

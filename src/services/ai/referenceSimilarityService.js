@@ -1,6 +1,7 @@
-import { createHandRoisFromPose, createRoisFromPose, getShoulderWidth } from './roiService.js'
+import { createHandRoisFromPose, createInspectionRoiSetFromPose, createRoisFromPose, getShoulderWidth } from './roiService.js'
+import { cropRoiImage } from './roiCropService.js'
 import { detectPose, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from './poseService.js'
-import { compareHandPatchFeatures, compareMobileNetRois, getMobileNetInitializationMetrics, initializeMobileNetFeatureExtractor, inferMobileNetEmbedding, MOBILENET_HAND_FEATURE_LAYER, MOBILENET_HAND_FEATURE_MAP, MOBILENET_HAND_PATCH_VERSION, MOBILENET_MODEL_VERSION, MOBILENET_PREPROCESS_VERSION, MOBILENET_VECTOR_SIZE } from './mobilenetFeatureService.js'
+import { compareHandPatchFeatures, compareMobileNetRois, getMobileNetInitializationMetrics, initializeMobileNetFeatureExtractor, inferMobileNetEmbedding, inferMobileNetEmbeddingFromImage, MOBILENET_HAND_FEATURE_LAYER, MOBILENET_HAND_FEATURE_MAP, MOBILENET_HAND_PATCH_VERSION, MOBILENET_MODEL_VERSION, MOBILENET_PREPROCESS_VERSION, MOBILENET_VECTOR_SIZE } from './mobilenetFeatureService.js'
 
 export const REFERENCE_PHOTOS = Object.freeze([
   { id: 'front', fileName: 'vendor_pass_front.jpg', url: `${import.meta.env.BASE_URL}reference/vendor_pass_front.jpg`, active: true },
@@ -12,6 +13,9 @@ export const REFERENCE_CACHE_KEY = 'cleanroom.vendor-pass-front.roi-manifest.v3'
 export const PACKAGED_MANIFEST_URL = `${import.meta.env.BASE_URL}reference/vendor_pass_front.manifest.json`
 export const PACKAGED_MULTI_REFERENCE_URL = `${import.meta.env.BASE_URL}reference/vendor_pass_front.multiref.json`
 export const PACKAGED_HAND_PATCH_BANK_URL = `${import.meta.env.BASE_URL}reference/vendor_pass_hand.patchbank.json`
+export const PACKAGED_FOOT_PATCH_BANK_URL = `${import.meta.env.BASE_URL}reference/vendor_pass_foot.patchbank.json`
+export const PACKAGED_DEMO_REGION_FEATURES_URL = `${import.meta.env.BASE_URL}reference/vendor_pass_demo_regions.json`
+export const DEMO_REGION_FEATURE_SCHEMA_VERSION = 1
 export const ROI_PATCH_SIZE = 128
 export const HAND_PATCH_BANK_SCHEMA_VERSION = 1
 export const HAND_PATCH_BANK_MAX_PATCHES_PER_HAND = 256
@@ -90,6 +94,205 @@ export async function loadPackagedHandPatchBank() {
     return validateHandPatchBank(manifest) ? manifest : null
   } catch {
     return null
+  }
+}
+
+export async function loadPackagedFootPatchBank() {
+  try {
+    const response = await fetch(PACKAGED_FOOT_PATCH_BANK_URL, { cache: 'force-cache' })
+    if (!response.ok) return null
+    const manifest = await response.json()
+    return validateFootPatchBank(manifest) ? manifest : null
+  } catch {
+    return null
+  }
+}
+
+export function validateFootPatchBank(manifest) {
+  if (manifest?.schema_version !== 1
+    || manifest.status !== 'uncalibrated_demo_diagnostic_only'
+    || manifest.model_version !== MOBILENET_MODEL_VERSION
+    || manifest.feature_layer !== MOBILENET_HAND_FEATURE_LAYER
+    || manifest.preprocessing_version !== MOBILENET_PREPROCESS_VERSION
+    || manifest.patch_version !== MOBILENET_HAND_PATCH_VERSION
+    || manifest.feature_dimension !== MOBILENET_HAND_FEATURE_MAP.patchDimension
+    || manifest.patches_per_roi_source !== MOBILENET_HAND_FEATURE_MAP.patchCount
+    || !manifest.referenceSet?.front) return false
+  for (const id of ['leftFoot', 'rightFoot']) {
+    const bank = manifest.referenceSet.front[id]
+    if (bank?.roi_type !== id || !Array.isArray(bank.sources) || !bank.sources.length) return false
+    const patches = bank.sources.flatMap((source) => {
+      if (source?.roi_type !== id
+        || source.model_version !== manifest.model_version
+        || source.feature_layer !== manifest.feature_layer
+        || source.preprocessing_version !== manifest.preprocessing_version
+        || source.patch_version !== manifest.patch_version
+        || source.feature_dimension !== manifest.feature_dimension
+        || typeof source.source_hash !== 'string'
+        || !Array.isArray(source.patches)) return [null]
+      return source.patches
+    })
+    if (patches.length !== bank.patch_count || patches.length > manifest.max_patches_per_foot
+      || patches.some((patch) => !patch || !Number.isInteger(patch.x) || !Number.isInteger(patch.y)
+        || patch.x < 0 || patch.x >= MOBILENET_HAND_FEATURE_MAP.pooledWidth
+        || patch.y < 0 || patch.y >= MOBILENET_HAND_FEATURE_MAP.pooledHeight
+        || !isValidHandPatchVector(patch.vector, manifest.feature_dimension))) return false
+  }
+  return true
+}
+
+export async function loadPackagedDemoRegionFeatures() {
+  try {
+    const response = await fetch(PACKAGED_DEMO_REGION_FEATURES_URL, { cache: 'force-cache' })
+    if (!response.ok) return null
+    const manifest = await response.json()
+    return validateDemoRegionFeatureManifest(manifest) ? manifest : null
+  } catch {
+    return null
+  }
+}
+
+export function validateDemoRegionFeatureManifest(manifest) {
+  if (manifest?.schema_version !== DEMO_REGION_FEATURE_SCHEMA_VERSION
+    || manifest.model_version !== MOBILENET_MODEL_VERSION
+    || manifest.preprocessing_version !== MOBILENET_PREPROCESS_VERSION
+    || manifest.feature_dimension !== MOBILENET_VECTOR_SIZE
+    || !Array.isArray(manifest.sources)
+    || !manifest.referenceSet?.front) return false
+  return ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+    .every((regionId) => Array.isArray(manifest.referenceSet.front[regionId])
+      && manifest.referenceSet.front[regionId].length > 0
+      && manifest.referenceSet.front[regionId].every((entry) => entry.roi_type === regionId
+        && entry.model_version === MOBILENET_MODEL_VERSION
+        && entry.preprocessing_version === MOBILENET_PREPROCESS_VERSION
+        && entry.feature_dimension === MOBILENET_VECTOR_SIZE
+        && isValidDemoEmbedding(entry.embedding)))
+}
+
+export async function buildDemoRegionFeatureManifest(sources, onProgress = () => {}) {
+  if (!Array.isArray(sources) || !sources.length) throw new Error('建立 Demo 標準特徵需要至少一個 PASS 參考來源。')
+  await initializePoseLandmarker()
+  await initializeMobileNetFeatureExtractor()
+  const regionIds = ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+  const referenceSet = { front: Object.fromEntries(regionIds.map((id) => [id, []])) }
+  const records = []
+  const failures = []
+  const startedAt = performance.now()
+
+  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex += 1) {
+    const source = sources[sourceIndex]
+    const sourceId = String(source.id || source.fileName || `pass-${sourceIndex + 1}`)
+    const sourceBlob = source.blob || await fetchSourceBlob(source.url)
+    const decoded = await decodeImage(sourceBlob)
+    const sourceHash = await sha256(sourceBlob)
+    const pose = await detectPose(decoded.image)
+    const record = {
+      source_id: sourceId,
+      source: String(source.fileName || sourceId),
+      source_hash: sourceHash,
+      source_group: String(source.sourceGroup || sourceId),
+      timestamp_seconds: Number.isFinite(source.timestampSeconds) ? source.timestampSeconds : null,
+      width: decoded.width,
+      height: decoded.height,
+      pose_status: pose.detected ? 'success' : 'failed',
+      rejection_reason: null,
+      included_regions: [],
+    }
+    records.push(record)
+    onProgress({ sourceId, sourceIndex: sourceIndex + 1, sourceCount: sources.length, stage: 'pose' })
+    if (!pose.detected) {
+      record.rejection_reason = pose.reason || 'Pose 未偵測到人物。'
+      continue
+    }
+    const facing = validateFrontFacingPose(pose.landmarks)
+    if (!facing.valid) {
+      record.pose_status = 'failed_front_pose_check'
+      record.rejection_reason = facing.reason
+      continue
+    }
+
+    let roiSet
+    try {
+      roiSet = createInspectionRoiSetFromPose(pose.landmarks)
+    } catch (error) {
+      record.pose_status = 'failed_roi_generation'
+      record.rejection_reason = error.message || 'Dynamic ROI 建立失敗。'
+      continue
+    }
+    const roiById = Object.fromEntries(roiSet.mainRois.map((roi) => [roi.id, roi]))
+    for (const id of ['hood', 'mask', 'fullSuit', 'zipper']) {
+      const entry = roiSet.subRois[id]
+      roiById[id] = entry?.status === 'available' ? entry.roi : null
+      if (!roiById[id]) failures.push({ source_id: sourceId, roi_id: id, reason: entry?.reason || 'Sub-ROI 不可用。' })
+    }
+
+    for (const regionId of regionIds) {
+      const roi = roiById[regionId]
+      if (!roi) continue
+      try {
+        const cropped = cropRoiImage(decoded.image, roi)
+        const feature = await inferMobileNetEmbeddingFromImage(cropped.image)
+        if (!isValidDemoEmbedding(feature.embedding)) throw new Error('MobileNet 沒有產生有效的 576 維 Embedding。')
+        referenceSet.front[regionId].push({
+          source: record.source,
+          source_id: sourceId,
+          source_group: record.source_group,
+          timestamp_seconds: record.timestamp_seconds,
+          roi_type: regionId,
+          source_hash: sourceHash,
+          model_version: MOBILENET_MODEL_VERSION,
+          preprocessing_version: MOBILENET_PREPROCESS_VERSION,
+          feature_dimension: MOBILENET_VECTOR_SIZE,
+          embedding: feature.embedding,
+        })
+        record.included_regions.push(regionId)
+        onProgress({ sourceId, sourceIndex: sourceIndex + 1, sourceCount: sources.length, stage: 'feature', roiId: regionId })
+      } catch (error) {
+        failures.push({ source_id: sourceId, roi_id: regionId, reason: error.message || 'MobileNet 特徵抽取失敗。' })
+      }
+    }
+  }
+
+  const manifest = {
+    schema_version: DEMO_REGION_FEATURE_SCHEMA_VERSION,
+    manifest_version: 'vendor-pass-demo-regions-v1',
+    created_at: new Date().toISOString(),
+    classifier_method: 'MobileNetV3-Small 576-d embedding max cosine similarity',
+    model_version: MOBILENET_MODEL_VERSION,
+    preprocessing_version: MOBILENET_PREPROCESS_VERSION,
+    feature_dimension: MOBILENET_VECTOR_SIZE,
+    roi_preprocessing: 'Dynamic ROI → same pixel crop and aspect-ratio-preserving gray letterbox to 128x128 → MobileNet rgb-letterbox-224 ImageNet normalization',
+    sources: records,
+    referenceSet,
+    rejected_regions: failures,
+    timings: { total_ms: roundMs(performance.now() - startedAt) },
+  }
+  manifest.counts = Object.fromEntries(regionIds.map((id) => [id, referenceSet.front[id].length]))
+  return { manifest, valid: validateDemoRegionFeatureManifest(manifest) }
+}
+
+export function compareEmbeddingToDemoReferences(embedding, references, sourceHashToExclude = null) {
+  if (!isValidDemoEmbedding(embedding) || !Array.isArray(references)) {
+    return { available: false, reason: '缺少有效 MobileNet Embedding 或參考特徵。' }
+  }
+  const candidates = references.filter((entry) => isValidDemoEmbedding(entry?.embedding)
+    && (!sourceHashToExclude || entry.source_hash !== sourceHashToExclude))
+  if (!candidates.length) return { available: false, reason: '排除相同影像後沒有可比較的 PASS 參考特徵。' }
+  const scores = candidates.map((entry) => ({
+    source: entry.source,
+    sourceId: entry.source_id,
+    similarity: cosineSimilarity(embedding, entry.embedding),
+  })).sort((a, b) => b.similarity - a.similarity)
+  return {
+    available: true,
+    method: 'max_cosine_similarity',
+    score: scores[0].similarity,
+    singleCosine: scores.find(({ sourceId }) => sourceId === 'vendor-pass-front')?.similarity ?? null,
+    maxCosine: scores[0].similarity,
+    topKMeanCosine: scores.slice(0, Math.min(3, scores.length)).reduce((sum, item) => sum + item.similarity, 0) / Math.min(3, scores.length),
+    referenceCount: scores.length,
+    bestReference: scores[0],
+    scores,
   }
 }
 
@@ -1509,4 +1712,32 @@ function decodeBytes(encoded) {
 
 function roundMs(value) {
   return Math.round(value * 10) / 10
+}
+
+async function fetchSourceBlob(url) {
+  if (!url) throw new Error('Demo 參考來源缺少影像檔案或 URL。')
+  const response = await fetch(url, { cache: 'force-cache' })
+  if (!response.ok) throw new Error(`讀取 Demo 參考影像失敗（HTTP ${response.status}）：${url}`)
+  return response.blob()
+}
+
+function isValidDemoEmbedding(embedding) {
+  if ((!Array.isArray(embedding) && !(embedding instanceof Float32Array))
+    || embedding.length !== MOBILENET_VECTOR_SIZE) return false
+  let squaredNorm = 0
+  for (const value of embedding) {
+    if (!Number.isFinite(value)) return false
+    squaredNorm += value * value
+  }
+  return Math.abs(Math.sqrt(squaredNorm) - 1) <= 0.02
+}
+
+function cosineSimilarity(first, second) {
+  if (!isValidDemoEmbedding(first) || !isValidDemoEmbedding(second)) {
+    throw new Error('Demo cosine 相似度輸入 Embedding 無效。')
+  }
+  let dot = 0
+  for (let index = 0; index < MOBILENET_VECTOR_SIZE; index += 1) dot += first[index] * second[index]
+  if (!Number.isFinite(dot)) throw new Error('Demo cosine 相似度不是有效數值。')
+  return Math.max(-1, Math.min(1, Number(dot.toFixed(6))))
 }

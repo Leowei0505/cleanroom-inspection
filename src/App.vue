@@ -125,14 +125,21 @@ button {
   white-space:nowrap;
 }
 
-.result-badge--passed {
+.result-badge--passed,
+.result-badge--pass {
   background:#e9f5ed;
   color:#398063;
 }
 
-.result-badge--failed {
+.result-badge--failed,
+.result-badge--ng {
   background:#fbefec;
-  color:#b66f5b;
+  color:#b34b45;
+}
+
+.result-badge--unknown {
+  background:#f0f2f1;
+  color:#64716d;
 }
 
 .page-view {

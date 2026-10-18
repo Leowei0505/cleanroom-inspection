@@ -32,3 +32,14 @@ These are single-machine development observations, not device guarantees:
 ## Validation limits
 
 The reference set contains only vendor-approved PASS material and there is no labeled NG set. No accuracy, false acceptance, or false rejection rate has been measured; do not define a similarity cutoff from these examples. Lighting, camera distance, body appearance, pose, and ROI alignment still need a controlled evaluation set. A complete offline/cold-start and end-to-end under-2-second claim also requires testing on the target tablets. The packaged model, ONNX runtime WASM, reference manifests, and patch bank are local application assets; the PoC does not call a cloud inference API.
+
+## Android emulator validation build
+
+The hand Patch Leave-One-Out / Group Holdout tools are hidden in the normal production APK. To inspect and run them on an Android emulator, use the separate validation mode:
+
+```powershell
+npm run build:android:validation
+npx cap run android --target emulator-5554
+```
+
+This mode includes only the three selected vendor video frames and the two labelled NG hand images required for the experiment. It does not change formal PASS/NG logic. A normal `npm run build` continues to hide these tools and excludes these validation-only images.

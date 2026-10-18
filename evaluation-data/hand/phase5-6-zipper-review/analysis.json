@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "note": "Coordinates and cosine results are copied from Phase 5-5 Android validation JSON; crops are regenerated from source photos using those exact pixel bounds. The official vendor front reference is byte-identical to vendor_person_01.jpg. Video frame reference coordinates are not stored in the feature manifest, so their crop cannot be independently rendered from saved artifacts.",
+  "cases": [
+    {
+      "label": "vendor_person_01 / vendor PASS",
+      "source": "public/test-images/vendor_person_01.jpg",
+      "source_sha256": null,
+      "image_px": {
+        "width": 768,
+        "height": 1024
+      },
+      "roi_px": {
+        "x": 372,
+        "y": 362,
+        "width": 58,
+        "height": 282
+      },
+      "crop_area_pct": 2.1,
+      "score": 0.79869,
+      "threshold": 0.7,
+      "raw_status": "PASS",
+      "effective_status": "PASS",
+      "best_reference": {
+        "source": "reference-sources/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+        "sourceId": "vendor360_032",
+        "similarity": 0.79869
+      },
+      "crop_file": "evaluation-data\\hand\\phase5-6-zipper-review\\vendor_person_01-zipper.png"
+    },
+    {
+      "label": "pass_001 / human PASS",
+      "source": "public/test-images/pass_001.jpg",
+      "source_sha256": null,
+      "image_px": {
+        "width": 283,
+        "height": 541
+      },
+      "roi_px": {
+        "x": 120,
+        "y": 104,
+        "width": 34,
+        "height": 162
+      },
+      "crop_area_pct": 3.7,
+      "score": 0.665546,
+      "threshold": 0.7,
+      "raw_status": "NG",
+      "effective_status": "NG",
+      "best_reference": {
+        "source": "reference/vendor_pass_front.jpg",
+        "sourceId": "vendor-pass-front",
+        "similarity": 0.665546
+      },
+      "crop_file": "evaluation-data\\hand\\phase5-6-zipper-review\\pass_001-zipper.png"
+    },
+    {
+      "label": "ng_no_ppe / human NG",
+      "source": "evaluation-data/hand/ng_no_ppe.jpg",
+      "source_sha256": null,
+      "image_px": {
+        "width": 720,
+        "height": 1280
+      },
+      "roi_px": {
+        "x": 325,
+        "y": 445,
+        "width": 44,
+        "height": 268
+      },
+      "crop_area_pct": 1.3,
+      "score": 0.748726,
+      "threshold": 0.7,
+      "raw_status": "PASS",
+      "effective_status": "UNKNOWN",
+      "best_reference": {
+        "source": "reference/vendor_pass_front.jpg",
+        "sourceId": "vendor-pass-front",
+        "similarity": 0.748726
+      },
+      "crop_file": "evaluation-data\\hand\\phase5-6-zipper-review\\ng_no_ppe-zipper.png",
+      "best_reference_crop_available": false
+    }
+  ]
+}
