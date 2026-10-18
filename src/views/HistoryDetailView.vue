@@ -47,7 +47,7 @@
               />
             </div>
           </div>
-          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 灰框：無法判定</p>
+          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 黃框：無法判定</p>
           <p v-else class="detail-evidence__legend">此照片沒有可用的區域框線資料。</p>
         </div>
         <div v-else class="detail-evidence__empty">

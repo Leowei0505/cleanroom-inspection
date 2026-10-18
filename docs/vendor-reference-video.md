@@ -4,10 +4,10 @@ This workflow converts the vendor's PASS-only 360 video into reviewed stills and
 
 ## 1. Put the source video in place
 
-Copy the vendor-approved video to:
+Keep the vendor-approved video outside the project, at:
 
 ```text
-reference-sources/vendor_pass_360.mp4
+%USERPROFILE%\Desktop\cleanroom-archive\phase5-evidence\reference-sources\vendor_pass_360.mp4
 ```
 
 The source video must stay outside `public/`. Vite copies only `public/` into `dist/`.
@@ -21,7 +21,9 @@ python -m pip install imageio-ffmpeg numpy Pillow
 python scripts/extract-vendor-reference-frames.py
 ```
 
-The script reads duration, FPS, rotation and decoded resolution from FFmpeg, samples every 0.25 seconds by default, scores sharpness, and flags near-duplicate samples. It writes candidates, `metadata.json`, and `contact-sheet.jpg` under the ignored directory `reference-sources/vendor_pass_360_frames/`. Nothing is copied into `public/`.
+Set `CLEANROOM_ARCHIVE_DIR` to the `phase5-evidence` directory when using another location.
+
+The script reads duration, FPS, rotation and decoded resolution from FFmpeg, samples every 0.25 seconds by default, scores sharpness, and flags near-duplicate samples. It writes candidates, `metadata.json`, and `contact-sheet.jpg` under the external `reference-sources/vendor_pass_360_frames/` directory. Nothing is copied into `public/`.
 
 Thresholds are review aids, not quality labels. Tune them only after inspecting the contact sheet; a rejected/duplicate frame can still be reviewed manually, but should not be selected unless it is genuinely useful and clear.
 

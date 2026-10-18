@@ -5,6 +5,7 @@ import { cropRoiImage, getRoiPixelBounds } from '../src/services/ai/roiCropServi
 import { getInspectionItemStatuses, getOverallInspectionStatus, hasExplicitInspectionItemStatuses, hasOnlyKnownInspectionStatuses } from '../src/services/inspectionPersistenceGuard.js'
 import {
   analyzeGlove,
+  analyzeShoe,
   analyzeSuit,
   applyInspectionRuleEngine,
   createManualInspectionSimulation,
@@ -95,6 +96,53 @@ test('left and right glove decisions remain independent', async () => {
   assert.equal(result.status, 'NG')
   assert.equal(result.regions.leftHand.status, 'PASS')
   assert.equal(result.regions.rightHand.status, 'NG')
+})
+
+test('left and right shoe decisions stay independent and NG remains NG alongside other PASS items', async () => {
+  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const result = await runInspectionDecision({
+    image: { width: 200, height: 100 },
+    roiSet,
+    adapters: Object.fromEntries(
+      ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+        .map((id) => [id, async () => ({ status: id === 'rightFoot' ? 'NG' : 'PASS', score: id === 'rightFoot' ? 0.22 : 0.91, thresholdVersion: 'test-model-v1', classifierMethod: 'test-classifier' })]),
+    ),
+    cropper: async (sourceImage, roi) => ({
+      image: {}, sourceSize: { width: sourceImage.width, height: sourceImage.height },
+      pixelBounds: getRoiPixelBounds(roi, sourceImage.width, sourceImage.height),
+    }),
+  })
+
+  assert.equal(result.regions.leftFoot.status, 'PASS')
+  assert.equal(result.regions.rightFoot.status, 'NG')
+  assert.equal(result.items.shoes.status, 'NG')
+  assert.equal(result.overallStatus, 'NG')
+  assert.equal(result.regions.rightFoot.score, 0.22)
+  assert.equal(result.regions.rightFoot.thresholdVersion, 'test-model-v1')
+  assert.equal(result.regions.rightFoot.classifierMethod, 'test-classifier')
+})
+
+test('missing or invalid foot ROI cannot be classified as PASS', async () => {
+  let rightAdapterCalls = 0
+  const result = await analyzeShoe({
+    image: { width: 200, height: 100 },
+    roiSet: {
+      mainRois: [{ id: 'leftFoot', x: 0.4, y: 0.5, width: 0.1, height: 0.2 }, { id: 'rightFoot', x: 0.5, y: 0.5, width: 0, height: 0.2 }],
+    },
+    adapters: {
+      leftFoot: async () => ({ status: 'PASS', score: 0.9 }),
+      rightFoot: async () => { rightAdapterCalls += 1; return { status: 'PASS', score: 0.99 } },
+    },
+    cropper: async (sourceImage, roi) => ({
+      image: {}, sourceSize: { width: sourceImage.width, height: sourceImage.height },
+      pixelBounds: getRoiPixelBounds(roi, sourceImage.width, sourceImage.height),
+    }),
+  })
+
+  assert.equal(rightAdapterCalls, 0)
+  assert.equal(result.regions.leftFoot.status, 'PASS')
+  assert.equal(result.regions.rightFoot.status, 'UNKNOWN')
+  assert.equal(result.status, 'UNKNOWN')
 })
 
 test('zipper is UNKNOWN when FullSuit is not PASS, while preserving raw model output', async () => {

@@ -1,15 +1,21 @@
 import { runInspectionDecision } from './ai/inspectionDecisionService.js'
-import { evaluateDemoScore, getDemoThresholdConfig, DEMO_THRESHOLD_VERSION } from '../config/demoThresholds.js'
+import { evaluateDemoScore, evaluateFullSuitEvidence, getDemoThresholdConfig, DEMO_THRESHOLD_VERSION } from '../config/demoThresholds.js'
 import { compareEmbeddingToDemoReferences, loadPackagedDemoRegionFeatures, loadPackagedFootPatchBank } from './ai/referenceSimilarityService.js'
 import { compareFootPatchFeatures, inferMobileNetEmbeddingFromImage } from './ai/mobilenetFeatureService.js'
 import { getNgTestImage, getPassTestImage } from './imageSourceService.js'
+import { FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
+import { classifyFootwearEmbedding } from './ai/footwearClassifierService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
 const DEMO_CLASSIFIER_METHOD = 'MobileNetV3-Small 576-D max cosine similarity to vendor PASS references'
-const DEMO_REFERENCE_VERSION = 'vendor-pass-demo-regions-v1'
+export const DEMO_REFERENCE_VERSION = 'vendor-pass-demo-regions-v1'
 let demoReferencePromise = null
 let footPatchBankPromise = null
+
+function roundMs(value) {
+  return Math.round(value * 10) / 10
+}
 
 function createInspectionResult({ imagePath, failedItem = null, failedReason = null }) {
   const items = Object.fromEntries(itemKeys.map((key) => [key, {
@@ -44,8 +50,9 @@ export function simulateNgInspection() {
 export async function runInspection(image, roiSet, options = {}) {
   const { sourceBlob, includeFootPatchDiagnostics = false, ...decisionOptions } = options
   const sourceHash = await hashBlob(sourceBlob)
+  const footDecisionMethod = getFootDecisionMethod()
   const thresholds = getDemoThresholdConfig()
-  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics)]))
+  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod)]))
   const result = await runInspectionDecision({ image, roiSet, ...decisionOptions, adapters: { ...adapters, ...decisionOptions.adapters } })
   for (const regionId of regionIds) {
     const region = result.regions?.[regionId]
@@ -60,6 +67,7 @@ export async function runInspection(image, roiSet, options = {}) {
   }
   return {
     ...result,
+    footDecisionMethod,
     decisionMode: 'demo',
     classifierMethod: DEMO_CLASSIFIER_METHOD,
     thresholdVersion: DEMO_THRESHOLD_VERSION,
@@ -77,7 +85,7 @@ export async function runInspection(image, roiSet, options = {}) {
   }
 }
 
-async function classifyDemoRegion(regionId, { image }, sourceHashToExclude = null, includeFootPatchDiagnostics = false) {
+async function classifyDemoRegion(regionId, { image, pixelBounds }, sourceHashToExclude = null, includeFootPatchDiagnostics = false, footDecisionMethod = 'cosine') {
   const thresholds = getDemoThresholdConfig()
   const threshold = thresholds[regionId]
   if (!threshold) return { status: 'UNKNOWN', reason: `缺少 ${regionId} 的 Demo 門檻設定。` }
@@ -142,7 +150,67 @@ async function classifyDemoRegion(regionId, { image }, sourceHashToExclude = nul
       : { available: false, status: 'not_run', reason: 'Foot PASS Patch Bank 未載入。' }
   }
 
-  const status = evaluateDemoScore(regionId, comparison.score, threshold)
+  if (isFoot && [FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT].includes(footDecisionMethod)) {
+    const classifierVersion = footDecisionMethod === FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT ? 'v2' : 'v1'
+    const classifierModelVersion = `footwear-logistic-head-${classifierVersion}`
+    try {
+      const classifier = await classifyFootwearEmbedding(feature.embedding, pixelBounds, classifierVersion)
+      return {
+        status: classifier.status,
+        score: classifier.passProbability,
+        threshold: classifier.confidenceBand?.passAtOrAbove ?? null,
+        rejectBelow: classifier.confidenceBand?.ngAtOrBelow ?? null,
+        method: 'mobilenet_frozen_embedding_logistic_head_experiment',
+        classifierMethod: `576-D MobileNet frozen-backbone logistic head ${classifier.modelVersion || 'v1'}`,
+        thresholdVersion: classifier.modelVersion || classifierModelVersion,
+        calibrationStatus: classifier.calibrationStatus || 'uncalibrated_experimental',
+        comparisonMethod: 'frozen_mobilenet_embedding_l2_logistic_regression',
+        inferenceMs: roundMs(feature.inferenceMs + classifier.inferenceMs),
+        inferenceDetailMs: roundMs(classifier.inferenceMs),
+        similarityMs,
+        referenceCount: comparison.referenceCount,
+        bestReference: comparison.bestReference,
+        scoreDetails: {
+          classifier: {
+            passProbability: classifier.passProbability,
+            logit: classifier.logit ?? null,
+            modelVersion: classifier.modelVersion || classifierModelVersion,
+            inferenceMs: roundMs(classifier.inferenceMs),
+            confidenceBand: classifier.confidenceBand || null,
+          },
+          originalMaxCosine: comparison.score,
+          originalSingleCosine: comparison.singleCosine,
+          originalTopKMeanCosine: comparison.topKMeanCosine,
+        },
+        ...(footPatchAnomaly ? {
+          footPatchAnomaly: {
+            ...footPatchAnomaly,
+            appliedToDecision: false,
+            calibrationStatus: 'uncalibrated_demo_diagnostic_only',
+            bankSource: 'vendor_pass_foot.patchbank.json',
+            footPatchFeatureExtractionMs: feature.handFeatureExtractionMs,
+          },
+        } : {}),
+        reason: classifier.reason,
+      }
+    } catch (error) {
+      return {
+        status: 'UNKNOWN',
+        reason: error.message || '鞋類實驗分類頭無法使用。',
+        method: 'mobilenet_frozen_embedding_logistic_head_experiment',
+        classifierMethod: `576-D MobileNet frozen-backbone logistic head ${classifierVersion} (unavailable)`,
+        thresholdVersion: classifierModelVersion,
+        calibrationStatus: classifierVersion === 'v2' ? 'untrained_model_unavailable' : 'uncalibrated_experimental',
+        comparisonMethod: 'frozen_mobilenet_embedding_l2_logistic_regression',
+        scoreDetails: { originalMaxCosine: comparison.score },
+      }
+    }
+  }
+
+  const fullSuitEvidence = regionId === 'fullSuit'
+    ? evaluateFullSuitEvidence(comparison.score, comparison.topKMeanCosine, threshold)
+    : null
+  const status = fullSuitEvidence?.status || evaluateDemoScore(regionId, comparison.score, threshold)
   return {
     status,
     score: comparison.score,
@@ -164,6 +232,13 @@ async function classifyDemoRegion(regionId, { image }, sourceHashToExclude = nul
       singleCosine: comparison.singleCosine,
       maxCosine: comparison.maxCosine,
       topKMeanCosine: comparison.topKMeanCosine,
+      ...(fullSuitEvidence ? {
+        fullSuitEvidence: {
+          rawMaxCosineStatus: fullSuitEvidence.rawStatus,
+          consensusAvailable: fullSuitEvidence.consensusAvailable,
+          rule: 'PASS requires Max Cosine and existing Top-K Mean both to meet the existing FullSuit threshold; otherwise UNKNOWN when Max alone would pass.',
+        },
+      } : {}),
       ...(regionId === 'rightFoot' ? {
         decisionBand: {
           passAtOrAbove: threshold.threshold,
@@ -181,7 +256,9 @@ async function classifyDemoRegion(regionId, { image }, sourceHashToExclude = nul
         footPatchFeatureExtractionMs: feature.handFeatureExtractionMs,
       },
     } : {}),
-    reason: status === 'PASS' ? '' : status === 'UNKNOWN'
+    reason: status === 'PASS' ? '' : status === 'UNKNOWN' && fullSuitEvidence?.rawStatus === 'PASS'
+      ? `FullSuit Max Cosine ${comparison.score.toFixed(3)} 通過，但 Top-K Mean ${Number.isFinite(comparison.topKMeanCosine) ? comparison.topKMeanCosine.toFixed(3) : '不可用'} 未能支持同一門檻，無法確認連身衣結構。`
+      : status === 'UNKNOWN'
       ? `右腳相似度 ${comparison.score.toFixed(3)} 落在已知 PASS／NG 重疊區間 ${threshold.rejectBelow.toFixed(2)}–${threshold.threshold.toFixed(2)}，保留 UNKNOWN。`
       : `MobileNet Max Cosine ${comparison.score.toFixed(3)} 低於 Demo 門檻 ${threshold.threshold.toFixed(2)}。`,
   }

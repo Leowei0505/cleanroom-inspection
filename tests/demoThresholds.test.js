@@ -4,6 +4,7 @@ import {
   DEMO_THRESHOLD_VERSION,
   getDemoThresholdConfig,
   evaluateDemoScore,
+  evaluateFullSuitEvidence,
   resetDemoThresholds,
   saveDemoThreshold,
 } from '../src/config/demoThresholds.js'
@@ -42,6 +43,22 @@ test('right foot keeps scores in the observed PASS and NG overlap as UNKNOWN', (
   assert.equal(evaluateDemoScore('rightFoot', 0.631033, config), 'UNKNOWN')
   assert.equal(evaluateDemoScore('rightFoot', 0.59, config), 'NG')
   assert.equal(evaluateDemoScore('leftFoot', 0.649116, { threshold: 0.70 }), 'NG')
+})
+
+test('FullSuit requires max and Top-K evidence to agree before PASS', () => {
+  const config = getDemoThresholdConfig(createMemoryStorage()).fullSuit
+  assert.deepEqual(evaluateFullSuitEvidence(0.85803, 0.83731, config), {
+    status: 'PASS', rawStatus: 'PASS', consensusAvailable: true,
+  })
+  assert.deepEqual(evaluateFullSuitEvidence(0.661715, 0.637703, config), {
+    status: 'UNKNOWN', rawStatus: 'PASS', consensusAvailable: true,
+  })
+  assert.deepEqual(evaluateFullSuitEvidence(0.599106, 0.584866, config), {
+    status: 'NG', rawStatus: 'NG', consensusAvailable: true,
+  })
+  assert.deepEqual(evaluateFullSuitEvidence(0.66, null, config), {
+    status: 'UNKNOWN', rawStatus: 'PASS', consensusAvailable: false,
+  })
 })
 
 test('demo threshold updates reject invalid ROI IDs and values outside the cosine range', () => {

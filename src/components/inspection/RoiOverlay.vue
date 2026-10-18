@@ -75,7 +75,7 @@ function labelY(roi) {
 function roiColor(id, status) {
   if (status === 'PASS') return '#16875d'
   if (status === 'NG') return '#dc4141'
-  if (status === 'UNKNOWN') return '#899791'
+  if (status === 'UNKNOWN') return '#e0a800'
   if (id === 'head') return '#58d4f0'
   if (id === 'chest') return '#ffd166'
   if (id.endsWith('Hand')) return '#76e0a2'

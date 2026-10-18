@@ -64,3 +64,12 @@ export function evaluateDemoScore(roiId, score, thresholdConfig) {
     && score >= thresholdConfig.rejectBelow && score < thresholdConfig.threshold) return 'UNKNOWN'
   return score >= thresholdConfig.threshold ? 'PASS' : 'NG'
 }
+
+export function evaluateFullSuitEvidence(maxCosine, topKMeanCosine, thresholdConfig) {
+  const rawStatus = evaluateDemoScore('fullSuit', maxCosine, thresholdConfig)
+  if (rawStatus !== 'PASS') return { status: rawStatus, rawStatus, consensusAvailable: Number.isFinite(topKMeanCosine) }
+  if (!Number.isFinite(topKMeanCosine) || topKMeanCosine < thresholdConfig.threshold) {
+    return { status: 'UNKNOWN', rawStatus, consensusAvailable: Number.isFinite(topKMeanCosine) }
+  }
+  return { status: 'PASS', rawStatus, consensusAvailable: true }
+}

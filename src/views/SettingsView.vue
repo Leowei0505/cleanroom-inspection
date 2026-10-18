@@ -50,6 +50,20 @@
       <div class="settings-developer__content">
         <p>調試顯示與手動測試只在此區使用，不會當成正式 AI 判定或寫入歷史。</p>
 
+        <div class="settings-foot-classifier">
+          <h3>無塵鞋判定方法</h3>
+          <label>
+            <span>鞋類分類器</span>
+            <select v-model="footDecisionMethod" @change="saveFootClassifierMethod">
+              <option value="cosine">原本 MobileNet Cosine</option>
+              <option value="logistic_experiment">線性分類器（實驗）</option>
+              <option value="logistic_v2_experiment">線性分類器 v2（實驗，未校正，預設）</option>
+            </select>
+          </label>
+          <p>實驗分類器沿用現有 576 維 MobileNet 特徵；資料有限，輸出尚未校正。此設定只影響左右無塵鞋。</p>
+          <p v-if="footMethodStatus" class="settings-feedback" role="status">{{ footMethodStatus }}</p>
+        </div>
+
         <div class="settings-toggle-list">
           <label><span>顯示人體骨架</span><input v-model="showPoseDebug" type="checkbox"></label>
           <label><span>顯示 ROI 標籤與調試框</span><input v-model="showRoiDebug" type="checkbox"></label>
@@ -92,6 +106,7 @@ import ReferenceRoiComparison from '../components/inspection/ReferenceRoiCompari
 import { createManualInspectionSimulation, MANUAL_SIMULATION_STATUSES } from '../services/ai/inspectionDecisionService'
 import { getLatestDiagnosticReport, exportLatestDiagnosticReport, recordDiagnosticFeatureAnalysis, recordDiagnosticValidation } from '../services/diagnostics/diagnosticReportService'
 import { getDemoThresholdConfig, saveDemoThreshold, resetDemoThresholds } from '../config/demoThresholds'
+import { FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { inspectionItems } from '../services/database'
 import '../assets/styles/SettingsView.css'
 
@@ -109,6 +124,8 @@ const exporting = ref(false)
 const reportStatus = ref('')
 const demoThresholds = ref(getDemoThresholdConfig())
 const thresholdStatus = ref('')
+const footDecisionMethod = ref(getFootDecisionMethod())
+const footMethodStatus = ref('')
 const researchOpen = ref(false)
 const hasReport = computed(() => Boolean(latestReport.value))
 const reportDescription = computed(() => latestReport.value
@@ -133,6 +150,19 @@ function updateDemoThreshold(regionId, event) {
 function resetDemoThresholdConfig() {
   demoThresholds.value = resetDemoThresholds()
   thresholdStatus.value = '已還原各 ROI 的未校正展示預設值。'
+}
+function saveFootClassifierMethod() {
+  try {
+    saveFootDecisionMethod(footDecisionMethod.value)
+    footMethodStatus.value = footDecisionMethod.value === FOOT_DECISION_METHOD_COSINE
+      ? '已使用原本的 Cosine 鞋類判定。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT
+        ? '已切換至 v2 實驗分類器；權重未校正，請勿作為正式判定依據。'
+        : '已切換至實驗性線性分類器。'
+  } catch (error) {
+    footDecisionMethod.value = getFootDecisionMethod()
+    footMethodStatus.value = error.message || '無法保存鞋類判定方法。'
+  }
 }
 function handleValidationReport(report) {
   recordDiagnosticValidation(report)

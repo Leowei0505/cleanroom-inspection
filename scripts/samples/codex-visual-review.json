@@ -1,0 +1,4142 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "author": "CODEX_VISUAL_REVIEW",
+    "reviewedAt": "2026-10-18T12:58:47.633Z",
+    "method": "逐張查看完整照片總覽，並開啟衣身、袖口與帽緣原圖複核；建議綁定 SHA-256，並非 MobileNet 推論。",
+    "presenceDefinition": "YES/NO 指可觀察裝備；UNCERTAIN 用於缺必要視角或遮擋。NO 不把局部裁切區域外當成未穿戴。商品單品的 worn NO 指無可見人體穿戴證據。",
+    "compliance": "無塵衣是外觀類別，並不認證材質、潔淨等級或原廠符合性。"
+  },
+  "samples": [
+    {
+      "sampleId": "b9fe887f09db77adb6d209f56edf0c1dc732ea0bb547cf4a6b046a6050cf73f7",
+      "sha256": "b9fe887f09db77adb6d209f56edf0c1dc732ea0bb547cf4a6b046a6050cf73f7",
+      "fileName": "clothes-019.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "翻領長袍下擺與獨立長褲分離；口鼻、頸部及腳踝露膚，帽緣旁有頭髮。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂有工作帽；耳頸覆蓋不等於完整頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有低筒工作鞋；防護等級及是否符合原廠鞋型無法由影像確認。"
+        }
+      },
+      "suitType": "TWO_PIECE",
+      "wristSkin": "NO",
+      "visibleDefects": [
+        "MASK_MISSING",
+        "NECK_SKIN_VISIBLE",
+        "ANKLE_SKIN_VISIBLE",
+        "HAIR_EXPOSED"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-separate-garment-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "翻領長袍下擺與獨立長褲分離；口鼻、頸部及腳踝露膚，帽緣旁有頭髮。",
+      "wristEvidence": "可見的袖口和手套交界相接，未見裸露手腕；不涵蓋背面。"
+    },
+    {
+      "sampleId": "ce7962c26fac5efe1e204b5d98db89fe8924f28ee0f6720120f00e69a86d776c",
+      "sha256": "ce7962c26fac5efe1e204b5d98db89fe8924f28ee0f6720120f00e69a86d776c",
+      "fileName": "clothes-02.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "前中開襟從頸部往下延伸，衣身在胯部連到兩條褲管；長袖與手套、長靴相接。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "前中開襟從頸部往下延伸，衣身在胯部連到兩條褲管；長袖與手套、長靴相接。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "a9801ceb6d0eeedeee39ff479910ba4ca544d91cfbac26914879cf7ab2d71155",
+      "sha256": "a9801ceb6d0eeedeee39ff479910ba4ca544d91cfbac26914879cf7ab2d71155",
+      "fileName": "clothes-03.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩與衣領相接，軀幹連到胯部及左右褲管，長袖收口；口鼻有獨立覆蓋。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩與衣領相接，軀幹連到胯部及左右褲管，長袖收口；口鼻有獨立覆蓋。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "6deb6db01d93395fa839a6aa85e3b0ffc7e863b39b478730f911e1da156b65f4",
+      "sha256": "6deb6db01d93395fa839a6aa85e3b0ffc7e863b39b478730f911e1da156b65f4",
+      "fileName": "clothes-04.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "衣身連到分叉褲管，手套和長靴可見；嘴唇和鼻子直接外露。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "衣身連到分叉褲管，手套和長靴可見；嘴唇和鼻子直接外露。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "255372b739769e936e1e1766573a3847d69a443cdd55e213db46f35365c813f8",
+      "sha256": "255372b739769e936e1e1766573a3847d69a443cdd55e213db46f35365c813f8",
+      "fileName": "clothes-05.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "長袖連身衣、中央前襟及兩條褲管可見，口鼻有覆蓋；帽口下方可見小片頸部皮膚。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "NECK_SKIN_VISIBLE"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "長袖連身衣、中央前襟及兩條褲管可見，口鼻有覆蓋；帽口下方可見小片頸部皮膚。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "cf6f6b55c2f2d148459d01bcbda77266db12a5d439b23697565588c022772a06",
+      "sha256": "cf6f6b55c2f2d148459d01bcbda77266db12a5d439b23697565588c022772a06",
+      "fileName": "clothes-06.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "連續衣身、胯部褲管與收口袖子可見，口罩存在；下巴下方的帽領交界可見皮膚。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "NECK_SKIN_VISIBLE"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "連續衣身、胯部褲管與收口袖子可見，口罩存在；下巴下方的帽領交界可見皮膚。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "7edf52678a100c2c8782abfbc69d97e6b03bfe549a901d27ba812c5e82e3bdd1",
+      "sha256": "7edf52678a100c2c8782abfbc69d97e6b03bfe549a901d27ba812c5e82e3bdd1",
+      "fileName": "clothes-07.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "長袖衣身連到褲管，手套與高筒鞋靴可見；口罩覆蓋口鼻。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "長袖衣身連到褲管，手套與高筒鞋靴可見；口罩覆蓋口鼻。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "668ee084e5bbf4f0dd4adbf7b882542a7aaeb85116d9626d9133b80a1034501f",
+      "sha256": "668ee084e5bbf4f0dd4adbf7b882542a7aaeb85116d9626d9133b80a1034501f",
+      "fileName": "clothes-08.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "長袖連身外形與胯部分叉可見；臉部口鼻完全未遮。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "長袖連身外形與胯部分叉可見；臉部口鼻完全未遮。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "10c3edbca26c8ceb4673a3ad3265d74184074619b76b4dd6b21afe4dbdc1204e",
+      "sha256": "10c3edbca26c8ceb4673a3ad3265d74184074619b76b4dd6b21afe4dbdc1204e",
+      "fileName": "clothes-09.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "連續衣身和兩條褲管清楚，口鼻未遮，並非沒有穿無塵衣。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "連續衣身和兩條褲管清楚，口鼻未遮，並非沒有穿無塵衣。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "d6ac93a8524eb33465556810560428eabf1e80c145a25be05579385350b1db67",
+      "sha256": "d6ac93a8524eb33465556810560428eabf1e80c145a25be05579385350b1db67",
+      "fileName": "clothes-10.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "長袖連身衣覆蓋軀幹及雙腿，頭罩與口罩可見；正面有少量皺褶遮住接縫細節。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "長袖連身衣覆蓋軀幹及雙腿，頭罩與口罩可見；正面有少量皺褶遮住接縫細節。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "dc7f865458512b68475af8f0918ae2a9b1c599a1212b79ba1475d85c7c58dc64",
+      "sha256": "dc7f865458512b68475af8f0918ae2a9b1c599a1212b79ba1475d85c7c58dc64",
+      "fileName": "clothes-11.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "前襟連到胯部、兩條褲管明顯；開放式帽口內沒有口罩。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "前襟連到胯部、兩條褲管明顯；開放式帽口內沒有口罩。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "863b4a2b69cbe091445b4418fca90a8cf2219ffdfce413247624243534417c50",
+      "sha256": "863b4a2b69cbe091445b4418fca90a8cf2219ffdfce413247624243534417c50",
+      "fileName": "clothes-12.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頸部到胯部連續衣身、長袖與褲管可見，口罩、手套及高筒靴均存在。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頸部到胯部連續衣身、長袖與褲管可見，口罩、手套及高筒靴均存在。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "aaf954369851fc48aa0f4112b986d5ec702fe281bfade1b74e74baba9068ac51",
+      "sha256": "aaf954369851fc48aa0f4112b986d5ec702fe281bfade1b74e74baba9068ac51",
+      "fileName": "clothes-13.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "前胸較平整，胯部明顯分叉並連接雙腿，屬連身外觀；頭罩、口罩和長靴可見。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "前胸較平整，胯部明顯分叉並連接雙腿，屬連身外觀；頭罩、口罩和長靴可見。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "7f451b3fd0bbd84fff337fdde58623be8a4f99836837e7ae604533bd90322472",
+      "sha256": "7f451b3fd0bbd84fff337fdde58623be8a4f99836837e7ae604533bd90322472",
+      "fileName": "clothes-14.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "胯部褲管與上身連續，長袖包覆；帽口中口鼻外露。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "胯部褲管與上身連續，長袖包覆；帽口中口鼻外露。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "3b56fd013f63940f63eecef8270e97cfb5a961843539cd606c337fa187240653",
+      "sha256": "3b56fd013f63940f63eecef8270e97cfb5a961843539cd606c337fa187240653",
+      "fileName": "clothes-15.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "立領長袖衣身連到胯部和褲管；口罩覆蓋口鼻，手套與高筒靴可見。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭部有包覆式頭罩。"
+        },
+        "mask": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "口鼻區可見覆蓋物。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有高筒防護靴外觀；不能由外觀證明原廠合規。"
+        }
+      },
+      "suitType": "ONE_PIECE",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "wristSkin",
+          "reason": "腕部交界解析度不足。僅在要建立露膚細節資料時需補近照；無塵衣存在及已穿戴的 YES 不受影響。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-coverall-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "立領長袖衣身連到胯部和褲管；口罩覆蓋口鼻，手套與高筒靴可見。",
+      "wristEvidence": "全身原圖較小，腕部接縫細節不足以判定是否有細小露膚。"
+    },
+    {
+      "sampleId": "5fcff39fb939c24e4d65f16a34b0de0d8c13b3de60fdff87cf7f2ca5b115f489",
+      "sha256": "5fcff39fb939c24e4d65f16a34b0de0d8c13b3de60fdff87cf7f2ca5b115f489",
+      "fileName": "clothes-16.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "短上衣下擺在腰部結束，與獨立長褲分開；低筒工作鞋、帽子和手套可見，無口罩。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂有工作帽；耳頸覆蓋不等於完整頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有低筒工作鞋；防護等級及是否符合原廠鞋型無法由影像確認。"
+        }
+      },
+      "suitType": "TWO_PIECE",
+      "wristSkin": "NO",
+      "visibleDefects": [
+        "MASK_MISSING",
+        "NECK_SKIN_VISIBLE"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-separate-garment-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "短上衣下擺在腰部結束，與獨立長褲分開；低筒工作鞋、帽子和手套可見，無口罩。",
+      "wristEvidence": "可見的袖口和手套交界相接，未見裸露手腕；不涵蓋背面。"
+    },
+    {
+      "sampleId": "142d1e2be65f7a2e5b05fe7439177b8ceffb8a2e6e58c383d850821a5a9eeb97",
+      "sha256": "142d1e2be65f7a2e5b05fe7439177b8ceffb8a2e6e58c383d850821a5a9eeb97",
+      "fileName": "clothes-17.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "短外套下擺與長褲腰部有清楚分界；低筒鞋上方腳踝露膚，無口罩。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂有工作帽；耳頸覆蓋不等於完整頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有低筒工作鞋；防護等級及是否符合原廠鞋型無法由影像確認。"
+        }
+      },
+      "suitType": "TWO_PIECE",
+      "wristSkin": "NO",
+      "visibleDefects": [
+        "MASK_MISSING",
+        "NECK_SKIN_VISIBLE",
+        "ANKLE_SKIN_VISIBLE"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-separate-garment-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "短外套下擺與長褲腰部有清楚分界；低筒鞋上方腳踝露膚，無口罩。",
+      "wristEvidence": "可見的袖口和手套交界相接，未見裸露手腕；不涵蓋背面。"
+    },
+    {
+      "sampleId": "930dbec98f73443dec66d038c94e0864bd5e1ad495594ac4ac7a93d09a348e72",
+      "sha256": "930dbec98f73443dec66d038c94e0864bd5e1ad495594ac4ac7a93d09a348e72",
+      "fileName": "clothes-18.jpg",
+      "category": "clothes",
+      "photoType": "FULL_BODY",
+      "equipment": {
+        "suit": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "長上衣在大腿處有平直下擺，下方另有長褲；有帽、手套及低筒鞋，口鼻外露。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂有工作帽；耳頸覆蓋不等於完整頭罩。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "鼻子與嘴唇清楚可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙手有手套的布料、手指包覆與袖口邊界。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "雙腳有低筒工作鞋；防護等級及是否符合原廠鞋型無法由影像確認。"
+        }
+      },
+      "suitType": "TWO_PIECE",
+      "wristSkin": "NO",
+      "visibleDefects": [
+        "MASK_MISSING",
+        "NECK_SKIN_VISIBLE",
+        "HAIR_EXPOSED"
+      ],
+      "basicSuitCandidate": true,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "BASIC_SUIT_PRESENCE",
+        "SUIT_STRUCTURE",
+        "VISIBLE_EQUIPMENT"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-separate-garment-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "長上衣在大腿處有平直下擺，下方另有長褲；有帽、手套及低筒鞋，口鼻外露。",
+      "wristEvidence": "可見的袖口和手套交界相接，未見裸露手腕；不涵蓋背面。"
+    },
+    {
+      "sampleId": "76342f2b3367c0dd65d30c0fd27a9f9ade840799924af878fd58ad9054b77faf",
+      "sha256": "76342f2b3367c0dd65d30c0fd27a9f9ade840799924af878fd58ad9054b77faf",
+      "fileName": "glove-01.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "392515903afc86b912563099754f0bd4ec3a542850809b274682f2caf314a9fb",
+      "sha256": "392515903afc86b912563099754f0bd4ec3a542850809b274682f2caf314a9fb",
+      "fileName": "glove-02.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "b1466c8806433aa29ae0757bd6c69f60061e91b5a834ffd032bacfd2edeb5544",
+      "sha256": "b1466c8806433aa29ae0757bd6c69f60061e91b5a834ffd032bacfd2edeb5544",
+      "fileName": "glove-03.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "b8bd7925939293d89069feb0daa0bcd9c80f4b81853c54eb5ea888b46aca746a",
+      "sha256": "b8bd7925939293d89069feb0daa0bcd9c80f4b81853c54eb5ea888b46aca746a",
+      "fileName": "glove-04.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "33adc673c3908daf31c856667d210d7c5d88d59595ac1f3b6ff06d4137289cd3",
+      "sha256": "33adc673c3908daf31c856667d210d7c5d88d59595ac1f3b6ff06d4137289cd3",
+      "fileName": "glove-05.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "24d7470f2436e7e5e45cf7182bbd3dc2e43828f3f37c43e7b52ef50ef90768d2",
+      "sha256": "24d7470f2436e7e5e45cf7182bbd3dc2e43828f3f37c43e7b52ef50ef90768d2",
+      "fileName": "glove-06.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "13d2b79cf417747d2b522bed0a8fca9bc4bec4e9729ba108fee2158a8907bdbc",
+      "sha256": "13d2b79cf417747d2b522bed0a8fca9bc4bec4e9729ba108fee2158a8907bdbc",
+      "fileName": "glove-07.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "0c870b8697da98fe76cfa8156c66e964490f0c6744ccc95e325f50a213b71f3e",
+      "sha256": "0c870b8697da98fe76cfa8156c66e964490f0c6744ccc95e325f50a213b71f3e",
+      "fileName": "glove-08.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "aacc0567b09b39bb63d5526109bbac169b9c853b76e1fff0689cb73650b9cf81",
+      "sha256": "aacc0567b09b39bb63d5526109bbac169b9c853b76e1fff0689cb73650b9cf81",
+      "fileName": "glove-09.png",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "0cfc97e2c363be806b1020568c5d5c5bcd1da50c39dba6de796a15b3e826f09f",
+      "sha256": "0cfc97e2c363be806b1020568c5d5c5bcd1da50c39dba6de796a15b3e826f09f",
+      "fileName": "glove-10.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "77716dc64c605d69c7b5d0d780646fb80c3706c8d06dc5af34744f3d523dae0a",
+      "sha256": "77716dc64c605d69c7b5d0d780646fb80c3706c8d06dc5af34744f3d523dae0a",
+      "fileName": "glove-12.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "3abf28a12abe274c0566b96f7242cfc1b7f33edbfa888aa25217f879bdbc9da1",
+      "sha256": "3abf28a12abe274c0566b96f7242cfc1b7f33edbfa888aa25217f879bdbc9da1",
+      "fileName": "glove-14.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "a3ed130ef1d445d00ce9f9a8aa9c7fde3cfdfb426974d41f3b0478eda11e50de",
+      "sha256": "a3ed130ef1d445d00ce9f9a8aa9c7fde3cfdfb426974d41f3b0478eda11e50de",
+      "fileName": "glove-17.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "2ab1c8f7da59a64b2f2afccd54b09000babfd778218785a49312c13468f7b705",
+      "sha256": "2ab1c8f7da59a64b2f2afccd54b09000babfd778218785a49312c13468f7b705",
+      "fileName": "glove-18.jpg",
+      "category": "gloves",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "YES",
+      "visibleDefects": [
+        "EXPOSED_SKIN"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "GLOVE_PRESENCE",
+        "WRIST_SKIN_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-glove-donning-similar-poses",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "手指與掌部有手套覆蓋，另一隻手正在拉整袖口，手腕和前臂裸露。 記錄 EXPOSED_SKIN；只有確認為最終檢查畫面時才依此判穿戴 NG。",
+      "wristEvidence": "手套袖口外有明顯裸露皮膚。"
+    },
+    {
+      "sampleId": "b1df4d0ccb9801edc6b3f72a7b1d4313e66dd8df4cf206a87aac26c6883de9c2",
+      "sha256": "b1df4d0ccb9801edc6b3f72a7b1d4313e66dd8df4cf206a87aac26c6883de9c2",
+      "fileName": "glove-19.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "1008aae65eec3a655b048107ba300d4ab465b1464d68bfb459154191b3539298",
+      "sha256": "1008aae65eec3a655b048107ba300d4ab465b1464d68bfb459154191b3539298",
+      "fileName": "glove-20.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "4591a456be394b7bf1fc23c40dc41873192b9c9cb75cad5dc4fbb3fd4cbd8b73",
+      "sha256": "4591a456be394b7bf1fc23c40dc41873192b9c9cb75cad5dc4fbb3fd4cbd8b73",
+      "fileName": "glove-21.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "cc460c38d3b818faf44bbfe7476d306cfe373a9923fdf27a3d9ca3763732ebf1",
+      "sha256": "cc460c38d3b818faf44bbfe7476d306cfe373a9923fdf27a3d9ca3763732ebf1",
+      "fileName": "glove-22.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "524b04b587d113bc304f46867d88385b2f34945912a695129cfbebddb399de8f",
+      "sha256": "524b04b587d113bc304f46867d88385b2f34945912a695129cfbebddb399de8f",
+      "fileName": "glove-23.jpg",
+      "category": "gloves",
+      "photoType": "PRODUCT_ONLY",
+      "equipment": {
+        "suit": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "hood": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        },
+        "gloves": {
+          "present": "YES",
+          "worn": "NO",
+          "evidence": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。"
+        },
+        "shoes": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "商品單品畫面沒有此裝備；不作為完整人體缺裝備負例。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "GLOVE_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "單獨手套商品展示，沒有可見的人體穿戴證據；不判定穿戴合格。",
+      "wristEvidence": "沒有人體手腕可檢查。"
+    },
+    {
+      "sampleId": "e5acac88a08848506f0bea6ab1a0f95165f514cccc8a8c9576d27ea8386f4444",
+      "sha256": "e5acac88a08848506f0bea6ab1a0f95165f514cccc8a8c9576d27ea8386f4444",
+      "fileName": "hat-01.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "167d9a3e80fbe62c22f011828b3b9ef92d3da0a2e62f09126f263b1d5c0a8ae1",
+      "sha256": "167d9a3e80fbe62c22f011828b3b9ef92d3da0a2e62f09126f263b1d5c0a8ae1",
+      "fileName": "hat-017.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 口鼻直接可見，沒有口罩。",
+      "hoodType": "OPEN_FACE_HOOD",
+      "faceCovering": "NO",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "fddad60d8968fa3cc5b78ca2264c5c9eb162c36084aaf6f2d9584b0068363ecf",
+      "sha256": "fddad60d8968fa3cc5b78ca2264c5c9eb162c36084aaf6f2d9584b0068363ecf",
+      "fileName": "hat-02.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "fa5e45c5833a84737353d03c28f34199e0e453cd9269352b61ba973039f7af72",
+      "sha256": "fa5e45c5833a84737353d03c28f34199e0e453cd9269352b61ba973039f7af72",
+      "fileName": "hat-03.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "6b77b27ea75c07e6e22e94505258c519b4eaba8730ce7304b0b10e8ba8687501",
+      "sha256": "6b77b27ea75c07e6e22e94505258c519b4eaba8730ce7304b0b10e8ba8687501",
+      "fileName": "hat-04.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "4478615b3faa089ef2595013e58bf6b0b0fe88adc761db69e07243edc37f954d",
+      "sha256": "4478615b3faa089ef2595013e58bf6b0b0fe88adc761db69e07243edc37f954d",
+      "fileName": "hat-05.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "65abca35d6280cc1119b3602c6e7d8e712ca0fb3dc7b454321182df06b097252",
+      "sha256": "65abca35d6280cc1119b3602c6e7d8e712ca0fb3dc7b454321182df06b097252",
+      "fileName": "hat-06.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "308c4d3a51836ebfd597616130ec225cc9c10db6d603370441e77db3314b152c",
+      "sha256": "308c4d3a51836ebfd597616130ec225cc9c10db6d603370441e77db3314b152c",
+      "fileName": "hat-07.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "555b9d856348f4c1528b57c929735b0fe3ef5ec819dd3ba841f2f12b68f12648",
+      "sha256": "555b9d856348f4c1528b57c929735b0fe3ef5ec819dd3ba841f2f12b68f12648",
+      "fileName": "hat-08.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "dca1d0dca6fb9ef40fa83e47434b7098f76a8d0ae2b1d02db5207b8185e1b765",
+      "sha256": "dca1d0dca6fb9ef40fa83e47434b7098f76a8d0ae2b1d02db5207b8185e1b765",
+      "fileName": "hat-09.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "b3ac749e33d2dc010a9307ed49cf7dc6de18f3312e9239b1d8ea2fe1ced8e140",
+      "sha256": "b3ac749e33d2dc010a9307ed49cf7dc6de18f3312e9239b1d8ea2fe1ced8e140",
+      "fileName": "hat-10.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "2562af811688c1097f47309810e2156046cecda979ed85229dab1722f92c0e11",
+      "sha256": "2562af811688c1097f47309810e2156046cecda979ed85229dab1722f92c0e11",
+      "fileName": "hat-11.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "174a9d5c8aab614dd0179f558b34d3f12ef2afb7147d3750487d979258ef540c",
+      "sha256": "174a9d5c8aab614dd0179f558b34d3f12ef2afb7147d3750487d979258ef540c",
+      "fileName": "hat-12.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭頂帽體與帽緣清楚可見。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "HAIR_EXPOSED",
+        "NECK_SKIN_VISIBLE",
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭頂帽體與帽緣清楚可見。 帽緣外可見鬢角／耳側少量頭髮，不能視為完整包覆。 口鼻直接可見，沒有口罩。",
+      "hoodType": "CAP",
+      "faceCovering": "NO",
+      "hairExposed": "YES"
+    },
+    {
+      "sampleId": "8dc9591f786edd54532dc7814c984ed6a9a278f99458d6f50430c65c05a4be64",
+      "sha256": "8dc9591f786edd54532dc7814c984ed6a9a278f99458d6f50430c65c05a4be64",
+      "fileName": "hat-13.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 口鼻直接可見，沒有口罩。",
+      "hoodType": "OPEN_FACE_HOOD",
+      "faceCovering": "NO",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "52aea38ac6f3a5c64a2e7f5a737dd29a13a23595be14d4fcae94695d8bf99c85",
+      "sha256": "52aea38ac6f3a5c64a2e7f5a737dd29a13a23595be14d4fcae94695d8bf99c85",
+      "fileName": "hat-14.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 口鼻直接可見，沒有口罩。",
+      "hoodType": "OPEN_FACE_HOOD",
+      "faceCovering": "NO",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "2d534ae111c92920f8e4e9aa2fcfa292ac7c55dba7010754c9cda1e27bd2fd5f",
+      "sha256": "2d534ae111c92920f8e4e9aa2fcfa292ac7c55dba7010754c9cda1e27bd2fd5f",
+      "fileName": "hat-15.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 口鼻直接可見，沒有口罩。",
+      "hoodType": "OPEN_FACE_HOOD",
+      "faceCovering": "NO",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "61b8a8e5f2f613b83c95ca7534c6484d28c5304ae3cdabb75c5461785b119318",
+      "sha256": "61b8a8e5f2f613b83c95ca7534c6484d28c5304ae3cdabb75c5461785b119318",
+      "fileName": "hat-16.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "NO",
+          "worn": "NO",
+          "evidence": "口鼻直接可見，沒有口罩。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [
+        "MASK_MISSING"
+      ],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 口鼻直接可見，沒有口罩。",
+      "hoodType": "OPEN_FACE_HOOD",
+      "faceCovering": "NO",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "b8940e342c8386e4c25a84581618b9293b7d67314a671b576e3f97c7037a9caa",
+      "sha256": "b8940e342c8386e4c25a84581618b9293b7d67314a671b576e3f97c7037a9caa",
+      "fileName": "hat-18.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見一體式網布面罩；網布後是否另戴口罩無法確認。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "mask",
+          "reason": "網布面罩後是否另戴獨立口罩？這不影響帽子存在 YES。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 可見一體式網布面罩；網布後是否另戴口罩無法確認。",
+      "hoodType": "MESH_FACE_HOOD",
+      "faceCovering": "YES",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "2cee7451c7498247f64e36eb29f4f2202a4aaed5f056990711e783bd88eebde0",
+      "sha256": "2cee7451c7498247f64e36eb29f4f2202a4aaed5f056990711e783bd88eebde0",
+      "fileName": "hat-19.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見一體式網布面罩；網布後是否另戴口罩無法確認。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "mask",
+          "reason": "網布面罩後是否另戴獨立口罩？這不影響帽子存在 YES。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 可見一體式網布面罩；網布後是否另戴口罩無法確認。",
+      "hoodType": "MESH_FACE_HOOD",
+      "faceCovering": "YES",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "c0373bbb278db7ded53f637263718993a9e14730b396804950ef963252a81f0e",
+      "sha256": "c0373bbb278db7ded53f637263718993a9e14730b396804950ef963252a81f0e",
+      "fileName": "hat-20.jpg",
+      "category": "hat",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見工作衣領與肩部，但軀幹和褲管不在畫面，不能確認整件無塵衣結構。"
+        },
+        "hood": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "頭罩包覆頭部、耳側、頸部並延伸到肩部。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "可見一體式網布面罩；網布後是否另戴口罩無法確認。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "KEEP_FOR_REVIEW",
+      "suitableFor": [
+        "HEADWEAR_PRESENCE",
+        "HEADWEAR_TYPE",
+        "VISIBLE_HEAD_DETAIL"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [
+        {
+          "field": "mask",
+          "reason": "網布面罩後是否另戴獨立口罩？這不影響帽子存在 YES。"
+        }
+      ],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-headwear-similar-portraits",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "頭罩包覆頭部、耳側、頸部並延伸到肩部。 可見一體式網布面罩；網布後是否另戴口罩無法確認。",
+      "hoodType": "MESH_FACE_HOOD",
+      "faceCovering": "YES",
+      "hairExposed": "NO"
+    },
+    {
+      "sampleId": "5cd21ff5ead3935d8bd970e31b23d27c62ac9c686f0219a6a2a6021251867ed0",
+      "sha256": "5cd21ff5ead3935d8bd970e31b23d27c62ac9c686f0219a6a2a6021251867ed0",
+      "fileName": "shoes-01.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-A",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": false,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "8d4a1e67645c0510f4282f8d6d9de448d966fb0b29745e32358f672a5619eccc",
+      "sha256": "8d4a1e67645c0510f4282f8d6d9de448d966fb0b29745e32358f672a5619eccc",
+      "fileName": "shoes-02.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-A",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": true,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "ba68be4bc35bd014d1abb2de7265d0fd8f55bdb2f67c3b94e8c20b790e4a070e",
+      "sha256": "ba68be4bc35bd014d1abb2de7265d0fd8f55bdb2f67c3b94e8c20b790e4a070e",
+      "fileName": "shoes-03.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-A",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": false,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "5735ecba691398a7d1f76349db744088c99ecbdd3cf9e397b6b586a466e1c477",
+      "sha256": "5735ecba691398a7d1f76349db744088c99ecbdd3cf9e397b6b586a466e1c477",
+      "fileName": "shoes-04.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-A",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": false,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "6464871b71260edfa58c8e249ea83ee3d32af245bf2ab93e3677782e0d8e8578",
+      "sha256": "6464871b71260edfa58c8e249ea83ee3d32af245bf2ab93e3677782e0d8e8578",
+      "fileName": "shoes-05.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-B",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": true,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "f9faec028ef29e3682517c7a214f2200113fc4699071dd3e204f9fdc442dfe06",
+      "sha256": "f9faec028ef29e3682517c7a214f2200113fc4699071dd3e204f9fdc442dfe06",
+      "fileName": "shoes-06.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-B",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": true,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "01729d153ea70cc0d74f12dfd2ed10444719a9e0cf9be7241750f1fdf9d2f82c",
+      "sha256": "01729d153ea70cc0d74f12dfd2ed10444719a9e0cf9be7241750f1fdf9d2f82c",
+      "fileName": "shoes-07.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-B",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": false,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    },
+    {
+      "sampleId": "7fadff59c1b9b88942a644a28643f49c184971e15c878df6d584146a4b29bd5c",
+      "sha256": "7fadff59c1b9b88942a644a28643f49c184971e15c878df6d584146a4b29bd5c",
+      "fileName": "shoes-08.jpg",
+      "category": "shoes",
+      "photoType": "PARTIAL_WORN",
+      "equipment": {
+        "suit": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "只有腿部布料和靴筒，不能區分上方是完整無塵衣褲管或長筒鞋套。"
+        },
+        "hood": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "mask": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "gloves": {
+          "present": "UNCERTAIN",
+          "worn": "UNCERTAIN",
+          "evidence": "必要身體部位不在畫面內。"
+        },
+        "shoes": {
+          "present": "YES",
+          "worn": "YES",
+          "evidence": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。"
+        }
+      },
+      "suitType": "UNCERTAIN",
+      "wristSkin": "UNCERTAIN",
+      "visibleDefects": [],
+      "basicSuitCandidate": false,
+      "candidateDecision": "APPEARANCE_REFERENCE_ONLY",
+      "suitableFor": [
+        "FOOTWEAR_APPEARANCE"
+      ],
+      "primaryNeedsConfirmation": false,
+      "detailQuestions": [],
+      "inspectionContext": "PRODUCT_DEMONSTRATION",
+      "finalWearVerdict": "NOT_JUDGED",
+      "sourceSuggestion": {
+        "sourceName": "HYTECH",
+        "sourceGroup": "HYTECH-catalog",
+        "seriesGroup": "",
+        "imageGroup": "HYTECH-boots-angle-set-B",
+        "personGroup": "",
+        "captureSession": ""
+      },
+      "groupingNote": "同廠商整組保留於同一資料切分；人物、系列與場次未確認，不猜測身分或獨立來源。",
+      "trainingUse": "BLOCKED_PENDING_RIGHTS_AND_HUMAN_LABELS",
+      "rationale": "兩條腿和鞋靴連續相接，有穿戴展示；不是空鞋單品照。 白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。",
+      "representativeAngle": true,
+      "roiIssue": {
+        "status": "RISK_NOT_MEASURED",
+        "reason": "白色背景與鞋靴邊界低對比；目前缺局部定位流程，沒有可證實過大的有效全身 ROI。先記錄，不修改鞋模型或門檻。"
+      }
+    }
+  ]
+}

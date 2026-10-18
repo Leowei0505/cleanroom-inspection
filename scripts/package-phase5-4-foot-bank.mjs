@@ -1,6 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 
-const report = JSON.parse(await readFile(new URL('../evaluation-data/hand/phase5-4-foot-analysis.json', import.meta.url), 'utf8'))
+const archiveRoot = resolve(process.env.CLEANROOM_ARCHIVE_DIR || `${process.env.USERPROFILE}/Desktop/cleanroom-archive/phase5-evidence`)
+const report = JSON.parse(await readFile(resolve(archiveRoot, 'evaluation-data/hand/phase5-4-foot-analysis.json'), 'utf8'))
 const result = report.footPatchBank
 if (!result?.referenceSet?.original) throw new Error('Foot Patch Bank analysis is incomplete.')
 const referenceSet = result.referenceSet.original
@@ -28,7 +30,7 @@ const manifest = {
   label_note: 'All sources are vendor-confirmed PASS front photo/video. Video frames are correlated and are not independent validation samples.',
   referenceSet: { front: referenceSet },
   source_manifest: 'vendor_pass_front.multiref.json',
-  evaluation_report: 'evaluation-data/hand/phase5-4-foot-analysis.json',
+  evaluation_report: 'cleanroom-archive/phase5-evidence/evaluation-data/hand/phase5-4-foot-analysis.json',
 }
 const output = new URL('../public/reference/vendor_pass_foot.patchbank.json', import.meta.url)
 await writeFile(output, `${JSON.stringify(manifest)}\n`, 'utf8')

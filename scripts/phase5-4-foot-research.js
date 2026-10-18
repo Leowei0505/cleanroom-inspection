@@ -14,8 +14,8 @@ const FRAMES = [
 ]
 const TESTS = [
   { id: 'vendor-pass-front', source: '/reference/vendor_pass_front.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' }, excludeSelfReference: true },
-  { id: 'pass-001', source: '/pass_001.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' } },
-  { id: 'ng-no-ppe', source: '/evaluation-data/hand/ng_no_ppe.jpg', label: { leftFoot: 'NG', rightFoot: 'NG' } },
+  { id: 'pass-001', source: '/test-images/pass_001.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' } },
+  { id: 'ng-no-ppe', source: '/dev-evaluation/ng_no_ppe.jpg', label: { leftFoot: 'NG', rightFoot: 'NG' } },
 ]
 const output = {
   schemaVersion: 1,
