@@ -1,0 +1,30 @@
+{
+  "modelVersion": "cleanroom-shoe-yolov8n-poc-v3",
+  "sha256": "a955477c1c687530cac1e100cea17c728179380e0ed74b97c16fbeb6587a31fd",
+  "input": [
+    1,
+    3,
+    960,
+    960
+  ],
+  "output": [
+    1,
+    10,
+    18900
+  ],
+  "classNames": [
+    "Gloves",
+    "Vest",
+    "goggles",
+    "helmet",
+    "mask",
+    "cleanroom_shoe"
+  ],
+  "targetClassId": 5,
+  "targetClassName": "cleanroom_shoe",
+  "parentModelVersion": "cleanroom-shoe-yolov8n-poc-v2b",
+  "status": "EXPERIMENTAL_UNVALIDATED",
+  "trainingReport": "phase5-cleanroom-shoe-training.json",
+  "inferencePolicy": "Detection only; not proof of compliant footwear. App maps to UNKNOWN/REVIEW.",
+  "checkpoint": "best.pt"
+}

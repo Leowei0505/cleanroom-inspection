@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 
-const REPORT_VERSION = '1.0.0'
+const REPORT_VERSION = '1.1.0'
 let latestReport = null
 
 export function createDiagnosticReport({ image, pose, roiSet, timings = {}, decision = null, photoDecodeMs = null } = {}) {
@@ -45,7 +45,7 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
       inferenceMs: finiteOrNull(pose?.inferenceMs),
       wallMs: finiteOrNull(timings.poseWallMs),
       initializationMs: finiteOrNull(timings.poseInitializationMs),
-      failureReasons: [pose?.reason, pose?.validation?.reason].filter(Boolean),
+      failureReasons: [pose?.reason, pose?.validation?.reason, pose?.error?.message, pose?.segmentationMaskError].filter(Boolean),
     },
     rois: { main: mainRois, sub: subRois },
     featureAnalysis: {
@@ -63,10 +63,13 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
     },
     performance: {
       photoDecodeMs: finiteOrNull(photoDecodeMs), poseMs: finiteOrNull(timings.poseWallMs),
+      poseSegmentationMaskCopyMs: finiteOrNull(timings.poseSegmentationMaskCopyMs),
       roiGenerationMs: finiteOrNull(timings.roiGenerationMs), roiCropMs: finiteOrNull(decision?.timings?.totalRoiCropMs),
       mobilenetInferenceMs: sumRegionField(decision?.regions, 'inferenceDetailMs') ?? finiteOrNull(decision?.timings?.mobileNetInferenceMs),
       similarityMs: sumRegionField(decision?.regions, 'similarityMs') ?? finiteOrNull(decision?.timings?.similarityMs),
       patchAnalysisMs: finiteOrNull(decision?.timings?.patchAnalysisMs), ruleEngineMs: finiteOrNull(decision?.timings?.ruleEngineMs),
+      segmentationPixelAnalysisMs: sumRegionEvidenceTiming(decision?.regions, 'pixelAnalysisMs'),
+      fusionMs: sumRegionEvidenceTiming(decision?.regions, 'fusionMs'),
       uiUpdateMs: finiteOrNull(decision?.timings?.uiUpdateMs), totalProcessingMs: finiteOrNull(decision?.timings?.endToEndMs),
       coldStartMs: finiteOrNull(timings.coldStartMs), warmInferenceMs: finiteOrNull(timings.warmInferenceMs),
     },
@@ -95,6 +98,8 @@ export function recordDiagnosticDecision(decision, timings = {}) {
     mobilenetInferenceMs: sumRegionField(decision?.regions, 'inferenceDetailMs') ?? finiteOrNull(decision?.timings?.mobileNetInferenceMs),
     similarityMs: sumRegionField(decision?.regions, 'similarityMs') ?? finiteOrNull(decision?.timings?.similarityMs),
     patchAnalysisMs: finiteOrNull(decision?.timings?.patchAnalysisMs),
+    segmentationPixelAnalysisMs: sumRegionEvidenceTiming(decision?.regions, 'pixelAnalysisMs'),
+    fusionMs: sumRegionEvidenceTiming(decision?.regions, 'fusionMs'),
     ruleEngineMs: finiteOrNull(decision?.timings?.ruleEngineMs),
     uiUpdateMs: finiteOrNull(timings.uiUpdateMs),
     totalProcessingMs: finiteOrNull(timings.totalProcessingMs ?? decision?.timings?.endToEndMs),
@@ -163,18 +168,30 @@ export async function exportLatestDiagnosticReport() {
     return { status: 'shared', filename }
   }
 
-  const file = new File([json], filename, { type: 'application/json' })
-  if (globalThis.navigator?.share && globalThis.navigator.canShare?.({ files: [file] })) {
-    await globalThis.navigator.share({ files: [file], title: 'AI 分析診斷報告' })
-    return { status: 'shared', filename }
-  }
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  anchor.style.display = 'none'
+  document.body.appendChild(anchor)
+  try {
+    // Browser file downloads are user initiated and avoid Web Share permission failures.
+    anchor.click()
+  } finally {
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   return { status: 'downloaded', filename }
+}
+
+export async function copyLatestDiagnosticReport() {
+  const report = getLatestDiagnosticReport()
+  if (!report) return { status: 'empty' }
+  if (typeof globalThis.navigator?.clipboard?.writeText !== 'function') {
+    throw new Error('此瀏覽器不支援複製文字，請改用匯出 JSON。')
+  }
+  await globalThis.navigator.clipboard.writeText(JSON.stringify(report, null, 2))
+  return { status: 'copied' }
 }
 
 function serializeDecision(decision) {
@@ -204,6 +221,8 @@ function serializeDecision(decision) {
     cropMs: finiteOrNull(item?.cropMs),
     cropMetrics: item?.cropMetrics || null,
     footPatchAnomaly: item?.footPatchAnomaly || null,
+    reviewRequired: item?.reviewRequired || false,
+    analysisEvidence: item?.analysisEvidence || null,
     reason: item?.reason || null,
   })
   return cleanJson({
@@ -259,6 +278,11 @@ function finiteOrNull(value) { return Number.isFinite(value) ? value : null }
 function sumRegionField(regions, field) {
   if (!regions || typeof regions !== 'object') return null
   const values = Object.values(regions).map((entry) => entry?.[field]).filter(Number.isFinite)
+  return values.length ? values.reduce((sum, value) => sum + value, 0) : null
+}
+function sumRegionEvidenceTiming(regions, field) {
+  if (!regions || typeof regions !== 'object') return null
+  const values = Object.values(regions).map((entry) => entry?.analysisEvidence?.timings?.[field]).filter(Number.isFinite)
   return values.length ? values.reduce((sum, value) => sum + value, 0) : null
 }
 function pad(value) { return String(value).padStart(2, '0') }

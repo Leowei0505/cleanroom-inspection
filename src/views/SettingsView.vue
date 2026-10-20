@@ -15,6 +15,7 @@
       <button class="action-button action-button--primary" type="button" :disabled="!hasReport || exporting" @click="exportReport">
         {{ exporting ? '準備檔案中…' : '匯出 JSON' }}
       </button>
+      <button class="action-button action-button--compact" type="button" :disabled="!hasReport" @click="copyReport">複製 JSON</button>
     </section>
 
     <section class="settings-card panel settings-demo-thresholds" aria-labelledby="demo-thresholds-title">
@@ -57,10 +58,17 @@
             <select v-model="footDecisionMethod" @change="saveFootClassifierMethod">
               <option value="cosine">原本 MobileNet Cosine</option>
               <option value="logistic_experiment">線性分類器（實驗）</option>
-              <option value="logistic_v2_experiment">線性分類器 v2（實驗，未校正，預設）</option>
+              <option value="logistic_v2_experiment">線性分類器 v2（實驗，未校正）</option>
+              <option value="hybrid_experiment">鞋類混合分析（實驗，PASS／NG／REVIEW）</option>
+              <option value="teacher_yolo_experiment">老師 YOLO 鞋類實驗</option>
+              <option value="cleanroom_yolo_experiment">無塵鞋 YOLO 微調實驗 v2</option>
+              <option value="cleanroom_yolo_v3_experiment">指定鞋型 YOLO 微調 v3（實驗）</option>
             </select>
           </label>
-          <p>實驗分類器沿用現有 576 維 MobileNet 特徵；資料有限，輸出尚未校正。此設定只影響左右無塵鞋。</p>
+          <p v-if="footDecisionMethod === 'teacher_yolo_experiment'">老師 YOLO 只回報鞋類偵測，safety_shoe 不代表符合原廠無塵鞋標準，因此鞋類結果保留無法判定。</p>
+          <p v-else-if="footDecisionMethod === 'cleanroom_yolo_experiment'">微調模型只偵測訓練資料中的鞋型，偵測不代表合格；所有結果保留 REVIEW／無法判定，模型尚無獨立 PASS 來源驗證。</p>
+          <p v-else-if="footDecisionMethod === 'cleanroom_yolo_v3_experiment'">v3 實驗規則：有效 ROI 偵測到目標鞋型為候選 PASS，未偵測到為候選 NG，ROI／模型不足則無法判定。未經獨立來源驗證，不可作門禁放行依據。</p>
+          <p v-else>實驗方法只影響左右鞋；人體前景比例、白色比例與 Cosine 證據一致時輸出 PASS 或 NG，品質不足或證據衝突時保留無法判定。此規則尚未校正。</p>
           <p v-if="footMethodStatus" class="settings-feedback" role="status">{{ footMethodStatus }}</p>
         </div>
 
@@ -104,9 +112,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import ReferenceRoiComparison from '../components/inspection/ReferenceRoiComparison.vue'
 import { createManualInspectionSimulation, MANUAL_SIMULATION_STATUSES } from '../services/ai/inspectionDecisionService'
-import { getLatestDiagnosticReport, exportLatestDiagnosticReport, recordDiagnosticFeatureAnalysis, recordDiagnosticValidation } from '../services/diagnostics/diagnosticReportService'
+import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiagnosticReport, recordDiagnosticFeatureAnalysis, recordDiagnosticValidation } from '../services/diagnostics/diagnosticReportService'
 import { getDemoThresholdConfig, saveDemoThreshold, resetDemoThresholds } from '../config/demoThresholds'
-import { FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
+import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { inspectionItems } from '../services/database'
 import '../assets/styles/SettingsView.css'
 
@@ -156,9 +164,17 @@ function saveFootClassifierMethod() {
     saveFootDecisionMethod(footDecisionMethod.value)
     footMethodStatus.value = footDecisionMethod.value === FOOT_DECISION_METHOD_COSINE
       ? '已使用原本的 Cosine 鞋類判定。'
-      : footDecisionMethod.value === FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT
-        ? '已切換至 v2 實驗分類器；權重未校正，請勿作為正式判定依據。'
-        : '已切換至實驗性線性分類器。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
+        ? '已使用老師 YOLO 鞋類實驗；偵測結果僅供比較，不會判定為合格。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT
+        ? '已使用微調鞋型 YOLO 實驗；偵測結果只供分析，仍保留無法判定。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT
+        ? '已使用指定鞋型 v3 實驗；候選 PASS／NG 僅供研究，未驗證前不作通行依據。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_HYBRID_EXPERIMENT
+        ? '已切換至鞋類混合實驗；一致證據輸出 PASS／NG，證據不足時輸出 REVIEW（無法判定）。'
+        : footDecisionMethod.value === FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT
+          ? '已切換至 v2 實驗分類器；權重未校正，請勿作為正式判定依據。'
+          : '已切換至實驗性線性分類器。'
   } catch (error) {
     footDecisionMethod.value = getFootDecisionMethod()
     footMethodStatus.value = error.message || '無法保存鞋類判定方法。'
@@ -189,6 +205,15 @@ async function exportReport() {
       : `匯出失敗：${error?.message || '請稍後重試。'}`
   } finally {
     exporting.value = false
+  }
+}
+async function copyReport() {
+  reportStatus.value = ''
+  try {
+    const result = await copyLatestDiagnosticReport()
+    reportStatus.value = result.status === 'copied' ? '診斷 JSON 已複製。' : '尚無可複製的分析報告。'
+  } catch (error) {
+    reportStatus.value = error?.message || '複製診斷 JSON 失敗。'
   }
 }
 </script>

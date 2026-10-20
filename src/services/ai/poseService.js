@@ -40,6 +40,8 @@ const LANDMARK_INDEX = Object.freeze({
 
 let poseLandmarker = null
 let initializationPromise = null
+let initializationSegmentationMasks = null
+let poseSegmentationEnabled = false
 let poseInitializationMs = null
 
 export function getPoseInitializationMetrics() {
@@ -49,11 +51,17 @@ export function getPoseInitializationMetrics() {
   }
 }
 
-export async function initializePoseLandmarker() {
-  if (poseLandmarker) return poseLandmarker
-  if (initializationPromise) return initializationPromise
+export async function initializePoseLandmarker({ includeSegmentationMasks = false } = {}) {
+  if (poseLandmarker && poseSegmentationEnabled === includeSegmentationMasks) return poseLandmarker
+  if (initializationPromise) {
+    if (initializationSegmentationMasks === includeSegmentationMasks) return initializationPromise
+    try { await initializationPromise } catch { /* retry with the requested options */ }
+    return initializePoseLandmarker({ includeSegmentationMasks })
+  }
 
-  initializationPromise = (async () => {
+  poseLandmarker?.close()
+  poseLandmarker = null
+  const promise = (async () => {
     const initializationStart = performance.now()
     // FilesetResolver appends the filename itself; avoid a trailing slash here.
     const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm`, document.baseURI).toString()
@@ -63,19 +71,26 @@ export async function initializePoseLandmarker() {
       baseOptions: { modelAssetPath },
       runningMode: 'IMAGE',
       numPoses: POSE_CONFIG.numPoses,
-      outputSegmentationMasks: false,
+      outputSegmentationMasks: includeSegmentationMasks,
     })
     poseLandmarker = landmarker
+    poseSegmentationEnabled = includeSegmentationMasks
     poseInitializationMs = performance.now() - initializationStart
     return landmarker
   })()
+  initializationPromise = promise
+  initializationSegmentationMasks = includeSegmentationMasks
 
   try {
-    return await initializationPromise
+    return await promise
   } catch (error) {
-    initializationPromise = null
     poseInitializationMs = null
     throw error
+  } finally {
+    if (initializationPromise === promise) {
+      initializationPromise = null
+      initializationSegmentationMasks = null
+    }
   }
 }
 
@@ -84,17 +99,46 @@ export async function initializePoseLandmarker() {
  * reduced to a 1024px longest edge; landmarks stay normalized to the full image.
  * @param {string|Blob|HTMLImageElement|HTMLCanvasElement|ImageBitmap} image
  */
-export async function detectPose(image) {
+export async function detectPose(image, { includeSegmentationMasks = false } = {}) {
   let canvas
   let inferenceStartTime
+  let result
+  let segmentationMaskError = null
+  let segmentationMasksUsed = includeSegmentationMasks
 
   try {
     canvas = await createInferenceCanvas(image)
-    const landmarker = await initializePoseLandmarker()
+    let landmarker
+    try {
+      landmarker = await initializePoseLandmarker({ includeSegmentationMasks })
+    } catch (error) {
+      if (!includeSegmentationMasks) throw error
+      segmentationMaskError = error?.message || '人體遮罩模式初始化失敗。'
+      segmentationMasksUsed = false
+      landmarker = await initializePoseLandmarker()
+    }
     inferenceStartTime = performance.now()
-    const result = landmarker.detect(canvas)
+    try {
+      result = landmarker.detect(canvas)
+    } catch (error) {
+      if (!segmentationMasksUsed) throw error
+      segmentationMaskError = error?.message || '人體遮罩模式推論失敗。'
+      segmentationMasksUsed = false
+      disposePoseLandmarker()
+      result = (await initializePoseLandmarker()).detect(canvas)
+    }
     const inferenceMs = Math.round(performance.now() - inferenceStartTime)
     const rawLandmarks = result.landmarks?.[0]?.map(normalizeLandmark) ?? []
+    const mask = segmentationMasksUsed ? result.segmentationMasks?.[0] : null
+    const maskCopyStart = performance.now()
+    let personSegmentationMask = null
+    try {
+      if (mask) personSegmentationMask = { width: mask.width, height: mask.height, data: mask.getAsFloat32Array().slice() }
+    } catch (error) {
+      segmentationMaskError = error?.message || '無法讀取 Pose 人體遮罩。'
+    }
+    if (segmentationMasksUsed && !mask) segmentationMaskError = 'Pose 未輸出人體分割遮罩。'
+    const segmentationMaskCopyMs = mask ? Math.round((performance.now() - maskCopyStart) * 10) / 10 : 0
 
     if (rawLandmarks.length === 0) {
       return {
@@ -102,6 +146,9 @@ export async function detectPose(image) {
         reason: 'no_person',
         landmarks: null,
         rawLandmarks: [],
+        personSegmentationMask,
+        segmentationMaskError,
+        segmentationMaskCopyMs,
         inferenceMs,
       }
     }
@@ -111,6 +158,9 @@ export async function detectPose(image) {
       reason: null,
       landmarks: Object.fromEntries(Object.entries(LANDMARK_INDEX).map(([name, index]) => [name, rawLandmarks[index] ?? null])),
       rawLandmarks,
+      personSegmentationMask,
+      segmentationMaskError,
+      segmentationMaskCopyMs,
       inferenceMs,
     }
   } catch (error) {
@@ -123,13 +173,17 @@ export async function detectPose(image) {
       inferenceMs: inferenceStartTime ? Math.round(performance.now() - inferenceStartTime) : 0,
       error,
     }
+  } finally {
+    result?.close()
   }
 }
 
 export function disposePoseLandmarker() {
   poseLandmarker?.close()
   poseLandmarker = null
+  poseSegmentationEnabled = false
   initializationPromise = null
+  initializationSegmentationMasks = null
 }
 
 async function createInferenceCanvas(image) {

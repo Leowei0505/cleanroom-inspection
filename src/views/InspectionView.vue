@@ -243,7 +243,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -261,6 +261,7 @@ import { isPersistableInspectionDecision } from '../services/ai/inspectionDecisi
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
 import { detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
+import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { createDiagnosticReport, recordDiagnosticDecision, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
 import '../assets/styles/InspectionView.css'
@@ -287,6 +288,7 @@ const showPoseDebug = ref(isDevelopmentBuild && localStorage.getItem('cleanroom.
 const roiSource = ref(isDevelopmentBuild && localStorage.getItem('cleanroom.debug.roiSource') === 'MANUAL' ? 'MANUAL' : 'AUTO')
 const poseState = ref('idle')
 const poseResult = ref(null)
+const footwearPersonMask = shallowRef(null)
 const dynamicRois = ref([])
 const inspectionRoiSet = ref(null)
 const poseInferenceMs = ref(null)
@@ -627,6 +629,7 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
     inspectionRoiSet.value = null
     subRoiGenerationMs.value = null
     poseResult.value = null
+    footwearPersonMask.value = null
     poseInferenceMs.value = null
     if (roiSource.value === 'AUTO') await runPoseDetection(selectedImage.value.drawable)
     else poseState.value = 'manual'
@@ -645,6 +648,7 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
 async function runPoseDetection(image) {
   poseState.value = 'processing'
   poseResult.value = null
+  footwearPersonMask.value = null
   dynamicRois.value = []
   inspectionRoiSet.value = null
   subRoiGenerationMs.value = null
@@ -654,12 +658,15 @@ async function runPoseDetection(image) {
 
   const initializationBefore = getPoseInitializationMetrics()
   const poseStart = performance.now()
-  const result = await detectPose(image)
+  const footMethod = getFootDecisionMethod()
+  const result = await detectPose(image, { includeSegmentationMasks: [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) })
+  const { personSegmentationMask, ...poseOutput } = result
+  footwearPersonMask.value = personSegmentationMask || null
   poseWallMs.value = performance.now() - poseStart
   const initializationAfter = getPoseInitializationMetrics()
   poseInitializationMs.value = initializationAfter.initializationMs
   poseInitializationState.value = initializationBefore.initialized ? 'warm' : 'cold-start'
-  poseResult.value = result
+  poseResult.value = poseOutput
   poseInferenceMs.value = result.inferenceMs
   if (!result.detected) {
     poseState.value = 'failed'
@@ -670,7 +677,7 @@ async function runPoseDetection(image) {
 
   const validation = validateCompleteBody(result.landmarks)
   if (!validation.valid) {
-    poseResult.value = { ...result, detected: false, personDetected: true, reason: validation.reason, validation }
+    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: validation.reason, validation }
     poseState.value = 'failed'
     refreshLatestDiagnosticReport()
     await runUnknownDemoDecision(validation.reason || '照片未完整包含人體。')
@@ -688,7 +695,7 @@ async function runPoseDetection(image) {
     await runFormalInspection()
   } catch (error) {
     console.error('根據人體關鍵點建立 ROI 失敗：', error)
-    poseResult.value = { ...result, detected: false, personDetected: true, reason: error.reason ?? 'incomplete_body' }
+    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: error.reason ?? 'incomplete_body' }
     dynamicRois.value = []
     inspectionRoiSet.value = null
     subRoiGenerationMs.value = null
@@ -735,6 +742,7 @@ function refreshLatestDiagnosticReport() {
     roiSet: inspectionRoiSet.value,
     timings: {
       poseWallMs: poseWallMs.value,
+      poseSegmentationMaskCopyMs: poseResult.value?.segmentationMaskCopyMs,
       poseInitializationMs: poseInitializationMs.value,
       roiGenerationMs: roiGenerationMs.value,
       coldStartMs: poseInitializationState.value === 'cold-start' ? poseInitializationMs.value : null,
@@ -771,6 +779,11 @@ async function runFormalInspection() {
   try {
     const result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, inspectionRoiSet.value, {
       sourceBlob: selectedImage.value.sourceBlob,
+      footwearHybrid: {
+        personMask: footwearPersonMask.value,
+        personMaskError: poseResult.value?.segmentationMaskError,
+        landmarks: poseResult.value?.landmarks,
+      },
       upstreamTimings: {
         photoDecodeMs: photoDecodeMs.value,
         poseInferenceMs: poseInferenceMs.value,
@@ -867,6 +880,7 @@ function resetInspection() {
   inspectionResult.value = null
   selectedImage.value = null
   poseResult.value = null
+  footwearPersonMask.value = null
   dynamicRois.value = []
   inspectionRoiSet.value = null
   subRoiGenerationMs.value = null

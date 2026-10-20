@@ -1,0 +1,695 @@
+{
+  "schemaVersion": 1,
+  "modelVersion": "cleanroom-shoe-yolov8n-poc-v3",
+  "status": "EXPERIMENTAL_UNVALIDATED",
+  "sourceCheckpoint": "cleanroom-shoe-yolov8n-poc-v2b",
+  "weightsSha256": "016318b1f880c1e967b4db69827f1f06449305973d4b99908078a5a23757321f",
+  "onnxSha256": "a955477c1c687530cac1e100cea17c728179380e0ed74b97c16fbeb6587a31fd",
+  "onnxBytes": 12479625,
+  "input": [
+    1,
+    3,
+    960,
+    960
+  ],
+  "output": [
+    1,
+    10,
+    18900
+  ],
+  "targetClass": {
+    "id": 5,
+    "name": "cleanroom_shoe"
+  },
+  "training": {
+    "epochsRequested": 100,
+    "imageSize": 960,
+    "batch": 2,
+    "device": "0 (RTX 3070)",
+    "optimizer": "AdamW",
+    "learningRate": 0.001,
+    "weightDecay": 0.0005,
+    "sourceGroups": [
+      "hytech-cleanroom-footwear-catalog-series",
+      "ng-no-ppe-photo",
+      "vendor-complete-wear-source"
+    ],
+    "confirmedPassSourceGroups": [
+      "vendor-complete-wear-source"
+    ],
+    "passSourceGroupCount": 1,
+    "passSamples": 6,
+    "ngTrainSamples": 9,
+    "ngTrainGroups": [
+      "hytech-cleanroom-footwear-catalog-series",
+      "ng-no-ppe-photo"
+    ],
+    "knownNgRegressionGroups": [
+      "phase5-11-black-general-shoes",
+      "phase5-11-white-general-shoes"
+    ],
+    "validation": "disabled; best.pt selected by training-loss fitness only",
+    "independentPassTestAvailable": false,
+    "rightsNote": "User authorized local research use of 8 catalog images, but publisher/license terms were not independently verified; do not redistribute source photos."
+  },
+  "comparison": {
+    "sameManifest": true,
+    "runtime": "ONNX Runtime CPU on development PC; not Android timing",
+    "confidenceThreshold": 0.25,
+    "iouMatchThreshold": 0.5,
+    "v2Pass": {
+      "sampleCount": 6,
+      "targetDetections": 12,
+      "truePositive": 10,
+      "falsePositive": 2,
+      "falseNegative": 2,
+      "targetPresentOnNegativeSamples": 0
+    },
+    "v3Pass": {
+      "sampleCount": 6,
+      "targetDetections": 12,
+      "truePositive": 12,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "targetPresentOnNegativeSamples": 0
+    },
+    "v2Ng": {
+      "sampleCount": 11,
+      "targetDetections": 0,
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "targetPresentOnNegativeSamples": 0
+    },
+    "v3Ng": {
+      "sampleCount": 11,
+      "targetDetections": 0,
+      "truePositive": 0,
+      "falsePositive": 0,
+      "falseNegative": 0,
+      "targetPresentOnNegativeSamples": 0
+    },
+    "interpretation": "v3 fits every PASS training box and has no target detections on provided NG samples. v2 and v3 both have zero target detections on all NG samples; alternative-style catalog images are training-set backtests, not independent tests.",
+    "v2DesktopCpuInferenceTimingMs": {
+      "count": 17,
+      "median": 80.53,
+      "mean": 83.95,
+      "max": 114.16
+    },
+    "v3DesktopCpuInferenceTimingMs": {
+      "count": 17,
+      "median": 62.42,
+      "mean": 62.65,
+      "max": 66.55
+    },
+    "appV3Decision": "Associated target shoe detection in usable ROI => candidate PASS; no detection in usable ROI => candidate NG; unusable ROI/model => UNKNOWN."
+  },
+  "samples": [
+    {
+      "sampleId": "vendor-front",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.834982,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 86.57
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.831046,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 66.55
+      }
+    },
+    {
+      "sampleId": "vendor-side",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 1,
+        "maxTargetConfidence": 0.806696,
+        "matchMetrics": {
+          "truePositive": 1,
+          "falsePositive": 0,
+          "falseNegative": 1,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 70.59
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.973075,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 64.89
+      }
+    },
+    {
+      "sampleId": "vendor-back",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        768,
+        1024
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.832646,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 73.91
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.877556,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.42
+      }
+    },
+    {
+      "sampleId": "vendor360-024",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        540,
+        960
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.866584,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 93.73
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.70364,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.22
+      }
+    },
+    {
+      "sampleId": "vendor360-028",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        540,
+        960
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 3,
+        "maxTargetConfidence": 0.951984,
+        "matchMetrics": {
+          "truePositive": 1,
+          "falsePositive": 2,
+          "falseNegative": 1,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 59.35
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.54246,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 60.68
+      }
+    },
+    {
+      "sampleId": "vendor360-032",
+      "sourceGroup": "vendor-complete-wear-source",
+      "labelEvidence": "CONFIRMED_PASS",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        540,
+        960
+      ],
+      "groundTruthTargetBoxes": 2,
+      "v2": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.811707,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 114.16
+      },
+      "v3": {
+        "detectionCount": 2,
+        "maxTargetConfidence": 0.729266,
+        "matchMetrics": {
+          "truePositive": 2,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.1
+      }
+    },
+    {
+      "sampleId": "ng-no-ppe",
+      "sourceGroup": "ng-no-ppe-photo",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        720,
+        1280
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.02719,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 79.33
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.001848,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 64.84
+      }
+    },
+    {
+      "sampleId": "phase5-11-black-general-shoes",
+      "sourceGroup": "phase5-11-black-general-shoes",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "known-ng",
+      "evidenceLevel": "known_ng_regression_not_blind",
+      "imageSize": [
+        1280,
+        720
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.013623,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 112.91
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.007928,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 63.32
+      }
+    },
+    {
+      "sampleId": "phase5-11-white-general-shoes",
+      "sourceGroup": "phase5-11-white-general-shoes",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "known-ng",
+      "evidenceLevel": "known_ng_regression_not_blind",
+      "imageSize": [
+        1280,
+        720
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.045732,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 92.06
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.052586,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.92
+      }
+    },
+    {
+      "sampleId": "other-shoes-01",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.003482,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 71.71
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.003219,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.97
+      }
+    },
+    {
+      "sampleId": "other-shoes-02",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.008566,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 95.6
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.002337,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.62
+      }
+    },
+    {
+      "sampleId": "other-shoes-03",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.0035,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 80.53
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.003591,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 64.01
+      }
+    },
+    {
+      "sampleId": "other-shoes-04",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.004227,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 77.11
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.002322,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.05
+      }
+    },
+    {
+      "sampleId": "other-shoes-05",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        500,
+        500
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.007941,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 112.9
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.0,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.45
+      }
+    },
+    {
+      "sampleId": "other-shoes-06",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.020161,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.97
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.0,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.42
+      }
+    },
+    {
+      "sampleId": "other-shoes-07",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.009632,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.35
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.001829,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 61.1
+      }
+    },
+    {
+      "sampleId": "other-shoes-08",
+      "sourceGroup": "hytech-cleanroom-footwear-catalog-series",
+      "labelEvidence": "CONFIRMED_NG",
+      "split": "train",
+      "evidenceLevel": "train_set_backtest",
+      "imageSize": [
+        1024,
+        768
+      ],
+      "groundTruthTargetBoxes": 0,
+      "v2": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.011873,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 81.4
+      },
+      "v3": {
+        "detectionCount": 0,
+        "maxTargetConfidence": 0.0,
+        "matchMetrics": {
+          "truePositive": 0,
+          "falsePositive": 0,
+          "falseNegative": 0,
+          "iouThreshold": 0.5
+        },
+        "inferenceMs": 62.47
+      }
+    }
+  ],
+  "limits": [
+    "All six confirmed PASS images come from one original manufacturer source group and were used in training.",
+    "All eight alternative cleanroom shoe images are from one catalog/source series and were used as training negatives; original publisher license terms remain unverified.",
+    "Two Phase 5-11 NG samples were known regression cases, not blind tests.",
+    "The optional v3 app mode maps target detection to candidate PASS and non-detection in a usable ROI to candidate NG; detector misses can create false NG and detections can create false PASS, so the mode is experimental only.",
+    "No Android emulator or physical iPad performance measurement was done for v3."
+  ],
+  "appDefaultMethod": "cleanroom_yolo_v3_experiment (user-requested; remains experimental and unvalidated)"
+}

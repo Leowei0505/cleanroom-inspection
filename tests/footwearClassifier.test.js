@@ -3,9 +3,13 @@ import assert from 'node:assert/strict'
 import { predictFootwear } from '../src/services/ai/footwearClassifierMath.js'
 import {
   FOOT_DECISION_METHOD_COSINE,
+  FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT,
+  FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT,
+  FOOT_DECISION_METHOD_HYBRID_EXPERIMENT,
   FOOT_DECISION_METHOD_KEY,
   FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT,
   FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT,
+  FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT,
   getFootDecisionMethod,
   saveFootDecisionMethod,
 } from '../src/config/footDecisionMethod.js'
@@ -35,17 +39,38 @@ test('linear footwear head rejects low-resolution crops and invalid features as 
   assert.equal(predictFootwear(model(4), [Number.NaN, 0], { width: 80, height: 90 }).status, 'UNKNOWN')
 })
 
-test('foot method setting defaults to uncalibrated linear v2 and accepts supported modes', () => {
+test('foot method now defaults to v3, migrates the old Cosine default once, and preserves later explicit selections', () => {
   const saved = new Map()
   const storage = {
     getItem: (key) => saved.get(key) ?? null,
     setItem: (key, value) => saved.set(key, value),
   }
-  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT)
+  assert.equal(saved.get(FOOT_DECISION_METHOD_KEY), FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT)
+  assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_COSINE, storage), FOOT_DECISION_METHOD_COSINE)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_COSINE)
   assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT, storage), FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT)
   assert.equal(saved.get(FOOT_DECISION_METHOD_KEY), FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT)
   assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT)
   assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, storage), FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT)
   assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT)
+  assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, storage), FOOT_DECISION_METHOD_HYBRID_EXPERIMENT)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_HYBRID_EXPERIMENT)
+  assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, storage), FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT)
+  assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, storage), FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT)
+  assert.equal(saveFootDecisionMethod(FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, storage), FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT)
+  assert.equal(getFootDecisionMethod(storage), FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT)
   assert.throws(() => saveFootDecisionMethod('unknown', storage), /未知/)
+})
+
+test('foot method migration replaces a previously saved Cosine default but preserves a saved experiment', () => {
+  const storage = new Map([[FOOT_DECISION_METHOD_KEY, FOOT_DECISION_METHOD_COSINE]])
+  const wrapped = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
+  assert.equal(getFootDecisionMethod(wrapped), FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT)
+
+  storage.set(FOOT_DECISION_METHOD_KEY, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT)
+  storage.delete('cleanroom.foot-decision-method.default-version')
+  assert.equal(getFootDecisionMethod(wrapped), FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT)
 })
