@@ -8,10 +8,12 @@ export const POSE_CONFIG = Object.freeze({
   numPoses: 1,
 })
 
-const LANDMARK_INDEX = Object.freeze({
+export const POSE_LANDMARK_INDEX = Object.freeze({
   nose: 0,
   leftEye: 2,
   rightEye: 5,
+  mouthLeft: 9,
+  mouthRight: 10,
   leftEar: 7,
   rightEar: 8,
   leftShoulder: 11,
@@ -37,6 +39,12 @@ const LANDMARK_INDEX = Object.freeze({
   leftFootIndex: 31,
   rightFootIndex: 32,
 })
+
+export const POSE_INSPECTION_POINT_NAMES = Object.freeze([
+  'leftElbow', 'rightElbow', 'leftWrist', 'rightWrist', 'leftPinky', 'rightPinky',
+  'leftIndex', 'rightIndex', 'leftThumb', 'rightThumb', 'leftKnee', 'rightKnee',
+  'leftAnkle', 'rightAnkle', 'leftHeel', 'rightHeel', 'leftFootIndex', 'rightFootIndex',
+])
 
 let poseLandmarker = null
 let initializationPromise = null
@@ -101,13 +109,16 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
  */
 export async function detectPose(image, { includeSegmentationMasks = false } = {}) {
   let canvas
+  let imageGeometry = null
   let inferenceStartTime
   let result
   let segmentationMaskError = null
   let segmentationMasksUsed = includeSegmentationMasks
 
   try {
-    canvas = await createInferenceCanvas(image)
+    const preparedImage = await createInferenceCanvas(image)
+    canvas = preparedImage.canvas
+    imageGeometry = preparedImage.geometry
     let landmarker
     try {
       landmarker = await initializePoseLandmarker({ includeSegmentationMasks })
@@ -128,7 +139,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
       result = (await initializePoseLandmarker()).detect(canvas)
     }
     const inferenceMs = Math.round(performance.now() - inferenceStartTime)
-    const rawLandmarks = result.landmarks?.[0]?.map(normalizeLandmark) ?? []
+    const rawLandmarks = result.landmarks?.[0]?.map(normalizePoseLandmark) ?? []
     const mask = segmentationMasksUsed ? result.segmentationMasks?.[0] : null
     const maskCopyStart = performance.now()
     let personSegmentationMask = null
@@ -146,6 +157,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
         reason: 'no_person',
         landmarks: null,
         rawLandmarks: [],
+        ...imageGeometry,
         personSegmentationMask,
         segmentationMaskError,
         segmentationMaskCopyMs,
@@ -156,8 +168,9 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
     return {
       detected: true,
       reason: null,
-      landmarks: Object.fromEntries(Object.entries(LANDMARK_INDEX).map(([name, index]) => [name, rawLandmarks[index] ?? null])),
+      landmarks: Object.fromEntries(Object.entries(POSE_LANDMARK_INDEX).map(([name, index]) => [name, rawLandmarks[index] ?? null])),
       rawLandmarks,
+      ...imageGeometry,
       personSegmentationMask,
       segmentationMaskError,
       segmentationMaskCopyMs,
@@ -170,6 +183,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
       reason: canvas ? 'model_error' : 'image_error',
       landmarks: null,
       rawLandmarks: [],
+      ...imageGeometry,
       inferenceMs: inferenceStartTime ? Math.round(performance.now() - inferenceStartTime) : 0,
       error,
     }
@@ -199,7 +213,16 @@ async function createInferenceCanvas(image) {
   const context = canvas.getContext('2d', { alpha: false })
   if (!context) throw new Error('無法建立 Pose 縮圖')
   context.drawImage(source, 0, 0, canvas.width, canvas.height)
-  return canvas
+  return {
+    canvas,
+    geometry: {
+      coordinateSystem: 'normalized-0-1-of-oriented-source',
+      sourceSize: { width: sourceWidth, height: sourceHeight },
+      inferenceSize: { width: canvas.width, height: canvas.height },
+      scaleX: sourceWidth / canvas.width,
+      scaleY: sourceHeight / canvas.height,
+    },
+  }
 }
 
 async function resolveImageSource(image) {
@@ -220,6 +243,7 @@ async function resolveImageSource(image) {
   if (image && (
     image instanceof HTMLImageElement
     || image instanceof HTMLCanvasElement
+    || (typeof HTMLVideoElement !== 'undefined' && image instanceof HTMLVideoElement)
     || (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap)
   )) {
     return image
@@ -227,15 +251,37 @@ async function resolveImageSource(image) {
   throw new Error('不支援的 Pose 圖片格式')
 }
 
-function normalizeLandmark(landmark = {}) {
+export function normalizePoseLandmark(landmark = {}) {
   return {
-    x: clampUnit(landmark.x),
-    y: clampUnit(landmark.y),
+    // Keep off-frame evidence; ROI validation must see it before crop bounds are clipped.
+    x: Number.isFinite(landmark.x) ? landmark.x : null,
+    y: Number.isFinite(landmark.y) ? landmark.y : null,
     z: Number.isFinite(landmark.z) ? landmark.z : 0,
     visibility: Number.isFinite(landmark.visibility) ? landmark.visibility : 0,
+    presence: Number.isFinite(landmark.presence) ? landmark.presence : null,
   }
 }
 
-function clampUnit(value) {
-  return Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0))
+export function createPoseLandmarkDiagnostics(landmarks, sourceSize = {}) {
+  const width = Number(sourceSize.width) || 0
+  const height = Number(sourceSize.height) || 0
+  return POSE_INSPECTION_POINT_NAMES.map((name) => {
+    const point = landmarks?.[name]
+    const x = Number.isFinite(point?.x) ? point.x : null
+    const y = Number.isFinite(point?.y) ? point.y : null
+    const inFrame = x !== null && y !== null && x >= 0 && x <= 1 && y >= 0 && y <= 1
+    const confidenceValid = Number(point?.visibility) >= POSE_CONFIG.visibilityThreshold
+    const valid = Boolean(point && inFrame && confidenceValid)
+    return {
+      name,
+      index: POSE_LANDMARK_INDEX[name],
+      normalized: { x, y },
+      pixel: { x: x === null || !width ? null : x * width, y: y === null || !height ? null : y * height },
+      visibility: Number.isFinite(point?.visibility) ? point.visibility : null,
+      presence: Number.isFinite(point?.presence) ? point.presence : null,
+      inFrame,
+      valid,
+      reasonCode: !point ? 'landmark_missing' : !inFrame ? 'landmark_out_of_frame' : !confidenceValid ? 'visibility_low' : 'ok',
+    }
+  })
 }

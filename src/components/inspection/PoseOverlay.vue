@@ -17,10 +17,11 @@
         :key="landmark.name"
         :cx="landmark.point.x"
         :cy="landmark.point.y"
-        r="0.006"
+        r="0.0045"
+        :class="{ 'pose-overlay__landmark--low-confidence': landmark.point.visibility <= visibilityThreshold }"
         vector-effect="non-scaling-stroke"
       >
-        <title>{{ landmark.name }}</title>
+        <title>{{ landmark.title }}</title>
       </circle>
     </g>
   </svg>
@@ -32,6 +33,7 @@ import '../../assets/styles/PoseOverlay.css'
 
 const props = defineProps({
   landmarks: { type: Object, required: true },
+  rawLandmarks: { type: Array, default: () => [] },
   visibilityThreshold: { type: Number, default: 0.5 },
 })
 
@@ -45,15 +47,31 @@ const CONNECTIONS = [
   ['rightAnkle', 'rightHeel'], ['rightHeel', 'rightFootIndex'],
 ]
 
-const visibleLandmarks = computed(() => Object.entries(props.landmarks)
-  .filter(([, point]) => isVisible(point))
-  .map(([name, point]) => ({ name, point })))
+const RAW_CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 7], [0, 4], [4, 5], [5, 6], [6, 8], [9, 10],
+  [11, 12], [11, 13], [13, 15], [15, 17], [15, 19], [15, 21], [17, 19],
+  [12, 14], [14, 16], [16, 18], [16, 20], [16, 22], [18, 20], [11, 23],
+  [12, 24], [23, 24], [23, 25], [25, 27], [27, 29], [29, 31], [27, 31],
+  [24, 26], [26, 28], [28, 30], [30, 32], [28, 32],
+]
 
-const visibleConnections = computed(() => CONNECTIONS.flatMap(([startName, endName]) => {
+const visibleLandmarks = computed(() => props.rawLandmarks.length === 33
+  ? props.rawLandmarks.flatMap((point, index) => Number.isFinite(point?.x) && Number.isFinite(point?.y)
+    ? [{ name: String(index), point, title: `${index}: (${point.x.toFixed(4)}, ${point.y.toFixed(4)}) · visibility ${Number(point.visibility || 0).toFixed(2)}${point.presence == null ? '' : ` · presence ${Number(point.presence).toFixed(2)}`}` }]
+    : [])
+  : Object.entries(props.landmarks).filter(([, point]) => isVisible(point)).map(([name, point]) => ({ name, point, title: name })))
+
+const visibleConnections = computed(() => props.rawLandmarks.length === 33
+  ? RAW_CONNECTIONS.flatMap(([startIndex, endIndex]) => {
+    const start = props.rawLandmarks[startIndex]
+    const end = props.rawLandmarks[endIndex]
+    return isVisible(start) && isVisible(end) ? [{ start, end }] : []
+  })
+  : CONNECTIONS.flatMap(([startName, endName]) => {
   const start = props.landmarks[startName]
   const end = props.landmarks[endName]
   return isVisible(start) && isVisible(end) ? [{ start, end }] : []
-}))
+  }))
 
 function isVisible(point) {
   return Boolean(point)

@@ -1,5 +1,8 @@
+import { createImageCoordinateTransform } from './ai/imageCoordinateService.js'
+
 const passTestImage = '/test-images/pass_001.jpg'
 const ngTestImage = '/test-images/ng_001.jpg'
+const captureTransforms = new WeakMap()
 
 /**
  * Convert a selected JPG/PNG into a local preview. This does not persist the image.
@@ -11,13 +14,16 @@ export async function selectImage(file) {
 
   validateImageFile(file)
 
-  const preview = await createPreviewData(file)
+  const preview = await createPreviewData(file, 1600, 0.82, { sourceOrientation: 'browser-decoded' })
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
     sourceBlob: file,
     width: preview.width,
     height: preview.height,
+    inferenceWidth: preview.drawable.width,
+    inferenceHeight: preview.drawable.height,
+    coordinateTransform: preview.coordinateTransform,
     fileName: file.name ?? 'inspection-photo',
     imagePath: null,
     source: 'selected-image',
@@ -28,13 +34,20 @@ export async function createCapturedImage(file) {
   if (!file) return null
   validateImageFile(file)
 
-  const preview = await createPreviewData(file, Number.MAX_SAFE_INTEGER, 0.92)
+  const preview = await createPreviewData(file, Number.MAX_SAFE_INTEGER, 0.92, {
+    sourceOrientation: 'capture-canonical',
+    captureRotationApplied: captureTransforms.get(file)?.rotationApplied ?? 0,
+    captureMirrorApplied: captureTransforms.get(file)?.mirrorApplied ?? false,
+  })
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
     sourceBlob: file,
     width: preview.width,
     height: preview.height,
+    inferenceWidth: preview.drawable.width,
+    inferenceHeight: preview.drawable.height,
+    coordinateTransform: preview.coordinateTransform,
     fileName: file.name ?? 'inspection-capture.jpg',
     imagePath: null,
     source: 'camera-capture',
@@ -170,7 +183,9 @@ export async function capturePhoto(videoElement, { mirror = false, portrait = fa
   context.drawImage(videoElement, 0, 0, width, height)
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
   if (!blob) throw new Error('拍攝照片失敗，請再試一次。')
-  return new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
+  const file = new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
+  captureTransforms.set(file, { rotationApplied: rotateToPortrait ? 90 : 0, mirrorApplied: mirror })
+  return file
 }
 
 function validateImageFile(file) {
@@ -181,7 +196,7 @@ function validateImageFile(file) {
   }
 }
 
-function createPreviewData(file, maxDimension = 1600, quality = 0.82) {
+function createPreviewData(file, maxDimension = 1600, quality = 0.82, coordinateMetadata = {}) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file)
     const image = new Image()
@@ -204,6 +219,11 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82) {
         drawable: canvas,
         width: image.naturalWidth,
         height: image.naturalHeight,
+        coordinateTransform: createImageCoordinateTransform(
+          { width: image.naturalWidth, height: image.naturalHeight },
+          { width: canvas.width, height: canvas.height },
+          coordinateMetadata,
+        ),
       })
     }
     image.onerror = () => {

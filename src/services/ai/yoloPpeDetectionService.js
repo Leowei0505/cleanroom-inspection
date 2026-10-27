@@ -22,14 +22,18 @@ export async function detectPpeShoes(image) {
 
 export async function detectYoloPpeModel(image, modelConfig) {
   const startedAt = performance.now()
+  let failureStage = 'session_initialization'
   try {
     const { config, classNames, targetClassId } = modelConfig
     const session = await initializeSession(modelConfig)
+    failureStage = 'preprocessing'
     const prepared = preprocessImage(image, config.inputSize)
     const input = new ort.Tensor('float32', prepared.data, [1, 3, config.inputSize, config.inputSize])
+    failureStage = 'inference'
     const inferenceStartedAt = performance.now()
     const outputs = await session.run({ [session.inputNames[0]]: input })
     const inferenceMs = roundMs(performance.now() - inferenceStartedAt)
+    failureStage = 'output_parsing'
     const output = outputs[session.outputNames[0]]
     const detections = parseYoloV8Output(output, prepared.transform, config, classNames)
     return {
@@ -47,6 +51,7 @@ export async function detectYoloPpeModel(image, modelConfig) {
       detections,
       targetDetections: detections.filter(({ classId }) => classId === targetClassId),
       safetyShoeDetections: detections.filter(({ classId }) => classId === targetClassId),
+      reasonCode: detections.length ? 'detections_found' : 'zero_detections',
       preprocessMs: prepared.preprocessMs,
       inferenceMs,
       totalMs: roundMs(performance.now() - startedAt),
@@ -64,6 +69,7 @@ export async function detectYoloPpeModel(image, modelConfig) {
       detections: [],
       targetDetections: [],
       safetyShoeDetections: [],
+      reasonCode: `yolo_${failureStage}_failed`,
       preprocessMs: null,
       inferenceMs: null,
       totalMs: roundMs(performance.now() - startedAt),

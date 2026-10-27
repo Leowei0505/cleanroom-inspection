@@ -18,6 +18,12 @@
         <p>操作員編號</p>
       </div>
 
+      <div v-if="recordMetadata.isExperiment" class="detail-ng-reason panel">
+        <span class="section-kicker">實驗模式紀錄</span>
+        <strong>{{ recordMetadata.decisionMode }} · PPE {{ recordMetadata.modelVersion || '模型版本未知' }} · 人物 {{ recordMetadata.personModelVersion || '模型版本未知' }}</strong>
+        <p>正式基準結果：{{ statusLabel(recordMetadata.baselineStatus || 'UNKNOWN') }}；已保存實驗結果：{{ statusLabel(recordMetadata.experimentStatus || overallStatus) }}</p>
+      </div>
+
       <div class="detail-items panel">
         <h2>檢查項目</h2>
         <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
@@ -132,7 +138,7 @@ async function handlePhotoLoad(event) {
   const pose = await detectPose(image)
   if (!pose.detected || !pose.landmarks || entry.value?.id !== recordId) return
   try {
-    const roiSet = createInspectionRoiSetFromPose(pose.landmarks)
+    const roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize)
     const statuses = getInspectionItemStatuses(entry.value)
     const rois = createLegacyInspectionRoiAnnotations(roiSet, statuses)
     recoveredRoiData.value = rois.length

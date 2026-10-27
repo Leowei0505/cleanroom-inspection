@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "roi-calibration-targets-v1",
+  "coordinateSpace": "normalized_to_annotated_image",
+  "status": "USER_DRAWN_RECTANGLES_NEEDS_REVIEW",
+  "labelSemantics": {
+    "headBox": "outer red head rectangle",
+    "faceMaskBox": "red rectangle around face/mask",
+    "bodyBox": "outer purple body rectangle",
+    "zipperBox": "narrow purple center rectangle",
+    "leftGloveBox": "wearer's anatomical left glove; for these frontal images it appears on image-right",
+    "rightGloveBox": "wearer's anatomical right glove; for these frontal images it appears on image-left",
+    "leftShoeBox": "wearer's anatomical left shoe cover; for these frontal images it appears on image-right",
+    "rightShoeBox": "wearer's anatomical right shoe cover; for these frontal images it appears on image-left"
+  },
+  "samples": [
+    {
+      "id": "02",
+      "annotatedImage": "C:/Users/user/Desktop/Test1021/OK/02.JPG",
+      "annotatedSha256": "58d9a458bae65e842c6ca8a8766879d261bf83c71a243f9ad43deecb4e5a0868",
+      "annotatedSize": { "width": 885, "height": 663 },
+      "analysisSource": "C:/Users/user/Desktop/Test1021/OK/d9186ff8-4937-4e43-adcc-559eb9b29d65.jpg",
+      "analysisSourceSha256": "7a31b1b704a99df653b2c364f27e6c9156cf776c6c62d23b71a0d8eb1bde9720",
+      "mappingEvidence": "previous phase image-registration report: annotated thumbnail matched this 2592x1944 original; normalized coordinates preserve framing",
+      "sourceGroup": "Test1021/OK; person and capture session not recorded",
+      "boxes": {
+        "headBox": [404, 66, 102, 140],
+        "faceMaskBox": [414, 117, 80, 60],
+        "bodyBox": [355, 176, 195, 319],
+        "zipperBox": [439, 193, 28, 197],
+        "leftGloveBox": [483, 387, 52, 67],
+        "rightGloveBox": [361, 393, 44, 61],
+        "leftShoeBox": [445, 495, 49, 145],
+        "rightShoeBox": [396, 495, 53, 145]
+      },
+      "auxiliaryBoxes": { "hoodBox": [414, 67, 80, 50] }
+    },
+    {
+      "id": "03",
+      "annotatedImage": "C:/Users/user/Desktop/Test1021/OK/03.JPG",
+      "annotatedSha256": "e4ec3897e2ed61ee0f3db564b3bf3391e54236dd463592d8ebdb894a2b8ee61d",
+      "annotatedSize": { "width": 499, "height": 662 },
+      "analysisSource": "C:/Users/user/Desktop/Test1021/OK/pass_001.jpg",
+      "analysisSourceSha256": "d54e777eb22dca2e8efa67283e9bae949aa98d30b387529536f19f5ffbfe29ab",
+      "mappingEvidence": "previous phase image-registration report: annotated image matched pass_001; normalized coordinates preserve framing",
+      "sourceGroup": "Test1021/OK; person and capture session not recorded",
+      "boxes": {
+        "headBox": [221, 103, 94, 127],
+        "faceMaskBox": [227, 160, 80, 54],
+        "bodyBox": [159, 211, 209, 308],
+        "zipperBox": [245, 223, 27, 198],
+        "leftGloveBox": [299, 399, 50, 66],
+        "rightGloveBox": [166, 393, 46, 61],
+        "leftShoeBox": [257, 524, 50, 128],
+        "rightShoeBox": [208, 524, 49, 128]
+      },
+      "auxiliaryBoxes": { "hoodBox": [227, 111, 80, 50] }
+    },
+    {
+      "id": "05",
+      "annotatedImage": "C:/Users/user/Desktop/Test1021/OK/05.JPG",
+      "annotatedSha256": "041a54cf14875800ce3d430a546fbe56f607b0dfe81b42122b65b69a243ba662",
+      "annotatedSize": { "width": 877, "height": 654 },
+      "analysisSource": "C:/Users/user/Desktop/Test1021/OK/9667b306-4b68-4ac4-a630-765f9e1e42e8.jpg",
+      "analysisSourceSha256": "d8fa197607341c16ac791cbee8b7336f0eb4aa24674c220615ea89bd2029764b",
+      "mappingEvidence": "SIFT matching with overlay pixels masked: 344 RANSAC homography inliers to this 2592x1944 source; verify manually before treating as ground truth",
+      "sourceGroup": "Test1021/OK; person and capture session not recorded",
+      "boxes": {
+        "headBox": [430, 123, 81, 106],
+        "faceMaskBox": [433, 179, 70, 38],
+        "bodyBox": [369, 211, 199, 293],
+        "zipperBox": [457, 237, 24, 196],
+        "leftGloveBox": [510, 380, 49, 59],
+        "rightGloveBox": [376, 380, 40, 59],
+        "leftShoeBox": [466, 573, 60, 72],
+        "rightShoeBox": [403, 571, 54, 68]
+      },
+      "auxiliaryBoxes": { "hoodBox": [431, 141, 72, 37] }
+    }
+  ]
+}

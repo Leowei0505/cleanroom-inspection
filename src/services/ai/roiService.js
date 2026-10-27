@@ -1,4 +1,7 @@
 import { POSE_CONFIG } from './poseService.js'
+import { ROI_CALIBRATION_EXPERIMENT_PARAMETERS, ROI_CALIBRATION_EXPERIMENT_VERSION } from '../../config/roiCalibrationExperiment.js'
+import { applyRoiCalibration } from './roiCalibrationService.js'
+import { COLLAR_ROI_CALIBRATION_VERSION, COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../../config/collarRoiCalibration.js'
 
 export const ROI_CONFIG = Object.freeze({
   head: {
@@ -18,6 +21,14 @@ export const ROI_CONFIG = Object.freeze({
   },
   foot: {
     paddingScale: 0.16,
+  },
+  multipoint: {
+    headAlong: 0.5, headAcross: 0.2, faceAlong: 0.26, faceAcross: 0.12,
+    torsoAlong: 0.08, torsoAcross: 0.17, zipperAlong: 0.08, zipperAcross: 0.07,
+    handAlong: 0.08, handAcross: 0.1, upperArmAlong: 0.04, upperArmAcross: 0.11,
+    forearmAlong: 0.04, forearmAcross: 0.085, upperLegAlong: 0.04, upperLegAcross: 0.16,
+    lowerLegAlong: 0.04, lowerLegAcross: 0.12, footAlong: 0.11, footAcross: 0.15,
+    handCuffScale: 0.12, fallbackHandLengthScale: 0.36,
   },
   subRoi: {
     hood: {
@@ -40,7 +51,7 @@ export const ROI_CONFIG = Object.freeze({
     },
     fullSuit: {
       horizontalMarginScale: 0.1,
-      topMarginScale: 0.08,
+      topMarginScale: 0.22,
       ankleInsetScale: 0.035,
     },
   },
@@ -79,6 +90,12 @@ export function validateCompleteBody(landmarks) {
   })
   if (missing.length) return { valid: false, reason: 'low_visibility', missing }
 
+  const outsideFrame = REQUIRED_LANDMARKS.filter((name) => {
+    const { x, y } = landmarks[name]
+    return !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1
+  })
+  if (outsideFrame.length) return { valid: false, reason: 'landmark_out_of_frame', missing: outsideFrame }
+
   const headLandmarks = ['nose', 'leftEye', 'rightEye', 'leftEar', 'rightEar']
     .map((name) => landmarks[name])
     .filter((landmark) => landmark && landmark.visibility > POSE_CONFIG.visibilityThreshold)
@@ -108,6 +125,7 @@ export function normalizeRoi(roi = {}) {
     y: clampUnit(roi.y, 1 - height),
     width,
     height,
+    ...(roi.quality ? { quality: roi.quality } : {}),
   }
 }
 
@@ -182,7 +200,7 @@ export function createFootRoisFromPose(landmarks, shoulderWidth = getShoulderWid
   ))
 }
 
-export function createInspectionRoiSetFromPose(landmarks) {
+export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}) {
   const validation = validateCompleteBody(landmarks)
   if (!validation.valid) {
     const error = new Error('未偵測到完整人體')
@@ -199,26 +217,64 @@ export function createInspectionRoiSetFromPose(landmarks) {
   }
 
   const roiStartedAt = now()
+  const width = positiveSize(sourceSize.width)
+  const height = positiveSize(sourceSize.height)
+  const size = { width, height }
+  const pixelLandmarks = Object.fromEntries(Object.entries(landmarks).map(([name, point]) => [
+    name,
+    point ? { ...point, x: point.x * width, y: point.y * height } : point,
+  ]))
+  const shoulderWidthPx = getShoulderWidth(pixelLandmarks)
   const mainRoiStartedAt = now()
-  const mainRois = [
-    createHeadRoiFromPose(landmarks, shoulderWidth),
-    createChestRoiFromPose(landmarks, shoulderWidth),
-    ...createHandRoisFromPose(landmarks, shoulderWidth),
-    ...createFootRoisFromPose(landmarks, shoulderWidth),
-  ].map(normalizeRoi)
+  const displayRois = createPixelMainRois(pixelLandmarks, shoulderWidthPx, size)
+  const analysisRois = displayRois.map((roi) => roi.id.endsWith('Foot')
+    ? createLegacyFootAnalysisRoi(roi.id, landmarks, shoulderWidth, size)
+    : expandPixelRoi(roi, size, shoulderWidthPx * 0.035, shoulderWidthPx * 0.035))
+
+  const candidateSet = createMultiPointPoseCandidateRois(landmarks, size, { mainRois: analysisRois, subRois: {} })
+  const handCandidates = Object.fromEntries(candidateSet.candidateRois
+    .filter((candidate) => ['leftHand', 'rightHand'].includes(candidate.id) && candidate.available)
+    .map((candidate) => [candidate.id, candidate]))
+  const calibratedAnalysisRois = analysisRois.map((roi) => {
+    const candidate = handCandidates[roi.id]
+    if (!candidate) return roi
+    const calibrated = applyRoiCalibration(candidate.analysisBounds, ROI_CALIBRATION_EXPERIMENT_PARAMETERS[roi.id === 'leftHand' ? 'leftGloveBox' : 'rightGloveBox'])
+    const used = candidate.quality.landmarksUsed
+    const calibratedRoi = makePixelRoi(roi.id, roi.label, calibrated.x * width, calibrated.y * height,
+      (calibrated.x + calibrated.width) * width, (calibrated.y + calibrated.height) * height,
+      size, used, used.map((name) => pixelLandmarks[name]).filter(Boolean), {
+        fallback: candidate.quality.reasonCode === 'landmark_fallback',
+        source: `calibrated-multipoint-hand-${ROI_CALIBRATION_EXPERIMENT_VERSION}`,
+      })
+    return { ...roi, ...calibratedRoi, calibrationVersion: ROI_CALIBRATION_EXPERIMENT_VERSION }
+  })
   const mainRoiMs = elapsedSince(mainRoiStartedAt)
 
   const subRoiStartedAt = now()
-  const subRois = createSubRoisFromPose(landmarks, mainRois, shoulderWidth)
+  const displaySubRois = createPixelSubRois(pixelLandmarks, displayRois, shoulderWidthPx, size)
+  const subRois = Object.fromEntries(Object.entries(displaySubRois).map(([id, entry]) => [
+    id,
+    entry.status === 'available'
+      ? { ...entry, roi: expandPixelRoi(entry.displayRoi, size, shoulderWidthPx * 0.025, shoulderWidthPx * 0.025) }
+      : entry,
+  ]))
   const subRoiMs = elapsedSince(subRoiStartedAt)
 
-  const mainRoisById = Object.fromEntries(mainRois.map((roi) => [roi.id, roi]))
+  const mainRoisById = Object.fromEntries(calibratedAnalysisRois.map((roi) => [roi.id, roi]))
+  const quality = inspectInspectionRoiQuality(calibratedAnalysisRois, subRois)
+  const displayQuality = inspectInspectionRoiQuality(displayRois, displaySubRois)
   return {
     coordinateSystem: 'normalized-0-1',
     shoulderWidth,
+    sourceSize: { width: width === 1 && height === 1 ? null : width, height: width === 1 && height === 1 ? null : height },
     ...mainRoisById,
-    mainRois,
+    mainRois: calibratedAnalysisRois,
+    analysisRois: calibratedAnalysisRois,
+    displayRois,
     subRois,
+    displaySubRois,
+    quality,
+    displayQuality,
     timings: {
       mainRoiMs,
       subRoiMs,
@@ -227,10 +283,445 @@ export function createInspectionRoiSetFromPose(landmarks) {
   }
 }
 
-// Keep the original array API for PoseOverlay and reference-image tooling.
-export function createRoisFromPose(landmarks) {
-  return createInspectionRoiSetFromPose(landmarks).mainRois
+export function createMultiPointPoseCandidateRois(landmarks, sourceSize = {}, existingRoiSet = null) {
+  const width = positiveSize(sourceSize.width)
+  const height = positiveSize(sourceSize.height)
+  const size = { width, height }
+  const points = Object.fromEntries(Object.entries(landmarks || {}).map(([name, point]) => [
+    name, point ? { ...point, x: point.x * width, y: point.y * height } : null,
+  ]))
+  const shoulderWidth = getShoulderWidth(points)
+  if (!Number.isFinite(shoulderWidth) || shoulderWidth <= 0) return { available: false, reasonCode: 'invalid_shoulder_scale', candidateRois: [] }
+
+  const candidates = []
+  const add = (id, label, names, axis, padAlong, padAcross, fallback = false, geometryPoints = [], extraLandmarks = [], polygonPoints = null) => {
+    const validNames = names.filter((name) => isVisible(points[name]))
+    if (validNames.length < 2) {
+      candidates.push({ id, label, available: false, reasonCode: 'insufficient_landmarks', landmarksUsed: validNames, polygon: [], analysisBounds: null })
+      return null
+    }
+    const sourcePoints = validNames.map((name) => points[name])
+    const polygon = orientedBounds(polygonPoints || [...sourcePoints, ...geometryPoints], axis, padAlong, padAcross)
+    const bounds = extent(polygon, 'x', 'y')
+    const usedLandmarks = [...new Set([...validNames, ...extraLandmarks])]
+    const qualityPoints = [...sourcePoints, ...extraLandmarks.map((name) => points[name]).filter(Boolean)]
+    const roi = makePixelRoi(id, label, bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, size, usedLandmarks, qualityPoints, {
+      displayPolygon: polygon,
+      angleRadians: Math.atan2(axis.y, axis.x),
+      fallback,
+      source: 'multipoint-pose-candidate',
+    })
+    const candidate = { id, label, available: roi.quality.valid, reasonCode: roi.quality.reasonCode, landmarksUsed: usedLandmarks, polygon, analysisBounds: roi, quality: roi.quality }
+    candidates.push(candidate)
+    return roi
+  }
+  const shoulderAxis = unitVector(points.leftShoulder, points.rightShoulder)
+  const torsoAxis = unitVector(midpointPoint(points.leftShoulder, points.rightShoulder), midpointPoint(points.leftHip, points.rightHip))
+  const eyeNames = ['leftEye', 'rightEye', 'leftEar', 'rightEar', 'nose']
+  const scale = ROI_CONFIG.multipoint
+  const head = add('head', '頭部候選', eyeNames, torsoAxis, shoulderWidth * scale.headAlong, shoulderWidth * scale.headAcross)
+  const face = add('mask', '口罩候選', ['leftEye', 'rightEye', 'leftEar', 'rightEar', 'nose'], torsoAxis, shoulderWidth * scale.faceAlong, shoulderWidth * scale.faceAcross)
+  const torso = add('chest', '軀幹候選', ['leftShoulder', 'rightShoulder', 'leftHip', 'rightHip'], shoulderAxis, shoulderWidth * scale.torsoAlong, shoulderWidth * scale.torsoAcross)
+  const zipperLine = [
+    midpointPoint(points.leftShoulder, points.rightShoulder),
+    midpointPoint(points.leftHip, points.rightHip),
+  ]
+  add('zipper', '衣襟候選', ['leftShoulder', 'rightShoulder', 'leftHip', 'rightHip'], torsoAxis,
+    shoulderWidth * scale.zipperAlong, shoulderWidth * scale.zipperAcross, false, [], [], zipperLine)
+
+  const handRois = {}
+  const armRois = {}
+  const legRois = {}
+  const footRois = {}
+  for (const side of ['left', 'right']) {
+    const wrist = points[`${side}Wrist`]
+    const elbow = points[`${side}Elbow`]
+    const handNames = [`${side}Wrist`, `${side}Thumb`, `${side}Index`, `${side}Pinky`]
+    const fingers = handNames.slice(1).filter((name) => isVisible(points[name]))
+    const hasElbowDirection = isVisible(wrist) && isVisible(elbow)
+    const forearm = hasElbowDirection ? unitVector(elbow, wrist) : { x: 0, y: 1 }
+    const palmAxis = fingers.length >= 2 && wrist
+      ? unitVector(wrist, averagePoint(fingers.map((name) => points[name])))
+      : forearm
+    const fallbackHand = fingers.length < 2 || !hasElbowDirection
+    const cuffPoint = hasElbowDirection ? {
+      x: wrist.x - forearm.x * shoulderWidth * scale.handCuffScale,
+      y: wrist.y - forearm.y * shoulderWidth * scale.handCuffScale,
+    } : null
+    const projectedPalm = fingers.length < 2 && hasElbowDirection ? {
+      x: wrist.x + forearm.x * shoulderWidth * scale.fallbackHandLengthScale,
+      y: wrist.y + forearm.y * shoulderWidth * scale.fallbackHandLengthScale,
+    } : null
+    handRois[`${side}Hand`] = add(`${side}Hand`, `${side === 'left' ? '左' : '右'}手套候選`,
+      fingers.length >= 2 ? [`${side}Wrist`, ...fingers] : [`${side}Wrist`, ...(isVisible(elbow) ? [`${side}Elbow`] : [])], palmAxis,
+      shoulderWidth * scale.handAlong, shoulderWidth * scale.handAcross, fallbackHand,
+      [cuffPoint, projectedPalm].filter(Boolean), isVisible(elbow) ? [`${side}Elbow`] : [])
+    armRois[`${side}UpperArm`] = add(`${side}UpperArm`, `${side === 'left' ? '左' : '右'}上臂候選`,
+      [`${side}Shoulder`, `${side}Elbow`], unitVector(points[`${side}Shoulder`], elbow), shoulderWidth * scale.upperArmAlong, shoulderWidth * scale.upperArmAcross)
+    armRois[`${side}Forearm`] = add(`${side}Forearm`, `${side === 'left' ? '左' : '右'}前臂候選`,
+      [`${side}Elbow`, `${side}Wrist`], forearm, shoulderWidth * scale.forearmAlong, shoulderWidth * scale.forearmAcross)
+    legRois[`${side}UpperLeg`] = add(`${side}UpperLeg`, `${side === 'left' ? '左' : '右'}大腿候選`,
+      [`${side}Hip`, `${side}Knee`], unitVector(points[`${side}Hip`], points[`${side}Knee`]), shoulderWidth * scale.upperLegAlong, shoulderWidth * scale.upperLegAcross)
+    const knee = points[`${side}Knee`]
+    const ankle = points[`${side}Ankle`]
+    legRois[`${side}LowerLeg`] = add(`${side}LowerLeg`, `${side === 'left' ? '左' : '右'}小腿候選`,
+      [`${side}Knee`, `${side}Ankle`], knee && ankle ? unitVector(knee, ankle) : torsoAxis, shoulderWidth * scale.lowerLegAlong, shoulderWidth * scale.lowerLegAcross)
+
+    const heel = points[`${side}Heel`]
+    const toe = points[`${side}FootIndex`]
+    const footNames = [`${side}Ankle`, `${side}Heel`, `${side}FootIndex`]
+    const footAxis = heel && toe ? unitVector(heel, toe) : ankle && heel ? unitVector(heel, ankle) : torsoAxis
+    const footVisible = footNames.filter((name) => isVisible(points[name]))
+    footRois[`${side}FootCandidate`] = footVisible.length === 3
+      ? add(`${side}FootCandidate`, `${side === 'left' ? '左' : '右'}腳掌候選`, footNames, footAxis,
+        shoulderWidth * scale.footAlong, shoulderWidth * scale.footAcross)
+      : addUnavailableCandidate(candidates, `${side}FootCandidate`, `${side === 'left' ? '左' : '右'}腳掌候選`, footVisible, 'foot_landmarks_incomplete')
+  }
+
+  const base = existingRoiSet || createInspectionRoiSetFromPose(landmarks, size)
+  const candidateById = Object.fromEntries(candidates.filter(({ available }) => available).map(({ id, analysisBounds }) => [id, analysisBounds]))
+  const mainRois = ['head', 'chest', 'leftHand', 'rightHand'].map((id) => candidateById[id]).filter(Boolean)
+  for (const id of ['leftFoot', 'rightFoot']) {
+    const foot = base.mainRois?.find((roi) => roi.id === id)
+    if (foot) mainRois.push(foot)
+  }
+  const subRois = { ...base.subRois, mask: candidateById.mask
+    ? { status: 'available', reason: null, roi: candidateById.mask }
+    : { status: 'unavailable', reason: 'insufficient_landmarks', roi: null },
+  }
+  const mainById = Object.fromEntries(mainRois.map((roi) => [roi.id, roi]))
+  return {
+    available: Boolean(head && face && torso),
+    coordinateSystem: 'normalized-0-1-of-oriented-source',
+    sourceSize: size,
+    candidateRois: candidates,
+    head: mainById.head || null, chest: mainById.chest || null,
+    leftHand: mainById.leftHand || null, rightHand: mainById.rightHand || null,
+    leftFoot: mainById.leftFoot || null, rightFoot: mainById.rightFoot || null,
+    mainRois, subRois,
+    arms: Object.fromEntries(Object.entries(armRois).map(([id, roi]) => [id, candidates.find((candidate) => candidate.id === id)])),
+    legs: Object.fromEntries(Object.entries(legRois).map(([id, roi]) => [id, candidates.find((candidate) => candidate.id === id)])),
+    footCandidates: Object.fromEntries(Object.entries(footRois).map(([id, roi]) => [id, candidates.find((candidate) => candidate.id === id)])),
+    existingShoeAnalysisRois: Object.fromEntries(['leftFoot', 'rightFoot'].map((id) => [id, base.mainRois?.find((roi) => roi.id === id) || null])),
+    faceCandidate: candidates.find(({ id }) => id === 'mask') || null,
+    torsoCandidate: candidates.find(({ id }) => id === 'chest') || null,
+  }
 }
+
+function addUnavailableCandidate(candidates, id, label, landmarksUsed, reasonCode) {
+  const candidate = { id, label, available: false, reasonCode, landmarksUsed, polygon: [], analysisBounds: null, quality: unavailableRoiQuality(landmarksUsed, reasonCode) }
+  candidates.push(candidate)
+  return candidate
+}
+
+function midpointPoint(first, second) {
+  if (!first || !second) return { x: 0, y: 0, visibility: 0 }
+  return { x: midpoint(first.x, second.x), y: midpoint(first.y, second.y), visibility: Math.min(first.visibility || 0, second.visibility || 0) }
+}
+
+function orientedBounds(points, axis, padAlong, padAcross) {
+  const length = Math.hypot(axis.x, axis.y) || 1
+  const along = { x: axis.x / length, y: axis.y / length }
+  const across = { x: -along.y, y: along.x }
+  const a = points.map(({ x, y }) => x * along.x + y * along.y)
+  const b = points.map(({ x, y }) => x * across.x + y * across.y)
+  const minA = Math.min(...a) - padAlong, maxA = Math.max(...a) + padAlong
+  const minB = Math.min(...b) - padAcross, maxB = Math.max(...b) + padAcross
+  return [
+    { x: along.x * minA + across.x * minB, y: along.y * minA + across.y * minB },
+    { x: along.x * maxA + across.x * minB, y: along.y * maxA + across.y * minB },
+    { x: along.x * maxA + across.x * maxB, y: along.y * maxA + across.y * maxB },
+    { x: along.x * minA + across.x * maxB, y: along.y * minA + across.y * maxB },
+  ]
+}
+
+export function inspectInspectionRoiQuality(mainRois = [], subRois = {}) {
+  const required = ['head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+  const missing = required.filter((id) => !mainRois.some((roi) => roi.id === id && roi.width > 0 && roi.height > 0))
+  const subValues = Object.values(subRois).map((entry) => entry?.roi || entry?.displayRoi).filter(Boolean)
+  const allRois = [...mainRois, ...subValues]
+  const invalid = allRois.filter((roi) => roi.quality?.valid === false).map((roi) => roi.id)
+  const clipped = allRois.filter((roi) => roi.quality?.clipped).map((roi) => roi.id)
+  const unavailable = Object.entries(subRois).filter(([, entry]) => entry?.status !== 'available' || !(entry?.roi || entry?.displayRoi))
+    .map(([id]) => id)
+  const warnings = [
+    ...getOverlapWarnings(mainRois, 'leftHand', 'rightHand'),
+    ...getOverlapWarnings(mainRois, 'leftFoot', 'rightFoot'),
+  ]
+  attachOverlapWarnings(allRois, warnings)
+  return {
+    valid: missing.length === 0 && invalid.length === 0 && unavailable.length === 0,
+    missing,
+    invalid: [...new Set(invalid)],
+    clipped: [...new Set(clipped)],
+    unavailable,
+    warnings,
+  }
+}
+
+// Keep the original array API for PoseOverlay and reference-image tooling.
+export function createRoisFromPose(landmarks, sourceSize) {
+  return createInspectionRoiSetFromPose(landmarks, sourceSize).mainRois
+}
+
+export function createLegacyInspectionRoiSetFromPose(landmarks, sourceSize = {}) {
+  const shoulderWidth = getShoulderWidth(landmarks)
+  const mainRois = [
+    createHeadRoiFromPose(landmarks, shoulderWidth),
+    createChestRoiFromPose(landmarks, shoulderWidth),
+    ...createHandRoisFromPose(landmarks, shoulderWidth),
+    ...createFootRoisFromPose(landmarks, shoulderWidth),
+  ]
+  return {
+    coordinateSystem: 'normalized-0-1-of-oriented-source',
+    sourceSize: { width: positiveSize(sourceSize.width), height: positiveSize(sourceSize.height) },
+    ...Object.fromEntries(mainRois.map((roi) => [roi.id, roi])),
+    mainRois,
+    subRois: createSubRoisFromPose(landmarks, mainRois, shoulderWidth),
+  }
+}
+
+function createPixelMainRois(landmarks, shoulderWidth, size) {
+  const faceNames = ['leftEye', 'rightEye', 'leftEar', 'rightEar', 'nose']
+  const facePoints = faceNames.map((name) => landmarks[name]).filter(isVisible)
+  const faceX = extent(facePoints, 'x')
+  const faceY = extent(facePoints, 'y')
+  const faceHeight = Math.max(1, faceY.max - faceY.min)
+  const faceWidth = Math.max(1, faceX.max - faceX.min)
+  const topFacePoints = ['leftEye', 'rightEye', 'leftEar', 'rightEar'].map((name) => landmarks[name]).filter(isVisible)
+  const headTop = (topFacePoints.length ? Math.min(...topFacePoints.map(({ y }) => y)) : landmarks.nose.y)
+    - Math.max(faceHeight * 1.15, shoulderWidth * 0.55)
+  const headBottom = Math.max(...facePoints.map(({ y }) => y)) + Math.max(faceHeight * 0.35, shoulderWidth * 0.22)
+  const headWidth = Math.max(faceWidth * 1.55, shoulderWidth * 0.52)
+  const headCenterX = midpoint(faceX.min, faceX.max)
+  const head = makePixelRoi('head', '頭部', headCenterX - headWidth / 2, headTop, headCenterX + headWidth / 2, headBottom, size, faceNames.filter((name) => isVisible(landmarks[name])), facePoints)
+
+  const torsoNames = ['leftShoulder', 'rightShoulder', 'leftHip', 'rightHip']
+  const torsoPoints = torsoNames.map((name) => landmarks[name]).filter(isVisible)
+  const torsoX = extent(torsoPoints, 'x')
+  const torsoY = extent(torsoPoints, 'y')
+  const chest = makePixelRoi('chest', '胸口', torsoX.min - shoulderWidth * 0.16, torsoY.min - shoulderWidth * 0.08,
+    torsoX.max + shoulderWidth * 0.16, torsoY.max + shoulderWidth * 0.08, size, torsoNames.filter((name) => isVisible(landmarks[name])), torsoPoints)
+
+  const hands = ['left', 'right'].map((side) => {
+    const wristName = `${side}Wrist`
+    const elbowName = `${side}Elbow`
+    const wrist = landmarks[wristName]
+    const elbow = landmarks[elbowName]
+    const fingers = ['Thumb', 'Index', 'Pinky'].map((part) => `${side}${part}`).filter((name) => isVisible(landmarks[name]))
+    const used = [wristName, ...fingers]
+    let points = [wrist, ...fingers.map((name) => landmarks[name])].filter(Boolean)
+    const fallback = fingers.length < 2
+    if (elbow && wrist) {
+      const direction = unitVector(elbow, wrist)
+      points.push({ x: wrist.x - direction.x * shoulderWidth * 0.13, y: wrist.y - direction.y * shoulderWidth * 0.13 })
+      if (fallback) {
+        points.push({ x: wrist.x + direction.x * shoulderWidth * 0.34, y: wrist.y + direction.y * shoulderWidth * 0.34 })
+        used.push(elbowName)
+      }
+    }
+    if (!fallback) used.push(elbowName)
+    const bounds = extent(points, 'x', 'y')
+    const pad = shoulderWidth * (fallback ? 0.17 : 0.1)
+    return makePixelRoi(`${side}Hand`, `${side === 'left' ? '左' : '右'}手`, bounds.minX - pad, bounds.minY - pad,
+      bounds.maxX + pad, bounds.maxY + pad, size, used, points, { fallback })
+  })
+
+  const feet = ['left', 'right'].map((side) => {
+    const names = [`${side}Ankle`, `${side}Heel`, `${side}FootIndex`]
+    const [ankle, heel, toe] = names.map((name) => landmarks[name])
+    const axis = unitVector(heel, toe)
+    const normal = { x: -axis.y, y: axis.x }
+    const length = distance(heel, toe)
+    const halfWidth = Math.max(shoulderWidth * 0.075, distance(ankle, heel) * 1.5)
+    const pad = Math.max(shoulderWidth * 0.025, length * 0.05)
+    const points = [
+      { x: heel.x + normal.x * halfWidth, y: heel.y + normal.y * halfWidth },
+      { x: heel.x - normal.x * halfWidth, y: heel.y - normal.y * halfWidth },
+      { x: toe.x + normal.x * halfWidth, y: toe.y + normal.y * halfWidth },
+      { x: toe.x - normal.x * halfWidth, y: toe.y - normal.y * halfWidth },
+      ankle,
+    ]
+    const bounds = extent(points, 'x', 'y')
+    return makePixelRoi(`${side}Foot`, `${side === 'left' ? '左' : '右'}腳`, bounds.minX - pad, bounds.minY - pad,
+      bounds.maxX + pad, bounds.maxY + pad, size, names, [ankle, heel, toe], {
+        angleRadians: Math.atan2(axis.y, axis.x),
+        displayPolygon: [
+          { x: heel.x - axis.x * pad + normal.x * (halfWidth + pad), y: heel.y - axis.y * pad + normal.y * (halfWidth + pad) },
+          { x: toe.x + axis.x * pad + normal.x * (halfWidth + pad), y: toe.y + axis.y * pad + normal.y * (halfWidth + pad) },
+          { x: toe.x + axis.x * pad - normal.x * (halfWidth + pad), y: toe.y + axis.y * pad - normal.y * (halfWidth + pad) },
+          { x: heel.x - axis.x * pad - normal.x * (halfWidth + pad), y: heel.y - axis.y * pad - normal.y * (halfWidth + pad) },
+        ],
+      })
+  })
+
+  return [head, chest, ...hands, ...feet]
+}
+
+function createPixelSubRois(landmarks, displayRois, shoulderWidth, size) {
+  const byId = Object.fromEntries(displayRois.map((roi) => [roi.id, roi]))
+  const eyesAndEars = ['leftEye', 'rightEye', 'leftEar', 'rightEar'].filter((name) => isVisible(landmarks[name]))
+  const faceNames = [...eyesAndEars, ...(isVisible(landmarks.nose) ? ['nose'] : [])]
+  const facePoints = faceNames.map((name) => landmarks[name])
+  const faceX = extent(facePoints, 'x')
+  const faceY = extent(facePoints, 'y')
+  const faceHeight = Math.max(1, faceY.max - faceY.min)
+  const nose = landmarks.nose
+  const hoodDisplay = makePixelRoi('hood', '帽子', byId.head.x * size.width, byId.head.y * size.height,
+    (byId.head.x + byId.head.width) * size.width, (byId.head.y + byId.head.height) * size.height, size, faceNames, facePoints)
+  const hood = faceNames.length >= 3
+    ? { status: 'available', reason: null, displayRoi: hoodDisplay }
+    : { status: 'unavailable', reason: '需要至少三個可見臉部關鍵點估算帽子範圍。', displayRoi: null, quality: unavailableRoiQuality(faceNames, 'landmarks_insufficient') }
+
+  const maskDisplay = faceNames.length >= 3
+    ? makePixelRoi('mask', '口罩', faceX.min - shoulderWidth * 0.08, nose.y - shoulderWidth * 0.08,
+      faceX.max + shoulderWidth * 0.08, nose.y + shoulderWidth * 0.36, size, faceNames, facePoints)
+    : null
+  const mask = maskDisplay
+    ? { status: 'available', reason: null, displayRoi: maskDisplay }
+    : { status: 'unavailable', reason: '缺少足夠可見的臉部關鍵點，無法估算口罩範圍。', displayRoi: null, quality: unavailableRoiQuality(faceNames, 'landmarks_insufficient') }
+
+  const shoulderNames = ['leftShoulder', 'rightShoulder']
+  const hipNames = ['leftHip', 'rightHip']
+  const shoulderPoints = shoulderNames.map((name) => landmarks[name])
+  const hipPoints = hipNames.map((name) => landmarks[name])
+  const shoulderCenter = midpoint(shoulderPoints[0].x, shoulderPoints[1].x)
+  const hipCenter = midpoint(hipPoints[0].x, hipPoints[1].x)
+  const shoulderY = midpoint(shoulderPoints[0].y, shoulderPoints[1].y)
+  const hipY = midpoint(hipPoints[0].y, hipPoints[1].y)
+  const zipperNames = [...shoulderNames, ...hipNames]
+  const zipperWidth = shoulderWidth * 0.18
+  const zipperDisplay = Math.abs(hipY - shoulderY) > shoulderWidth * 0.35
+    ? makePixelRoi('zipper', '拉鍊', Math.min(shoulderCenter, hipCenter) - zipperWidth, shoulderY - shoulderWidth * 0.03,
+      Math.max(shoulderCenter, hipCenter) + zipperWidth, hipY + shoulderWidth * 0.03, size, zipperNames, [...shoulderPoints, ...hipPoints], {
+        centerline: { x1: shoulderCenter, y1: shoulderY, x2: hipCenter, y2: hipY },
+      })
+    : null
+  const zipper = zipperDisplay
+    ? { status: 'available', reason: null, displayRoi: zipperDisplay, centerline: zipperDisplay.quality.centerline }
+    : { status: 'unavailable', reason: '肩膀與髖部的距離不足，無法估算前襟區域。', displayRoi: null, quality: unavailableRoiQuality(zipperNames, 'landmarks_insufficient') }
+
+  const collarNames = [...shoulderNames, 'nose']
+  const collarPoints = [...shoulderPoints, nose]
+  const collarStyleCandidates = isVisible(nose) && shoulderPoints.every(isVisible)
+    ? Object.fromEntries(Object.entries(COLLAR_ROI_STYLES).map(([style, parameters]) => {
+        const width = shoulderWidth * parameters.widthScale
+        const top = nose.y + (shoulderY - nose.y) * parameters.noseToShoulderRatio
+        const height = shoulderWidth * parameters.heightScale
+        const center = shoulderCenter + shoulderWidth * parameters.centerOffsetScale
+        const roi = makePixelRoi('collar', `領口／${parameters.label}`, center - width / 2, top,
+          center + width / 2, top + height, size, collarNames, collarPoints,
+          { source: COLLAR_ROI_CALIBRATION_VERSION, collarStyle: style })
+        return [style, roi]
+      }))
+    : null
+  // Keep the existing analysis ROI untouched; styleCandidates are for developer overlays only.
+  const collarFaceBottom = faceY.max + Math.max(faceHeight * 0.5, shoulderWidth * 0.03)
+  const collarTop = Math.max(collarFaceBottom, shoulderY - shoulderWidth * 0.06)
+  const collarBottom = shoulderY + shoulderWidth * 0.1
+  const collarDisplay = isVisible(nose) && shoulderPoints.every(isVisible) && collarBottom > collarTop
+    ? makePixelRoi('collar', '領口／扣合區', shoulderCenter - shoulderWidth * 0.32, collarTop,
+      shoulderCenter + shoulderWidth * 0.32, collarBottom, size, collarNames, collarPoints)
+    : null
+  const collar = collarDisplay
+    ? { status: 'available', reason: null, displayRoi: collarDisplay, styleCandidates: collarStyleCandidates,
+        calibrationVersion: COLLAR_ROI_CALIBRATION_VERSION }
+    : { status: 'unavailable', reason: '缺少鼻子或雙肩關鍵點，無法定位領口。', displayRoi: null, quality: unavailableRoiQuality(collarNames.filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
+
+  const suitNames = [...shoulderNames, ...hipNames, 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle']
+  const suitPoints = suitNames.map((name) => landmarks[name])
+  const fullSuitDisplay = suitPoints.every(isVisible)
+    ? (() => {
+        const x = extent(suitPoints, 'x')
+        const y = extent(suitPoints, 'y')
+        return makePixelRoi('fullSuit', '無塵衣主體', x.min - shoulderWidth * 0.14, y.min - shoulderWidth * ROI_CONFIG.subRoi.fullSuit.topMarginScale,
+          x.max + shoulderWidth * 0.14, y.max - shoulderWidth * 0.035, size, suitNames, suitPoints)
+      })()
+    : null
+  const fullSuit = fullSuitDisplay
+    ? { status: 'available', reason: null, displayRoi: fullSuitDisplay }
+    : { status: 'unavailable', reason: '需要可見肩膀、髖部、膝蓋與腳踝才能估算衣物主體範圍。', displayRoi: null, quality: unavailableRoiQuality(suitNames.filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
+
+  return { hood, mask, collar, zipper, fullSuit }
+}
+
+function createLegacyFootAnalysisRoi(id, landmarks, shoulderWidth, size) {
+  const roi = createFootRoisFromPose(landmarks, shoulderWidth).find((entry) => entry.id === id)
+  const names = [id.replace('Foot', 'Ankle'), id.replace('Foot', 'Heel'), id.replace('Foot', 'FootIndex')]
+  const points = names.map((name) => landmarks[name]).filter(Boolean)
+  return {
+    ...roi,
+    quality: createRoiQuality(roi, size, names, points, { source: 'legacy-foot-analysis' }),
+  }
+}
+
+function expandPixelRoi(roi, size, padX, padY) {
+  const expanded = makePixelRoi(roi.id, roi.label, roi.x * size.width - padX, roi.y * size.height - padY,
+    (roi.x + roi.width) * size.width + padX, (roi.y + roi.height) * size.height + padY,
+    size, roi.quality?.landmarksUsed || [], [], { source: 'expanded-analysis' })
+  expanded.quality.qualityScore = roi.quality?.qualityScore ?? expanded.quality.qualityScore
+  return expanded
+}
+
+function makePixelRoi(id, label, left, top, right, bottom, size, landmarksUsed = [], points = [], extra = {}) {
+  const raw = { x: left / size.width, y: top / size.height, width: (right - left) / size.width, height: (bottom - top) / size.height }
+  const roi = makeRoi(id, label, raw.x, raw.y, raw.width, raw.height)
+  return {
+    ...roi,
+    quality: createRoiQuality(roi, size, landmarksUsed, points, extra),
+  }
+}
+
+function createRoiQuality(roi, size, landmarksUsed = [], points = [], extra = {}) {
+  const requested = roi.quality?.requested || { x: roi.x, y: roi.y, width: roi.width, height: roi.height }
+  const requestedArea = Math.max(0, requested.width * requested.height)
+  const visibleArea = Math.max(0, roi.width * roi.height)
+  const clipped = Boolean(roi.quality?.clipped)
+  const clippedFraction = requestedArea ? Math.max(0, Math.min(1, 1 - visibleArea / requestedArea)) : 1
+  const confidences = points.map((point) => Number(point.visibility)).filter(Number.isFinite)
+  const meanVisibility = confidences.length ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length : 0
+  const valid = roi.width > 0 && roi.height > 0 && landmarksUsed.length > 0 && !clipped
+  return {
+    valid,
+    clipped,
+    overlapWarning: false,
+    qualityScore: roundQuality(meanVisibility * (1 - clippedFraction)),
+    reasonCode: !valid ? (clipped ? 'roi_clipped' : 'roi_invalid') : extra.fallback ? 'landmark_fallback' : 'ok',
+    landmarksUsed: [...new Set(landmarksUsed)],
+    requested,
+    pixelBounds: { x: Math.round(roi.x * size.width), y: Math.round(roi.y * size.height), width: Math.round(roi.width * size.width), height: Math.round(roi.height * size.height) },
+    ...(extra.angleRadians !== undefined ? { angleRadians: extra.angleRadians } : {}),
+    ...(extra.displayPolygon ? { displayPolygon: extra.displayPolygon.map(({ x, y }) => ({ x: clampUnit(x / size.width), y: clampUnit(y / size.height) })) } : {}),
+    ...(extra.centerline ? { centerline: extra.centerline } : {}),
+    ...(extra.source ? { geometrySource: extra.source } : {}),
+  }
+}
+
+function unavailableRoiQuality(landmarksUsed, reasonCode) {
+  return { valid: false, clipped: false, overlapWarning: false, qualityScore: 0, reasonCode, landmarksUsed: [...landmarksUsed] }
+}
+
+function attachOverlapWarnings(rois, warnings) {
+  for (const roi of rois) {
+    if (roi?.quality) roi.quality.overlapWarning = warnings.some(({ roiIds }) => roiIds.includes(roi.id))
+  }
+}
+
+function positiveSize(value) { return Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 1 }
+function extent(points, axis, secondAxis = null) {
+  const xs = points.map((point) => secondAxis ? point.x : point[axis])
+  const ys = secondAxis ? points.map((point) => point[secondAxis]) : null
+  return secondAxis
+    ? { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) }
+    : { min: Math.min(...xs), max: Math.max(...xs) }
+}
+function distance(first, second) { return Math.hypot(second.x - first.x, second.y - first.y) }
+function unitVector(first, second) {
+  if (!first || !second) return { x: 0, y: 1 }
+  const length = distance(first, second) || 1
+  return { x: (second.x - first.x) / length, y: (second.y - first.y) / length }
+}
+function roundQuality(value) { return Math.round(Math.max(0, Math.min(1, value)) * 1000) / 1000 }
 
 export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getShoulderWidth(landmarks)) {
   const head = mainRois.find(({ id }) => id === 'head')
@@ -295,6 +786,14 @@ export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getSh
       })()
     : createUnavailableSubRoi('zipper', 'ZIPPER', '肩膀與髖部的垂直距離不足，無法可靠估算前襟拉鍊範圍。')
 
+  const collarFaceBottom = nose ? nose.y + shoulderWidth * 0.035 : null
+  const collarTop = collarFaceBottom === null ? null : Math.max(collarFaceBottom, shoulderY - shoulderWidth * 0.06)
+  const collarBottom = shoulderY + shoulderWidth * 0.1
+  const collar = Number.isFinite(collarTop) && collarBottom > collarTop
+    ? createAvailableSubRoi('collar', 'COLLAR', shoulderCenter - shoulderWidth * 0.32, collarTop,
+      shoulderWidth * 0.64, collarBottom - collarTop)
+    : createUnavailableSubRoi('collar', 'COLLAR', '領口被口罩區遮蔽或臉部／肩部關鍵點不足。')
+
   const suitLandmarkNames = [
     'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip',
     'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle',
@@ -316,7 +815,7 @@ export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getSh
       })()
     : createUnavailableSubRoi('fullSuit', 'FULL SUIT', '需要完整可見的肩膀、髖部、膝蓋與腳踝，才能框出連身衣下半部。')
 
-  return { hood, mask, zipper, fullSuit }
+  return { hood, mask, collar, zipper, fullSuit }
 }
 
 function createAvailableSubRoi(id, label, x, y, width, height, metadata = {}) {
@@ -362,9 +861,35 @@ function extendPoint(point, direction, distance) {
 }
 
 function makeRoi(id, label, x, y, width, height) {
-  const safeWidth = clampUnit(width)
-  const safeHeight = clampUnit(height)
-  return normalizeRoi({ id, label, x: clampUnit(x, 1 - safeWidth), y: clampUnit(y, 1 - safeHeight), width: safeWidth, height: safeHeight })
+  const right = x + width
+  const bottom = y + height
+  const clippedLeft = Math.max(0, x)
+  const clippedTop = Math.max(0, y)
+  const clippedRight = Math.min(1, right)
+  const clippedBottom = Math.min(1, bottom)
+  return normalizeRoi({
+    id, label,
+    x: clippedLeft,
+    y: clippedTop,
+    width: Math.max(0, clippedRight - clippedLeft),
+    height: Math.max(0, clippedBottom - clippedTop),
+    quality: {
+      clipped: x < 0 || y < 0 || right > 1 || bottom > 1,
+      requested: { x, y, width, height },
+    },
+  })
+}
+
+function getOverlapWarnings(rois, firstId, secondId) {
+  const first = rois.find((roi) => roi.id === firstId)
+  const second = rois.find((roi) => roi.id === secondId)
+  if (!first || !second) return []
+  const width = Math.max(0, Math.min(first.x + first.width, second.x + second.width) - Math.max(first.x, second.x))
+  const height = Math.max(0, Math.min(first.y + first.height, second.y + second.height) - Math.max(first.y, second.y))
+  const intersection = width * height
+  if (!intersection) return []
+  const smallerArea = Math.min(first.width * first.height, second.width * second.height)
+  return [{ roiIds: [firstId, secondId], intersectionOverSmallerRoi: smallerArea ? intersection / smallerArea : 0 }]
 }
 
 function averagePoint(points) {

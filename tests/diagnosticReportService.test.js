@@ -6,6 +6,7 @@ import {
   exportLatestDiagnosticReport,
   getLatestDiagnosticReport,
   recordDiagnosticDecision,
+  recordDiagnosticSpatialComparison,
   setLatestDiagnosticReport,
 } from '../src/services/diagnostics/diagnosticReportService.js'
 
@@ -18,7 +19,7 @@ test('creates a parseable diagnostic JSON with normalized and pixel ROI bounds, 
   })
   const serialized = JSON.stringify(report)
   const parsed = JSON.parse(serialized)
-  assert.equal(parsed.reportVersion, '1.1.0')
+  assert.equal(parsed.reportVersion, '1.3.0')
   assert.equal(parsed.rois.main[0].pixels.x, 120)
   assert.equal(parsed.rois.main[0].pixels.height, 320)
   assert.equal(parsed.rois.sub[1].validity, 'unavailable')
@@ -26,6 +27,54 @@ test('creates a parseable diagnostic JSON with normalized and pixel ROI bounds, 
   assert.equal(parsed.featureAnalysis.status, 'not_run')
   assert.equal(parsed.validation.status, 'not_run')
   assert.equal(serialized.includes('secret'), false)
+})
+
+test('stores experimental wear-rule evidence beside the diagnostic without changing the baseline decision', () => {
+  setLatestDiagnosticReport(createDiagnosticReport({ image: { width: 100, height: 100 } }))
+  const experimental = { overallStatus: 'UNKNOWN', rules: { mask: {
+    status: 'UNKNOWN', implementationStatus: 'NOT_IMPLEMENTED',
+    observedEvidence: { maskCoverageGeometry: { status: 'PASS_CANDIDATE', reasonCode: 'candidate_only' } },
+  } } }
+  const report = recordDiagnosticDecision({ source: 'ai', overallStatus: 'PASS', status: 'PASS', items: {}, regions: {} }, {}, experimental)
+  assert.equal(report.decision.overall, 'PASS')
+  assert.equal(report.wearEvidenceRuleExperiment.overallStatus, 'UNKNOWN')
+  assert.equal(report.wearEvidenceRuleExperiment.rules.mask.implementationStatus, 'NOT_IMPLEMENTED')
+  assert.equal(report.wearEvidenceRuleExperiment.rules.mask.observedEvidence.maskCoverageGeometry.status, 'PASS_CANDIDATE')
+})
+
+test('exports both display and analysis ROI layers with their quality evidence', () => {
+  const quality = { valid: true, clipped: false, overlapWarning: true, qualityScore: 0.87, reasonCode: 'ok', landmarksUsed: ['leftWrist'] }
+  const report = createDiagnosticReport({
+    image: { width: 800, height: 1400 },
+    roiSet: {
+      sourceSize: { width: 800, height: 1400 },
+      mainRois: [{ id: 'leftHand', x: 0.2, y: 0.3, width: 0.1, height: 0.1, quality }],
+      displayRois: [{ id: 'leftHand', x: 0.21, y: 0.31, width: 0.08, height: 0.08, quality }],
+      subRois: { zipper: { status: 'unavailable', reason: 'landmarks_insufficient', quality } },
+      displaySubRois: { zipper: { status: 'unavailable', reason: 'landmarks_insufficient', quality } },
+      quality: { valid: true }, displayQuality: { valid: false, warnings: [] },
+    },
+  })
+  assert.deepEqual(report.roiGeometry.analysisMain[0].normalized, { x: 0.2, y: 0.3, width: 0.1, height: 0.1 })
+  assert.deepEqual(report.roiGeometry.displayMain[0].normalized, { x: 0.21, y: 0.31, width: 0.08, height: 0.08 })
+  assert.equal(report.roiGeometry.analysisMain[0].quality.reasonCode, 'ok')
+  assert.equal(report.roiGeometry.displaySub[0].quality.overlapWarning, true)
+  assert.deepEqual(report.roiGeometry.displayQuality, { valid: false, warnings: [] })
+})
+
+test('stores spatial A/B/C evidence, photo person detections, and person timing in the diagnostic JSON', () => {
+  setLatestDiagnosticReport(createDiagnosticReport({ image: { width: 640, height: 960 } }))
+  const comparison = { diagnosticOnly: true, coordinateSpace: 'oriented-source-pixels', A: { associations: [] }, B: { associations: [] }, C: { fusedAnalysisRois: { leftHand: { x: 1, y: 2, width: 3, height: 4 } } } }
+  recordDiagnosticSpatialComparison(comparison, {
+    personDetection: { modelVersion: 'person-test', inferenceMs: 11, totalMs: 17 },
+    ppeDetection: { available: true, modelVersion: 'ppe-test', detections: [], inferenceMs: 19 },
+  })
+  const report = getLatestDiagnosticReport()
+  assert.deepEqual(report.spatialComparison, comparison)
+  assert.equal(report.system.personModelVersion, 'person-test')
+  assert.equal(report.ppeDetection.modelVersion, 'ppe-test')
+  assert.equal(report.performance.personYoloInferenceMs, 11)
+  assert.equal(report.performance.personYoloTotalMs, 17)
 })
 
 test('converts non-finite report values to null and never replaces an AI report with manual simulation', () => {
@@ -171,7 +220,7 @@ test('copying diagnostic JSON requires a user initiated clipboard API call', asy
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (value) => { copied = value } } } })
   try {
     assert.equal((await copyLatestDiagnosticReport()).status, 'copied')
-    assert.equal(JSON.parse(copied).reportVersion, '1.1.0')
+    assert.equal(JSON.parse(copied).reportVersion, '1.3.0')
   } finally {
     if (saved) Object.defineProperty(globalThis, 'navigator', saved)
     else delete globalThis.navigator

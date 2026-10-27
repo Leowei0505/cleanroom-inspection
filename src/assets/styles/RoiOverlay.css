@@ -16,6 +16,16 @@
   stroke-width:2px;
 }
 
+.roi-overlay--analysis .roi-overlay__rectangle {
+  fill-opacity:0;
+  stroke-dasharray:2.5 1.8;
+  stroke-width:1.5px;
+}
+
+.roi-overlay--analysis .roi-overlay__label {
+  fill:#f5c8ff;
+}
+
 .roi-overlay__label {
   fill:#fff;
   font-family:system-ui,sans-serif;

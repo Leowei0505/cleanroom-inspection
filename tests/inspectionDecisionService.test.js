@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createInspectionRoiSetFromPose } from '../src/services/ai/roiService.js'
+import { createFootRoisFromPose, createInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, inspectInspectionRoiQuality, ROI_CONFIG, validateCompleteBody } from '../src/services/ai/roiService.js'
+import { applyRoiCalibration } from '../src/services/ai/roiCalibrationService.js'
+import { ROI_CALIBRATION_EXPERIMENT_PARAMETERS, ROI_CALIBRATION_EXPERIMENT_VERSION } from '../src/config/roiCalibrationExperiment.js'
+import { COLLAR_ROI_CALIBRATION_VERSION, COLLAR_ROI_STYLES } from '../src/config/collarRoiCalibration.js'
 import { cropRoiImage, getRoiPixelBounds } from '../src/services/ai/roiCropService.js'
 import { getInspectionItemStatuses, getOverallInspectionStatus, hasExplicitInspectionItemStatuses, hasOnlyKnownInspectionStatuses } from '../src/services/inspectionPersistenceGuard.js'
 import {
@@ -37,12 +40,14 @@ function fullBodyLandmarks() {
 const itemStatuses = (status) => Object.fromEntries(
   ['hood', 'mask', 'suit', 'gloves', 'shoes'].map((key) => [key, { status }]),
 )
+const createTestRoiSet = (landmarks = fullBodyLandmarks()) => createInspectionRoiSetFromPose(landmarks, { width: 800, height: 1400 })
 
  test('keeps six main dynamic ROIs and creates normalized, person-relative sub-ROIs', () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   assert.deepEqual(roiSet.mainRois.map(({ id }) => id), ['head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'])
-  assert.deepEqual(Object.keys(roiSet.subRois), ['hood', 'mask', 'zipper', 'fullSuit'])
-  assert.deepEqual(Object.keys(roiSet), ['coordinateSystem', 'shoulderWidth', 'head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'mainRois', 'subRois', 'timings'])
+  assert.deepEqual(Object.keys(roiSet.subRois), ['hood', 'mask', 'collar', 'zipper', 'fullSuit'])
+  assert.deepEqual(Object.keys(roiSet), ['coordinateSystem', 'shoulderWidth', 'sourceSize', 'head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'mainRois', 'analysisRois', 'displayRois', 'subRois', 'displaySubRois', 'quality', 'displayQuality', 'timings'])
+  assert.equal(roiSet.quality.valid, true)
   assert.ok(Object.values(roiSet.subRois).every(({ status, roi }) => status === 'available' && roi))
   for (const roi of [...roiSet.mainRois, ...Object.values(roiSet.subRois).map(({ roi }) => roi)]) {
     assert.ok(roi.x >= 0 && roi.y >= 0 && roi.width > 0 && roi.height > 0)
@@ -52,6 +57,138 @@ const itemStatuses = (status) => Object.fromEntries(
   assert.ok(roiSet.timings.subRoiMs >= 0)
 })
 
+test('scales pixel ROIs with source size while keeping normalized coordinates stable and foot analysis unchanged', () => {
+  const landmarks = fullBodyLandmarks()
+  const small = createInspectionRoiSetFromPose(landmarks, { width: 800, height: 1400 })
+  const large = createInspectionRoiSetFromPose(landmarks, { width: 1600, height: 2800 })
+  for (const id of ['head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']) {
+    const smallDisplay = small.displayRois.find((roi) => roi.id === id)
+    const largeDisplay = large.displayRois.find((roi) => roi.id === id)
+    assert.ok(Math.abs(smallDisplay.x - largeDisplay.x) < 1e-12)
+    assert.ok(Math.abs(smallDisplay.width - largeDisplay.width) < 1e-12)
+    assert.equal(largeDisplay.quality.pixelBounds.width, smallDisplay.quality.pixelBounds.width * 2)
+    assert.equal(large.mainRois.find((roi) => roi.id === id).quality.valid, true)
+  }
+  const legacyFeet = createFootRoisFromPose(landmarks)
+  for (const id of ['leftFoot', 'rightFoot']) {
+    const pickBounds = ({ x, y, width, height }) => ({ x, y, width, height })
+    const analysis = small.mainRois.find((roi) => roi.id === id)
+    const display = small.displayRois.find((roi) => roi.id === id)
+    assert.deepEqual(pickBounds(analysis), pickBounds(legacyFeet.find((roi) => roi.id === id)))
+    assert.equal(analysis.quality.displayPolygon, undefined)
+    assert.equal(display.quality.displayPolygon.length, 4)
+    assert.ok(display.quality.displayPolygon.every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1))
+  }
+  for (const roi of [...small.displayRois, ...small.mainRois, ...Object.values(small.displaySubRois).map((entry) => entry.displayRoi).filter(Boolean)]) {
+    for (const key of ['valid', 'clipped', 'overlapWarning', 'qualityScore', 'reasonCode', 'landmarksUsed']) assert.ok(key in roi.quality)
+  }
+})
+
+test('uses calibrated multi-point hand candidates as active analysis ROIs without changing display or shoe ROIs', () => {
+  const landmarks = fullBodyLandmarks()
+  const sourceSize = { width: 800, height: 1400 }
+  const active = createInspectionRoiSetFromPose(landmarks, sourceSize)
+  const candidates = createMultiPointPoseCandidateRois(landmarks, sourceSize, { mainRois: [], subRois: {} })
+  const candidateById = Object.fromEntries(candidates.candidateRois.map((candidate) => [candidate.id, candidate]))
+
+  for (const [id, key] of [['leftHand', 'leftGloveBox'], ['rightHand', 'rightGloveBox']]) {
+    const candidate = candidateById[id]
+    const expected = applyRoiCalibration(candidate.analysisBounds, ROI_CALIBRATION_EXPERIMENT_PARAMETERS[key])
+    const actual = active.analysisRois.find((roi) => roi.id === id)
+    assert.deepEqual({ x: actual.x, y: actual.y, width: actual.width, height: actual.height }, expected)
+    assert.equal(actual.calibrationVersion, ROI_CALIBRATION_EXPERIMENT_VERSION)
+    assert.equal(actual.quality.geometrySource, `calibrated-multipoint-hand-${ROI_CALIBRATION_EXPERIMENT_VERSION}`)
+    assert.ok(actual.quality.pixelBounds.width > 0 && actual.quality.pixelBounds.height > 0)
+  }
+
+  assert.deepEqual(
+    active.analysisRois.filter(({ id }) => id.endsWith('Foot')).map(({ x, y, width, height }) => ({ x, y, width, height })),
+    createFootRoisFromPose(landmarks).map(({ x, y, width, height }) => ({ x, y, width, height })),
+  )
+  const displayHand = active.displayRois.find(({ id }) => id === 'leftHand')
+  const analysisHand = active.analysisRois.find(({ id }) => id === 'leftHand')
+  assert.equal(displayHand.quality.valid, true)
+  assert.notDeepEqual(
+    { x: displayHand.x, y: displayHand.y, width: displayHand.width, height: displayHand.height },
+    { x: analysisHand.x, y: analysisHand.y, width: analysisHand.width, height: analysisHand.height },
+  )
+})
+
+test('extends the fullSuit display and analysis crop above the shoulders to include the collar', () => {
+  const sourceSize = { width: 800, height: 1400 }
+  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks(), sourceSize)
+  const display = roiSet.displaySubRois.fullSuit.displayRoi
+  const analysis = roiSet.subRois.fullSuit.roi
+  const shoulderTopPx = 0.27 * sourceSize.height
+  const shoulderWidthPx = 0.3 * sourceSize.width
+  const expectedDisplayTopPx = shoulderTopPx - shoulderWidthPx * ROI_CONFIG.subRoi.fullSuit.topMarginScale
+
+  assert.ok(Math.abs(display.y * sourceSize.height - expectedDisplayTopPx) < 1e-8)
+  assert.ok(analysis.y < display.y)
+  assert.ok(display.y < 0.27)
+})
+
+test('creates an independently selectable collar ROI from the nose and shoulder line', () => {
+  const roiSet = createTestRoiSet()
+  const collar = roiSet.subRois.collar
+  const display = roiSet.displaySubRois.collar.displayRoi
+  const shouldersY = (fullBodyLandmarks().leftShoulder.y + fullBodyLandmarks().rightShoulder.y) / 2
+
+  assert.equal(collar.status, 'available')
+  assert.equal(collar.roi.id, 'collar')
+  assert.equal(display.id, 'collar')
+  assert.ok(collar.roi.y < shouldersY)
+  assert.ok(collar.roi.y + collar.roi.height > shouldersY)
+  assert.ok(roiSet.quality.valid)
+})
+
+test('provides two person-scaled collar ROI presets matching the user-marked collar styles', () => {
+  const roiSet = createTestRoiSet()
+  const collar = roiSet.displaySubRois.collar
+  const { nose, leftShoulder, rightShoulder } = fullBodyLandmarks()
+  const shoulderWidth = Math.abs(rightShoulder.x - leftShoulder.x)
+  const shoulderY = (leftShoulder.y + rightShoulder.y) / 2
+
+  assert.equal(collar.calibrationVersion, COLLAR_ROI_CALIBRATION_VERSION)
+  for (const [style, parameters] of Object.entries(COLLAR_ROI_STYLES)) {
+    const roi = collar.styleCandidates[style]
+    assert.ok(roi.quality.valid)
+    assert.ok(Math.abs(roi.width - shoulderWidth * parameters.widthScale) < 1e-12)
+    assert.ok(Math.abs(roi.y - (nose.y + (shoulderY - nose.y) * parameters.noseToShoulderRatio)) < 1e-12)
+    assert.ok(Math.abs(roi.height - shoulderWidth * parameters.heightScale * 800 / 1400) < 1e-12)
+  }
+  assert.notDeepEqual(collar.styleCandidates.integrated, collar.styleCandidates.separate)
+})
+
+test('rejects off-frame landmarks before ROI construction can clip them back into bounds', () => {
+  const landmarks = fullBodyLandmarks()
+  landmarks.rightWrist.x = 1.02
+  assert.deepEqual(validateCompleteBody(landmarks), { valid: false, reason: 'landmark_out_of_frame', missing: ['rightWrist'] })
+})
+
+test('clips generated ROI to the actual image edge and records the lost area', () => {
+  const landmarks = fullBodyLandmarks()
+  landmarks.leftFootIndex.x = 1
+  const roiSet = createTestRoiSet(landmarks)
+  const leftFoot = roiSet.leftFoot
+  assert.equal(leftFoot.quality.clipped, true)
+  assert.ok(leftFoot.x + leftFoot.width <= 1)
+  assert.equal(roiSet.quality.valid, false)
+  assert.ok(roiSet.quality.clipped.includes('leftFoot'))
+})
+
+test('reports bilateral ROI overlap as a warning without treating it as invalid', () => {
+  const base = createTestRoiSet()
+  const quality = inspectInspectionRoiQuality([
+    ...base.mainRois.filter(({ id }) => !['leftHand', 'rightHand'].includes(id)),
+    { id: 'leftHand', x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+    { id: 'rightHand', x: 0.5, y: 0.4, width: 0.2, height: 0.2 },
+  ], base.subRois)
+  assert.equal(quality.valid, true)
+  assert.equal(quality.warnings[0].roiIds.join(','), 'leftHand,rightHand')
+  assert.ok(quality.warnings[0].intersectionOverSmallerRoi > 0)
+})
+
 test('marks sub-ROIs unavailable when their supporting landmarks are inadequate', () => {
   const landmarks = fullBodyLandmarks()
   landmarks.leftEar.visibility = 0
@@ -59,7 +196,7 @@ test('marks sub-ROIs unavailable when their supporting landmarks are inadequate'
   landmarks.leftEye.visibility = 0
   landmarks.rightEye.visibility = 0
   landmarks.leftKnee.visibility = 0
-  const roiSet = createInspectionRoiSetFromPose(landmarks)
+  const roiSet = createTestRoiSet(landmarks)
   assert.equal(roiSet.subRois.hood.status, 'unavailable')
   assert.equal(roiSet.subRois.mask.status, 'unavailable')
   assert.equal(roiSet.subRois.fullSuit.status, 'unavailable')
@@ -74,7 +211,7 @@ test('rule engine returns PASS only when all five items pass, NG if any item fai
 })
 
 test('unconfigured inference with explicit UNKNOWN results remains persistable', async () => {
-  const decision = await runInspectionDecision({ image: {}, roiSet: createInspectionRoiSetFromPose(fullBodyLandmarks()) })
+  const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
   assert.equal(decision.status, 'UNKNOWN')
   assert.equal(decision.timings.aiModelsConfigured, false)
   assert.ok(Object.values(decision.items).every((item) => item.status === 'UNKNOWN' && item.passed === undefined))
@@ -83,7 +220,7 @@ test('unconfigured inference with explicit UNKNOWN results remains persistable',
 })
 
 test('left and right glove decisions remain independent', async () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   const result = await analyzeGlove({
     image: {},
     roiSet,
@@ -99,7 +236,7 @@ test('left and right glove decisions remain independent', async () => {
 })
 
 test('left and right shoe decisions stay independent and NG remains NG alongside other PASS items', async () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   const result = await runInspectionDecision({
     image: { width: 200, height: 100 },
     roiSet,
@@ -146,7 +283,7 @@ test('missing or invalid foot ROI cannot be classified as PASS', async () => {
 })
 
 test('zipper is UNKNOWN when FullSuit is not PASS, while preserving raw model output', async () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   const result = await analyzeSuit({
     image: { width: 200, height: 100 },
     roiSet,
@@ -178,7 +315,7 @@ test('manual simulations are never persistable; a complete real decision can be'
 })
 
 test('demo region metadata survives the existing adapter and decision result', async () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   const result = await analyzeGlove({
     image: {},
     roiSet,
@@ -229,7 +366,7 @@ test('normalized ROI crop maps to image pixels and preserves its aspect ratio', 
 })
 
 test('adapter crop and inference timings are returned separately', async () => {
-  const roiSet = createInspectionRoiSetFromPose(fullBodyLandmarks())
+  const roiSet = createTestRoiSet()
   const adapters = Object.fromEntries(
     ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
       .map((id) => [id, async ({ image, sourceImage, pixelBounds, roi }) => {

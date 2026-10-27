@@ -2,10 +2,10 @@ import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 
-const REPORT_VERSION = '1.1.0'
+const REPORT_VERSION = '1.3.0'
 let latestReport = null
 
-export function createDiagnosticReport({ image, pose, roiSet, timings = {}, decision = null, photoDecodeMs = null } = {}) {
+export function createDiagnosticReport({ image, pose, roiSet, timings = {}, decision = null, cameraPositioning = null, ppeDetection = null, photoDecodeMs = null } = {}) {
   const now = new Date()
   const width = finiteOrNull(image?.width)
   const height = finiteOrNull(image?.height)
@@ -30,16 +30,27 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
       modelVersion: 'MobileNetV3-Small (project asset version not declared)',
       modelRuntime: runtime,
       referenceVersion: null,
+      personModelVersion: cameraPositioning?.modelVersion || null,
+      ppeModelVersion: ppeDetection?.modelVersion || null,
     },
     photo: {
       imageWidth: width,
       imageHeight: height,
+      inferenceWidth: finiteOrNull(image?.inferenceWidth || image?.drawable?.width),
+      inferenceHeight: finiteOrNull(image?.inferenceHeight || image?.drawable?.height),
+      coordinateTransform: image?.coordinateTransform || null,
       orientation: width && height ? (width >= height ? 'landscape' : 'portrait') : null,
       imageSource: image?.source || null,
       captureTimestamp: image?.capturedAt || (image?.source === 'camera-capture' ? now.toISOString() : null),
     },
     pose: {
       success: pose?.detected ?? null,
+      coordinateSystem: pose?.coordinateSystem || null,
+      sourceSize: pose?.sourceSize || null,
+      inferenceSize: pose?.inferenceSize || null,
+      canonicalSourceSize: pose?.canonicalSourceSize || null,
+      analysisInputSize: pose?.analysisInputSize || null,
+      analysisToSourceTransform: pose?.analysisToSourceTransform || null,
       completeBody: pose?.validation?.valid ?? (pose?.detected ? true : null),
       landmarkReliability: visibleLandmarks === null ? null : { visibleLandmarkCount: visibleLandmarks, totalLandmarkCount: landmarkValues.length, visibilityThreshold: 0.5 },
       inferenceMs: finiteOrNull(pose?.inferenceMs),
@@ -47,7 +58,21 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
       initializationMs: finiteOrNull(timings.poseInitializationMs),
       failureReasons: [pose?.reason, pose?.validation?.reason, pose?.error?.message, pose?.segmentationMaskError].filter(Boolean),
     },
-    rois: { main: mainRois, sub: subRois },
+    rois: { main: mainRois, sub: subRois, quality: roiSet?.quality || null },
+    roiGeometry: {
+      sourceSize: roiSet?.sourceSize || { width, height },
+      analysisMain: mainRois,
+      analysisSub: subRois,
+      displayMain: (roiSet?.displayRois || []).map((roi) => serializeRoi(roi, width, height)),
+      displaySub: Object.entries(roiSet?.displaySubRois || {}).map(([key, entry]) => entry?.displayRoi
+        ? serializeRoi({ ...entry.displayRoi, key }, width, height, entry)
+        : { id: key, normalized: null, pixels: null, validity: 'unavailable', qualityWarning: entry?.reason || null, quality: entry?.quality || null }),
+      displayQuality: roiSet?.displayQuality || null,
+    },
+    cameraPositioning: cameraPositioning ? cleanJson(cameraPositioning) : { status: 'not_run' },
+    ppeDetection: ppeDetection ? serializePpeDetection(ppeDetection) : { status: 'not_run' },
+    spatialComparison: { status: 'not_run', diagnosticOnly: true },
+    wearEvidenceRuleExperiment: { status: 'not_run' },
     featureAnalysis: {
       status: 'not_run',
       method: null,
@@ -72,6 +97,12 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
       fusionMs: sumRegionEvidenceTiming(decision?.regions, 'fusionMs'),
       uiUpdateMs: finiteOrNull(decision?.timings?.uiUpdateMs), totalProcessingMs: finiteOrNull(decision?.timings?.endToEndMs),
       coldStartMs: finiteOrNull(timings.coldStartMs), warmInferenceMs: finiteOrNull(timings.warmInferenceMs),
+      cameraPreviewFps: finiteOrNull(cameraPositioning?.previewFps),
+      personYoloInferenceMs: finiteOrNull(cameraPositioning?.personYoloInferenceMs),
+      livePoseInferenceMs: finiteOrNull(cameraPositioning?.poseInferenceMs),
+      ppeYoloInferenceMs: finiteOrNull(ppeDetection?.inferenceMs),
+      ppeYoloPreprocessingMs: finiteOrNull(ppeDetection?.preprocessMs),
+      ppeYoloTotalMs: finiteOrNull(ppeDetection?.totalMs),
     },
   })
 }
@@ -85,9 +116,15 @@ export function getLatestDiagnosticReport() {
   return latestReport ? cleanJson(latestReport) : null
 }
 
-export function recordDiagnosticDecision(decision, timings = {}) {
+export function recordDiagnosticDecision(decision, timings = {}, wearEvidenceRules = null) {
   if (!latestReport || decision?.source === 'manual_simulation') return getLatestDiagnosticReport()
   latestReport.decision = serializeDecision(decision)
+  latestReport.wearEvidenceRuleExperiment = wearEvidenceRules ? cleanJson(wearEvidenceRules) : { status: 'not_run' }
+  if (decision?.decisionMode === 'teacher_yolo_pose_experiment') {
+    latestReport.system.personModelVersion = decision.yoloPoseFusion?.personModelVersion || latestReport.cameraPositioning?.modelVersion || null
+    latestReport.system.ppeModelVersion = decision.yoloPoseFusion?.modelVersion || null
+    latestReport.ppeDetection = serializePpeDetection(decision.yoloPoseFusion)
+  }
   if (decision?.decisionMode === 'demo') {
     latestReport.system.modelVersion = 'torchvision MobileNetV3-Small ImageNet-1K · 576-D ONNX'
     latestReport.system.referenceVersion = decision.referenceVersion || null
@@ -103,6 +140,12 @@ export function recordDiagnosticDecision(decision, timings = {}) {
     ruleEngineMs: finiteOrNull(decision?.timings?.ruleEngineMs),
     uiUpdateMs: finiteOrNull(timings.uiUpdateMs),
     totalProcessingMs: finiteOrNull(timings.totalProcessingMs ?? decision?.timings?.endToEndMs),
+    ppeYoloInferenceMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.inferenceMs),
+    ppeYoloPreprocessingMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.preprocessMs),
+    ppeYoloTotalMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.totalMs),
+    cameraPreviewFps: finiteOrNull(latestReport.cameraPositioning?.previewFps),
+    personYoloInferenceMs: finiteOrNull(latestReport.cameraPositioning?.personYoloInferenceMs),
+    livePoseInferenceMs: finiteOrNull(latestReport.cameraPositioning?.poseInferenceMs),
   })
   latestReport.generatedAt = new Date().toISOString()
   return getLatestDiagnosticReport()
@@ -153,6 +196,19 @@ export function recordDiagnosticFeatureAnalysis(comparison) {
     patchAnalysisMs: finiteOrNull(comparison.timings?.handPatchDistanceMs),
   })
   latestReport.generatedAt = new Date().toISOString()
+}
+
+export function recordDiagnosticSpatialComparison(comparison, { personDetection = null, ppeDetection = null } = {}) {
+  if (!latestReport || !comparison) return getLatestDiagnosticReport()
+  latestReport.spatialComparison = cleanJson(comparison)
+  if (ppeDetection) latestReport.ppeDetection = serializePpeDetection(ppeDetection)
+  if (personDetection) {
+    latestReport.system.personModelVersion = personDetection.modelVersion || null
+    latestReport.performance.personYoloInferenceMs = finiteOrNull(personDetection.inferenceMs)
+    latestReport.performance.personYoloTotalMs = finiteOrNull(personDetection.totalMs)
+  }
+  latestReport.generatedAt = new Date().toISOString()
+  return getLatestDiagnosticReport()
 }
 
 export async function exportLatestDiagnosticReport() {
@@ -229,6 +285,8 @@ function serializeDecision(decision) {
     source: decision?.source === 'manual_simulation' ? 'manual_simulation' : decision?.source || 'ai',
     method: decision?.source === 'manual_simulation' ? 'manual_simulation' : decision?.method || null,
     decisionMode: decision?.decisionMode || null,
+    baselineDecision: decision?.baselineDecision || null,
+    yoloPoseFusion: decision?.yoloPoseFusion || null,
     classifierMethod: decision?.classifierMethod || null,
     thresholdVersion: decision?.thresholdVersion || null,
     referenceVersion: decision?.referenceVersion || null,
@@ -247,6 +305,33 @@ function serializeDecision(decision) {
   })
 }
 
+function serializePpeDetection(value) {
+  if (!value) return { status: 'not_run' }
+  return cleanJson({
+    status: value.available ? (value.detections?.length ? 'completed_with_detections' : 'completed_zero_detections') : 'inference_error',
+    modelVersion: value.modelVersion || null,
+    modelSha256: value.modelSha256 || null,
+    inputName: value.inputName || null,
+    inputShape: value.inputShape || null,
+    outputName: value.outputName || null,
+    outputShape: value.outputShape || null,
+    classNames: value.classNames || null,
+    confidenceThreshold: finiteOrNull(value.confidenceThreshold),
+    nmsIouThreshold: finiteOrNull(value.nmsIouThreshold),
+    detections: value.detections || [],
+    reasonCode: value.reasonCode || null,
+    error: value.error || null,
+    preprocessMs: finiteOrNull(value.preprocessMs),
+    inferenceMs: finiteOrNull(value.inferenceMs),
+    totalMs: finiteOrNull(value.totalMs),
+    sourceSize: value.sourceSize || null,
+    inferenceSize: value.inferenceSize || null,
+    coordinateTransform: value.coordinateTransform || null,
+    inferencePixelDetections: value.inferencePixelDetections || null,
+    letterbox: value.letterbox || null,
+  })
+}
+
 function serializeRoi(roi, imageWidth, imageHeight, entry = null) {
   const x = finiteOrNull(roi?.x)
   const y = finiteOrNull(roi?.y)
@@ -261,6 +346,7 @@ function serializeRoi(roi, imageWidth, imageHeight, entry = null) {
     height: valid ? height : null,
     validity: entry?.status === 'unavailable' ? 'unavailable' : valid ? 'valid' : 'invalid',
     qualityWarning: entry?.reason || (valid ? null : 'ROI 座標缺失或超出 normalized 範圍。'),
+    quality: roi?.quality || null,
   })
 }
 

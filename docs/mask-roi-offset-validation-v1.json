@@ -1,0 +1,56 @@
+{
+  "reportVersion": "mask-roi-offset-validation-v1",
+  "createdAt": "2026-10-27",
+  "purpose": "Offline A/B check of two user-confirmed mask ROI movements; no inference configuration changed.",
+  "inferenceChanged": false,
+  "coordinateSpace": "oriented source image pixels; normalized ROI converted with production getRoiPixelBounds semantics",
+  "runtime": {
+    "runtime": "Project browser implementation",
+    "featureExtractor": "inferMobileNetEmbeddingFromImage",
+    "cropper": "cropRoiImage",
+    "comparison": "compareEmbeddingToDemoReferences",
+    "modelVersion": "torchvision-mobilenet_v3_small-imagenet1k_v1-features-onnx-v1",
+    "preprocessingVersion": "rgb-letterbox-224-imagenet-normalize-v1",
+    "referenceSet": "front.mask",
+    "referenceCount": 4,
+    "threshold": 0.65
+  },
+  "limitations": [
+    "Two images only; these results do not validate a shared ROI rule or generalization.",
+    "Cosine similarity is not a mask-compliance probability.",
+    "The source folders are NG, but the manual mask review labels for both images are presence=YES, nose=YES, mouth=YES; folder labels were not used as mask labels.",
+    "Recomputed current-ROI scores differ slightly from saved historical app scores (under 0.004), so historical scores are retained separately for traceability."
+  ],
+  "samples": [
+    {
+      "sourceId": "eddaae3ef015400906b142770a57d27efa67b6f98f4abcdbb0c1cd10dedc6362",
+      "relativePath": "Test1021/NG/b4a4b09d-c0ac-4de6-a87c-a45beddeb1f5.jpg",
+      "imageSize": [2592, 1944],
+      "manualMaskLabel": "PASS",
+      "manualEvidence": { "maskPresence": "YES", "coversNose": "YES", "coversMouth": "YES" },
+      "historicalApp": { "score": 0.5519, "status": "NG", "threshold": 0.65 },
+      "roiChange": { "direction": "UP", "fractionOfRoiHeight": 0.1 },
+      "currentRoi": { "pixelBounds": { "x": 1301, "y": 352, "width": 222, "height": 178 }, "cosine": 0.550537, "bestReference": "vendor360_032", "inferenceMs": 18.9, "preprocessMs": 3.4 },
+      "candidateRoi": { "pixelBounds": { "x": 1301, "y": 334, "width": 222, "height": 178 }, "cosine": 0.539991, "bestReference": "vendor360_032", "inferenceMs": 9.9, "preprocessMs": 1.0 },
+      "deltaCosine": -0.010546,
+      "candidateDistanceBelowThreshold": 0.110009,
+      "finding": "The user-approved upward movement decreased Max Cosine similarity; it does not improve this model score."
+    },
+    {
+      "sourceId": "90e2e8ef8909c37d2c00cd1e407e02dba599d950a2e3e2a2d77760cf5a697aa6",
+      "relativePath": "Test1021/NG/dd6b32d5-8f85-4e0f-a86a-a45beddeb1f5.jpg",
+      "imageSize": [2592, 1944],
+      "manualMaskLabel": "PASS",
+      "manualEvidence": { "maskPresence": "YES", "coversNose": "YES", "coversMouth": "YES" },
+      "historicalApp": { "score": 0.5653, "status": "NG", "threshold": 0.65 },
+      "roiChange": { "direction": "UP", "fractionOfRoiHeight": 0.2 },
+      "currentRoi": { "pixelBounds": { "x": 1205, "y": 471, "width": 201, "height": 179 }, "cosine": 0.568882, "bestReference": "vendor-pass-front", "inferenceMs": 9.9, "preprocessMs": 0.8 },
+      "candidateRoi": { "pixelBounds": { "x": 1205, "y": 435, "width": 201, "height": 179 }, "cosine": 0.627702, "bestReference": "vendor360_032", "inferenceMs": 8.5, "preprocessMs": 0.8 },
+      "deltaCosine": 0.05882,
+      "candidateDistanceBelowThreshold": 0.022298,
+      "finding": "The user-approved upward movement increased Max Cosine similarity, but remains below the current threshold and is still classified NG by that threshold."
+    }
+  ],
+  "decision": "Keep both movements as human-confirmed calibration annotations only. Do not apply either as a shared inference ROI rule; the two cases respond differently, and neither candidate reaches the existing cosine threshold.",
+  "temporaryValidationPageRemovedAfterRun": true
+}

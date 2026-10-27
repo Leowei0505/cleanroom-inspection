@@ -27,6 +27,8 @@
     "samples:scan": "node scripts/samples/scan.mjs",
     "pre-samples:analyze": "node scripts/copy-mediapipe-wasm.js && node scripts/copy-onnxruntime-assets.js",
     "samples:analyze": "node scripts/samples/analyze.mjs",
+    "samples:wear-review": "node scripts/samples/wear-evidence-review-server.mjs",
+    "roi:calibrate": "node scripts/roi-calibration/calibrate.mjs",
     "samples": "node scripts/samples/review-server.mjs",
     "samples:export": "node scripts/samples/export-approved.mjs",
     "test:phase4": "node --test tests/inspectionDecisionService.test.js tests/diagnosticReportService.test.js",

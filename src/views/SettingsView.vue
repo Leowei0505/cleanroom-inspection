@@ -72,6 +72,16 @@
           <p v-if="footMethodStatus" class="settings-feedback" role="status">{{ footMethodStatus }}</p>
         </div>
 
+        <div class="settings-foot-classifier">
+          <h3>人物定位與 PPE 融合</h3>
+          <label>
+            <span>YOLO＋Pose 實驗模式</span>
+            <input v-model="yoloPoseExperimentEnabled" type="checkbox" @change="saveYoloPoseExperiment">
+          </label>
+          <p>啟用後即時顯示人物框與站位提示，拍照結果使用 YOLO 與 Pose 位置佐證。無法配對或證據衝突會標示 REVIEW；保存紀錄會標記實驗模式。此功能不代表 PPE 穿戴合格。</p>
+          <p v-if="yoloPoseStatus" class="settings-feedback" role="status">{{ yoloPoseStatus }}</p>
+        </div>
+
         <div class="settings-toggle-list">
           <label><span>顯示人體骨架</span><input v-model="showPoseDebug" type="checkbox"></label>
           <label><span>顯示 ROI 標籤與調試框</span><input v-model="showRoiDebug" type="checkbox"></label>
@@ -115,6 +125,7 @@ import { createManualInspectionSimulation, MANUAL_SIMULATION_STATUSES } from '..
 import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiagnosticReport, recordDiagnosticFeatureAnalysis, recordDiagnosticValidation } from '../services/diagnostics/diagnosticReportService'
 import { getDemoThresholdConfig, saveDemoThreshold, resetDemoThresholds } from '../config/demoThresholds'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
+import { isYoloPoseExperimentEnabled, saveYoloPoseExperimentEnabled } from '../config/yoloPoseExperiment.js'
 import { inspectionItems } from '../services/database'
 import '../assets/styles/SettingsView.css'
 
@@ -134,6 +145,8 @@ const demoThresholds = ref(getDemoThresholdConfig())
 const thresholdStatus = ref('')
 const footDecisionMethod = ref(getFootDecisionMethod())
 const footMethodStatus = ref('')
+const yoloPoseExperimentEnabled = ref(isYoloPoseExperimentEnabled())
+const yoloPoseStatus = ref('')
 const researchOpen = ref(false)
 const hasReport = computed(() => Boolean(latestReport.value))
 const reportDescription = computed(() => latestReport.value
@@ -179,6 +192,10 @@ function saveFootClassifierMethod() {
     footDecisionMethod.value = getFootDecisionMethod()
     footMethodStatus.value = error.message || '無法保存鞋類判定方法。'
   }
+}
+function saveYoloPoseExperiment() {
+  yoloPoseExperimentEnabled.value = saveYoloPoseExperimentEnabled(yoloPoseExperimentEnabled.value)
+  yoloPoseStatus.value = yoloPoseExperimentEnabled.value ? '已啟用 YOLO＋Pose 實驗模式。' : '已關閉 YOLO＋Pose 實驗模式。'
 }
 function handleValidationReport(report) {
   recordDiagnosticValidation(report)

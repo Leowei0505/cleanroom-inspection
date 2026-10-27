@@ -1,0 +1,34 @@
+.detection-overlay {
+  position:absolute;
+  z-index:4;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+}
+.detection-overlay__person rect { fill:none; stroke:#60a5fa; stroke-width:3; vector-effect:non-scaling-stroke; }
+.detection-overlay__person text { fill:#93c5fd; font:700 15px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; stroke-linejoin:round; }
+.detection-overlay__legacy rect { fill:rgba(255,209,102,.03); stroke:#ffd166; stroke-width:2; stroke-dasharray:7 4; vector-effect:non-scaling-stroke; }
+.detection-overlay__legacy text { fill:#ffe0a0; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
+.detection-overlay__baseline rect { fill:rgba(255,209,102,.02); stroke:#ffd166; stroke-width:2; stroke-dasharray:7 4; vector-effect:non-scaling-stroke; }
+.detection-overlay__baseline text { fill:#ffe0a0; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
+.detection-overlay__candidate polygon,.detection-overlay__candidate rect { fill:rgba(63,220,190,.025); stroke:#3fdcbe; stroke-width:2; stroke-dasharray:3 2; vector-effect:non-scaling-stroke; }
+.detection-overlay__candidate text { fill:#9dffeb; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
+.detection-overlay__candidate--calibrated rect { stroke-dasharray:none; stroke-width:2.5; }
+.detection-overlay__manual-target rect { fill:rgba(255,90,95,.025); stroke:#ff5a5f; stroke-width:2; vector-effect:non-scaling-stroke; }
+.detection-overlay__manual-target text { fill:#ff777b; font:700 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
+.detection-overlay__shoe-analysis rect { fill:rgba(192,132,252,.04); stroke:#c084fc; stroke-width:2; stroke-dasharray:2 3; vector-effect:non-scaling-stroke; }
+.detection-overlay__shoe-analysis text { fill:#dfbbff; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
+.detection-overlay__shoe-detection rect { fill:rgba(250,204,21,.06); stroke:#facc15; stroke-width:3; vector-effect:non-scaling-stroke; }
+.detection-overlay__shoe-detection text { fill:#fff1a8; font:700 12px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; }
+.detection-overlay__fused rect { fill:rgba(74,222,128,.08); stroke:#4ade80; stroke-width:3; vector-effect:non-scaling-stroke; }
+.detection-overlay__fused text { fill:#a7f3d0; font:700 12px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; }
+.detection-overlay__roi rect { fill:rgba(255,215,0,.035); stroke:#ffe066; stroke-width:1.5; stroke-dasharray:5 3; vector-effect:non-scaling-stroke; }
+.detection-overlay__roi text { fill:#fff0a6; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; stroke-linejoin:round; }
+.detection-overlay__ppe rect { fill:rgba(250,204,21,.06); stroke:#facc15; stroke-width:3; vector-effect:non-scaling-stroke; }
+.detection-overlay__ppe text { fill:#fff1a8; font:700 14px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; stroke-linejoin:round; }
+.detection-overlay__ppe .detection-overlay__ppe-warning { fill:#ff5a5f; }
+.detection-overlay__pose line { stroke:#f2c94c; stroke-width:2; vector-effect:non-scaling-stroke; }
+.detection-overlay__pose circle { fill:#20c997; stroke:#fff; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+.detection-overlay__pose text { fill:#fff; font:700 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; stroke-linejoin:round; }
