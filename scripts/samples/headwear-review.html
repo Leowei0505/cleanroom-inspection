@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>頭套照片標記</title>
+    <link rel="stylesheet" href="/headwear-review.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">CLEANROOM · HEADWEAR REVIEW</p>
+        <h1>頭套照片標記</h1>
+        <p class="intro">逐張看照片，記錄帽子種類和頭髮露出，再確認合格、不合格或不確定。</p>
+      </div>
+      <div class="progress-card"><strong id="progress">0 / 0</strong><span>已補完兩項證據</span><div class="progress-track"><i id="progress-bar"></i></div></div>
+    </header>
+    <main>
+      <section class="toolbar">
+        <label>照片 <select id="filter"><option value="UNREVIEWED">尚未補證據</option><option value="ALL">全部照片</option><option value="REVIEWED">證據已補完</option></select></label>
+        <label>來源資料夾 <select id="folder"><option value="ALL">全部</option><option value="OK">OK（僅供參考）</option><option value="NG">NG（僅供參考）</option></select></label>
+        <label>確認者 <input id="annotator" type="text" maxlength="100" value="本人" /></label>
+        <span id="count" class="count">讀取中…</span>
+      </section>
+      <p class="guidance"><b>判定標準：</b>無塵帽／頭罩合格；鬢角可露，其他頭髮露出算不合格；一般帽不合格。兩項證據會產生規則建議，仍請確認最終標記。</p>
+      <p class="safety">OK／NG 資料夾是整體檢查結果，不能直接代表頭套結果。</p>
+      <section id="review" class="review" aria-live="polite"></section>
+      <p id="message" class="message" role="status"></p>
+    </main>
+    <script type="module" src="/headwear-review.js"></script>
+  </body>
+</html>

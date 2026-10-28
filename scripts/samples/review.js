@@ -17,6 +17,7 @@ const basicNames = {
 }
 const wearNames = {
   CORRECT_WEAR_CANDIDATE: '正確穿戴候選', EXPOSED_SKIN_VISIBLE: '明顯露膚', HAIR_EXPOSED: '頭髮外露',
+  UNAPPROVED_HEADWEAR_TYPE: '非無塵帽／頭罩類型',
   MASK_MISSING_OR_UNCOVERED: '口罩缺失或未遮蓋口鼻', NON_MANUFACTURER_SPECIFIED_TYPE: '裝備不符合原廠指定型態',
   UNABLE_TO_CONFIRM: '無法確認', WEARING_PROCESS_FINAL_STATE_UNKNOWN: '穿戴過程中，無法判定最終狀態',
 }
@@ -62,6 +63,7 @@ function matchesFocus(sample) {
   const review = sample.codexVisualReview
   switch (focusFilter.value) {
     case 'suit': return Boolean(review?.basicSuitCandidate)
+    case 'headwear': return Boolean(review?.equipment?.hood)
     case 'defects': return Boolean(review?.visibleDefects.length)
     case 'questions': return Boolean(review?.primaryNeedsConfirmation || review?.detailQuestions.length || !review)
     case 'products': return review?.candidateDecision === 'APPEARANCE_REFERENCE_ONLY'

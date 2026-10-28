@@ -18,6 +18,7 @@ const maxJsonBytes = 20 * 1024 * 1024
 const fingerprintAssets = [
   'public/models/pose_landmarker_lite.task',
   'public/models/mobilenetv3-small-imagenet1k-v1-features.onnx',
+  'public/models/mask-nose-coverage-linear-poc-v2.json',
   'public/reference/vendor_pass_demo_regions.json',
   'public/models/footwear-linear-classifier-v1.json',
   'public/models/footwear-linear-classifier-v2.json',

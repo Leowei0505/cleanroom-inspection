@@ -27,8 +27,14 @@ const editableFields = {
   annotator: (v) => typeof v === 'string' && v.length <= 100,
   reviewStatus: (v) => ['UNVERIFIED', 'REVIEWED'].includes(v),
   notes: (v) => typeof v === 'string' && v.length <= 2000,
+  headwear_manual: (v) => ['', 'PASS', 'NG', 'UNKNOWN'].includes(v),
+  headwearReviewStatus: (v) => ['UNREVIEWED', 'REVIEWED'].includes(v),
+  headwearAnnotator: (v) => typeof v === 'string' && v.length <= 100,
+  headwearType_manual: (v) => ['', 'CLEANROOM_HEADWEAR', 'ORDINARY_HAT', 'NONE', 'UNCERTAIN'].includes(v),
+  hairExposure_manual: (v) => ['', 'NONE', 'SIDEBURNS_ONLY', 'OTHER_HAIR', 'UNCERTAIN'].includes(v),
+  headwearEvidenceReviewStatus: (v) => ['UNREVIEWED', 'REVIEWED'].includes(v),
 }
-const csvHeaders = ['sourceId', 'sourceGroup', 'relativePath', 'folderLabel_context_only', 'sha256', 'imageWidth', 'imageHeight', 'personGroup_manual', 'captureSession_manual', 'garmentStyle_manual', 'maskPresence_manual', 'maskCoversNose_manual', 'maskCoversMouth_manual', 'closureApplicability_manual', 'closureType_manual', 'closureClosed_manual', 'annotator', 'reviewStatus', 'notes']
+const csvHeaders = ['sourceId', 'sourceGroup', 'relativePath', 'folderLabel_context_only', 'sha256', 'imageWidth', 'imageHeight', 'personGroup_manual', 'captureSession_manual', 'garmentStyle_manual', 'maskPresence_manual', 'maskCoversNose_manual', 'maskCoversMouth_manual', 'closureApplicability_manual', 'closureType_manual', 'closureClosed_manual', 'annotator', 'reviewStatus', 'notes', 'headwear_manual', 'headwearReviewStatus', 'headwearAnnotator', 'headwearType_manual', 'hairExposure_manual', 'headwearEvidenceReviewStatus']
 
 export function parseCsv(text) {
   const rows = []
@@ -51,7 +57,7 @@ export function parseCsv(text) {
 
 function quoteCsv(value) { return `"${String(value ?? '').replaceAll('"', '""')}"` }
 export function serializeCsv(rows) {
-  const headers = Object.keys(rows[0] || Object.fromEntries(csvHeaders.map((key) => [key, ''])))
+  const headers = [...new Set([...Object.keys(rows[0] || {}), ...csvHeaders])]
   return `${headers.map(quoteCsv).join(',')}\r\n${rows.map((row) => headers.map((key) => quoteCsv(row[key])).join(',')).join('\r\n')}\r\n`
 }
 function send(response, status, body, type = 'application/json; charset=utf-8') {
@@ -177,6 +183,10 @@ const server = createServer(async (request, response) => {
   try {
     if (!localRequest(request)) { send(response, 403, { error: '僅允許本機審核頁存取。' }); return }
     const url = new URL(request.url || '/', `http://127.0.0.1:${port}`)
+    if (url.pathname === '/headwear-review.html') {
+      const body = await readFile(path.join(projectRoot, 'scripts', 'samples', 'headwear-review.html'), 'utf8')
+      send(response, 200, body, mime['.html']); return
+    }
     if (url.pathname === '/' || url.pathname === '/wear-review.html' || url.pathname === '/mask-errors.html') {
       const body = await readFile(path.join(projectRoot, 'scripts', 'samples', 'wear-evidence-review.html'), 'utf8')
       if (url.pathname === '/mask-errors.html') {
@@ -189,6 +199,15 @@ const server = createServer(async (request, response) => {
       const extension = path.extname(url.pathname)
       const assetName = url.pathname.startsWith('/mask-errors') ? `mask-errors${extension}` : extension === '.js' ? 'wear-evidence-review.js' : 'wear-evidence-review.css'
       const body = await readFile(path.join(projectRoot, 'scripts', 'samples', assetName), 'utf8')
+      send(response, 200, body, mime[extension]); return
+    }
+    if (url.pathname === '/headwear-decision.js') {
+      const body = await readFile(path.join(projectRoot, 'src', 'services', 'ai', 'headwearDecisionRule.js'), 'utf8')
+      send(response, 200, body, mime['.js']); return
+    }
+    if (url.pathname === '/headwear-review.js' || url.pathname === '/headwear-review.css') {
+      const extension = path.extname(url.pathname)
+      const body = await readFile(path.join(projectRoot, 'scripts', 'samples', `headwear-review${extension}`), 'utf8')
       send(response, 200, body, mime[extension]); return
     }
     if (url.pathname === '/api/mask-errors' && request.method === 'GET') {
@@ -242,9 +261,9 @@ async function openBrowser(url) {
 async function start() {
   server.listen(port, '127.0.0.1', async () => {
     const address = server.address()
-    const url = `http://127.0.0.1:${address.port}/wear-review.html`
-    console.log(`照片人工審核頁：${url}`)
-    console.log('只監聽本機；每張按「保存這張」會更新 docs/wear-evidence-review-v1.csv。按 Ctrl+C 停止。')
+    const url = `http://127.0.0.1:${address.port}/headwear-review.html`
+    console.log(`頭套照片標記頁：${url}`)
+    console.log('只監聽本機；保存標記會更新 docs/wear-evidence-review-v1.csv。按 Ctrl+C 停止。')
     if (!process.argv.includes('--no-open')) await openBrowser(url)
   })
 }

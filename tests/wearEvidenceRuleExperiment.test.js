@@ -17,6 +17,7 @@ test('declares the six equipment checks and preserves independent left/right res
   assert.equal(result.rules.rightGlove.status, 'UNKNOWN')
   assert.equal(result.rules.leftShoe.status, 'UNKNOWN')
   assert.equal(result.rules.rightShoe.status, 'UNKNOWN')
+  assert.deepEqual(result.rules.hood.evidenceMethod, ['pose_roi_quality', 'mobilenet_similarity_diagnostic_only'])
   assert.equal(result.overallStatus, 'UNKNOWN')
   for (const rule of Object.values(result.rules)) {
     for (const field of ['requiredEvidence', 'evidenceMethod', 'implementationStatus', 'passEvidence', 'ngEvidence', 'unknownReason']) assert.ok(field in rule)
@@ -62,11 +63,13 @@ test('nose-coverage classifier result does not promote full mask compliance', ()
     ...baseline,
     regions: {
       ...baseline.regions,
-      mask: { ...baseline.regions.mask, analysisEvidence: { noseCoverageClassifier: { status: 'PASS', scope: 'nose_coverage_only' } } },
+      mask: { ...baseline.regions.mask, comparisonMethod: 'nose_coverage_probability', analysisEvidence: { noseCoverageClassifier: { status: 'PASS', scope: 'nose_coverage_only', implementationStatus: 'IMPLEMENTED' } } },
     },
   }
   const result = createWearEvidenceRuleExperiment({ baseline: baselineWithNoseResult })
   assert.equal(result.rules.mask.observedEvidence.noseCoverageClassifier.status, 'PASS')
+  assert.equal(result.rules.mask.observedEvidence.cosineScore, null)
+  assert.equal(result.rules.mask.observedEvidence.cosineThreshold, null)
   assert.equal(result.rules.mask.implementationStatus, 'NOT_IMPLEMENTED')
   assert.equal(result.rules.mask.status, 'UNKNOWN')
 })

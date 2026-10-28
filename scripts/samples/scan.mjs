@@ -7,21 +7,21 @@ import { EQUIPMENT_FOLDERS, getEquipmentCategory, getSamplesLocation } from './l
 const location = getSamplesLocation()
 const root = location.root
 
-async function walk(directory, includeDirectories) {
+async function walk(directory, scanRoot, includeDirectories) {
   const entries = await readdir(directory, { withFileTypes: true })
   const files = []
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue
     const absolutePath = path.join(directory, entry.name)
-    if (entry.isDirectory() && (!includeDirectories || directory !== root || includeDirectories.includes(entry.name))) files.push(...await walk(absolutePath, includeDirectories))
-    else if (entry.isFile() && (!includeDirectories || directory !== root) && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(absolutePath)
+    if (entry.isDirectory() && (!includeDirectories || directory !== scanRoot || includeDirectories.includes(entry.name))) files.push(...await walk(absolutePath, scanRoot, includeDirectories))
+    else if (entry.isFile() && (!includeDirectories || directory !== scanRoot) && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(absolutePath)
   }
   return files
 }
 
 export async function scanSamples(samplesDirectory = root, includeDirectories = samplesDirectory === root ? location.includeDirectories : undefined) {
   await mkdir(samplesDirectory, { recursive: true })
-  const files = await walk(samplesDirectory, includeDirectories)
+  const files = await walk(samplesDirectory, samplesDirectory, includeDirectories)
   const described = []
   const failures = []
   for (const file of files) {

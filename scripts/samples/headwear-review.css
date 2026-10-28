@@ -1,0 +1,47 @@
+:root { color-scheme: light; font-family: "Segoe UI", "Noto Sans TC", sans-serif; color: #1c302d; background: #f2f3ed; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 30px max(20px, calc((100vw - 1080px)/2)); background: #173e38; color: #f5f5ed; }
+.eyebrow { margin: 0 0 8px; color: #a9d3bf; font-size: 11px; font-weight: 700; letter-spacing: .16em; }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); }
+.intro { margin: 9px 0 0; color: #d2e2d9; line-height: 1.6; }
+.progress-card { width: 190px; flex: 0 0 auto; padding: 13px 15px; border: 1px solid #55766e; background: #214c44; }
+.progress-card strong { display: block; font-size: 23px; }
+.progress-card span { color: #c1d7cd; font-size: 12px; }
+.progress-track { height: 5px; margin-top: 10px; background: #47675e; }
+.progress-track i { display: block; width: 0; height: 100%; background: #c5e3a1; transition: width .2s ease; }
+main { max-width: 1080px; margin: auto; padding: 20px 22px 54px; }
+.toolbar { position: sticky; z-index: 2; top: 0; display: flex; align-items: end; gap: 14px; padding: 12px 0; background: #f2f3ed; border-bottom: 1px solid #d4dcd3; }
+.toolbar label { display: grid; gap: 5px; color: #53645e; font-size: 12px; font-weight: 650; }
+select, input { min-width: 0; padding: 9px 10px; border: 1px solid #bdc9bf; border-radius: 3px; color: #1c302d; background: white; font: inherit; }
+.count { margin-left: auto; padding-bottom: 8px; color: #53645e; font-size: 13px; }
+.guidance, .safety { padding: 11px 14px; font-size: 13px; line-height: 1.55; }
+.guidance { margin: 15px 0 8px; border-left: 3px solid #17685b; background: #e7f1e9; color: #29483b; }
+.safety { margin: 8px 0 16px; border-left: 3px solid #c59437; background: #fff8e7; color: #66542e; }
+.review { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 420px; border: 1px solid #d7ded6; background: white; box-shadow: 0 2px 7px #243b3010; }
+.photo { display: grid; place-items: center; min-height: 420px; padding: 14px; background: #202b29; }
+.photo img { display: block; max-width: 100%; max-height: 68vh; object-fit: contain; }
+.missing { color: #f5f5ed; }
+.side { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.side h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.meta { margin: -6px 0 0; color: #63736c; font-size: 12px; overflow-wrap: anywhere; }
+.folder { width: fit-content; padding: 4px 8px; background: #f2f1ec; color: #465c51; font-size: 11px; }
+.label-title { margin-top: 8px; color: #53645e; font-size: 13px; font-weight: 700; }
+.evidence-grid { display: grid; gap: 9px; }
+.evidence-field { display: grid; gap: 4px; color: #53645e; font-size: 11px; }
+.rule-suggestion { margin: -5px 0 0; color: #17685b; font-size: 12px; line-height: 1.45; }
+.choices { display: grid; gap: 8px; }
+button { border: 0; border-radius: 3px; padding: 11px 12px; background: #17685b; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #0f5147; }
+button:disabled { opacity: .55; cursor: wait; }
+button.secondary { border: 1px solid #bdc9bf; background: white; color: #29483b; }
+button.secondary:hover { background: #f0f4ef; }
+button.selected { outline: 3px solid #c5e3a1; outline-offset: 1px; }
+.state { min-height: 19px; color: #65736c; font-size: 12px; }
+.state.saved { color: #17685b; font-weight: 700; }
+.nav { display: flex; gap: 8px; margin-top: auto; }
+.nav button { flex: 1; }
+.empty { grid-column: 1 / -1; display: grid; place-content: center; min-height: 360px; padding: 24px; text-align: center; color: #53645e; }
+.empty strong { margin-bottom: 7px; color: #1c302d; font-size: 20px; }
+.message { min-height: 24px; color: #17685b; }
+@media (max-width: 760px) { .topbar { align-items: start; flex-direction: column; padding: 22px; } .progress-card { width: 100%; } main { padding: 14px; } .toolbar { position: static; flex-wrap: wrap; } .count { width: 100%; margin: 0; } .review { grid-template-columns: 1fr; } .photo { min-height: 260px; } .photo img { max-height: 52vh; } .side { min-height: 330px; } }

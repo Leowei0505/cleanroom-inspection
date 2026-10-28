@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { classifyMaskNoseCoverage, predictMaskNoseCoverage, validateMaskNoseCoverageModel } from '../src/services/ai/maskNoseCoverageClassifier.js'
+import * as ort from 'onnxruntime-web/wasm'
+import { classifyMaskNoseCoverage, classifyMaskNoseCoverageRoi, predictMaskNoseCoverage, validateMaskNoseCoverageModel } from '../src/services/ai/maskNoseCoverageClassifier.js'
+import { isPersistableInspectionDecision, runInspectionDecision } from '../src/services/ai/inspectionDecisionService.js'
 
 const model = {
   featureDimension: 576,
@@ -26,7 +28,7 @@ test('nose-coverage head separates PASS, NG, and abstains in its configured band
   assert.equal(predictMaskNoseCoverage(model, uncertain).status, 'UNKNOWN')
 })
 
-test('nose-coverage experiment rejects unusable ROI and embedding without loading a model', async () => {
+test('nose-coverage classifier rejects unusable ROI and embedding without loading a model', async () => {
   const result = await classifyMaskNoseCoverage([], { roiAvailable: false })
   assert.equal(result.status, 'UNKNOWN')
   assert.equal(result.reasonCode, 'mask_roi_unavailable')
@@ -39,7 +41,7 @@ test('nose-coverage experiment rejects unusable ROI and embedding without loadin
   assert.equal(invalidEmbedding.reasonCode, 'mobilenet_embedding_invalid')
 })
 
-test('nose-coverage experiment reports model loading failure as UNKNOWN', async () => {
+test('nose-coverage classifier reports model loading failure as UNKNOWN', async () => {
   const originalFetch = globalThis.fetch
   globalThis.fetch = async () => ({ ok: false, status: 503 })
   try {
@@ -51,5 +53,87 @@ test('nose-coverage experiment reports model loading failure as UNKNOWN', async 
     assert.equal(result.reasonCode, 'mask_nose_model_unavailable')
   } finally {
     globalThis.fetch = originalFetch
+  }
+})
+
+test('a stalled model response times out as UNKNOWN and can be retried', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let signal
+  t.mock.method(globalThis, 'fetch', async (_, options) => {
+    signal = options.signal
+    return {
+      ok: true,
+      json: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+    }
+  })
+  const options = { roiAvailable: true, cropMetrics: { widthPx: 100, heightPx: 80 } }
+  const pending = classifyMaskNoseCoverage(new Array(576).fill(0), options)
+  await Promise.resolve()
+  t.mock.timers.tick(10000)
+  const result = await pending
+  assert.equal(signal.aborted, true)
+  assert.equal(result.status, 'UNKNOWN')
+  assert.match(result.reason, /載入逾時/)
+  globalThis.fetch.mock.mockImplementation(async () => ({ ok: false, status: 503 }))
+  const retry = await classifyMaskNoseCoverage(new Array(576).fill(0), options)
+  assert.match(retry.reason, /HTTP 503/)
+})
+
+test('the mask ROI classifier drives the saved item and overall status, with no PASS fallback on failure', async (t) => {
+  let vector = new Float32Array(576)
+  let unavailable = true
+  let runs = 0
+  const packaged = JSON.parse(readFileSync(new URL('../public/models/mask-nose-coverage-linear-poc-v2.json', import.meta.url), 'utf8'))
+  const head = { ...packaged, ...model }
+  t.mock.method(ort.InferenceSession, 'create', async () => ({
+    inputNames: ['input'], outputNames: ['features'],
+    run: async () => { runs += 1; return { features: { data: vector } } },
+  }))
+  t.mock.method(globalThis, 'fetch', async (url) => url.endsWith('.onnx')
+    ? { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }
+    : { ok: !unavailable, status: 503, json: async () => head })
+  const originalDocument = globalThis.document
+  globalThis.document = { createElement: () => ({ getContext: () => ({
+    fillRect() {}, drawImage() {}, putImageData() {},
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    getImageData: (_, __, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  }) }) }
+  const roi = (id) => ({ id, x: 0, y: 0, width: 1, height: 1 })
+  const roiSet = {
+    mainRois: ['leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map(roi),
+    subRois: Object.fromEntries(['hood', 'mask', 'fullSuit', 'zipper'].map((id) => [id, { roi: roi(id) }])),
+  }
+  const adapters = Object.fromEntries(['hood', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map((id) => [id, () => ({ status: 'PASS' })]))
+  adapters.mask = classifyMaskNoseCoverageRoi
+  const options = {
+    image: { width: 128, height: 128 }, roiSet, adapters,
+    cropper: async () => ({ image: { width: 128, height: 128 }, pixelBounds: { x: 0, y: 0, width: 128, height: 128 }, sourceSize: { width: 128, height: 128 } }),
+  }
+  try {
+    vector[1] = 1
+    const failed = await runInspectionDecision(options)
+    assert.equal(failed.items.mask.status, 'UNKNOWN')
+    assert.equal(failed.overallStatus, 'UNKNOWN')
+    assert.equal(failed.items.mask.thresholdVersion, packaged.modelVersion)
+    unavailable = false
+    for (const [value, expected] of [[1, 'PASS'], [-1, 'NG'], [0, 'UNKNOWN']]) {
+      vector = new Float32Array(576); vector[0] = value; vector[1] = value === 0 ? 1 : 0
+      const result = await runInspectionDecision(options)
+      assert.equal(result.items.mask.status, expected)
+      assert.equal(result.regions.mask.status, expected)
+      assert.equal(result.overallStatus, expected)
+      assert.equal(isPersistableInspectionDecision(result), true)
+      assert.equal(result.items.mask.analysisEvidence.noseCoverageClassifier.scope, 'nose_coverage_only')
+      assert.equal(result.items.mask.threshold, 0.6)
+      assert.equal(result.items.mask.rejectBelow, 0.4)
+    }
+    roiSet.subRois.mask = { status: 'unavailable', reason: 'missing face ROI' }
+    const missing = await runInspectionDecision(options)
+    assert.equal(missing.items.mask.status, 'UNKNOWN')
+    assert.equal(missing.overallStatus, 'UNKNOWN')
+    assert.equal(runs, 4)
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document
+    else globalThis.document = originalDocument
   }
 })

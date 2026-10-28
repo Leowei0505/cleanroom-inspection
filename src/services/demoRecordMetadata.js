@@ -1,6 +1,14 @@
 const DEMO_RECORD_PREFIX = '[AI_DEMO:'
 
 export function encodeInspectionRecordMetadata(record = {}) {
+  const metadata = encodeDecisionMetadata(record)
+  const mask = record.regions?.mask?.analysisEvidence?.noseCoverageClassifier
+  if (!mask) return metadata
+  const evidence = JSON.stringify({ modelVersion: mask.modelVersion, scope: mask.scope, status: mask.status, score: mask.score, rejectBand: mask.rejectBand })
+  return `[AI_MASK_NOSE:${encodeURIComponent(evidence)}]${metadata ? ` ${metadata}` : ''}`
+}
+
+function encodeDecisionMetadata(record) {
   if (record.decisionMode === 'teacher_yolo_pose_experiment') {
     const experiment = JSON.stringify({
       decisionMode: record.decisionMode,
@@ -23,6 +31,18 @@ export function encodeInspectionRecordMetadata(record = {}) {
 }
 
 export function decodeInspectionRecordMetadata(value) {
+  const text = String(value ?? '')
+  const match = text.match(/^\[AI_MASK_NOSE:([^\]]+)\](?:\s+|$)/)
+  if (!match) return decodeDecisionMetadata(text)
+  try {
+    const maskNoseCoverage = JSON.parse(decodeURIComponent(match[1]))
+    return { ...decodeDecisionMetadata(text.slice(match[0].length)), maskNoseCoverage }
+  } catch {
+    return decodeDecisionMetadata(text)
+  }
+}
+
+function decodeDecisionMetadata(value) {
   const text = String(value ?? '')
   const experimentMatch = text.match(/^\[AI_EXPERIMENT:v1\](\{[^\r\n]*\})(?:\s+|$)/)
   if (experimentMatch) {

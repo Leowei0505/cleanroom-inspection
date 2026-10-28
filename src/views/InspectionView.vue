@@ -255,6 +255,7 @@
             <span class="inspection-item__index">0{{ index + 1 }}</span>
             <span class="inspection-item__name">
               {{ item }}
+              <small v-if="itemKeys[index] === 'mask'" class="inspection-item__subresults">鼻部遮覆判定</small>
               <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
                 <b>✕ 未通過</b><span>{{ itemReason(itemKeys[index]) }}</span>
               </small>
@@ -269,29 +270,26 @@
           </li>
         </ol>
 
-        <section v-if="isDevelopmentBuild && experimentalRuleResult" class="wear-rule-experiment" aria-label="六項穿戴證據規則實驗">
-          <h3>穿戴證據規則實驗 <small>不影響正式判定／不保存</small></h3>
-          <p>實驗整體：{{ statusLabel(experimentalRuleResult.overallStatus) }} · 未實作必要條件 {{ experimentalRuleResult.summary.notImplementedCount }}</p>
-          <ul>
-            <li v-for="rule in experimentalRuleRows" :key="rule.id">
-              <span>{{ rule.label }}</span>
-              <b>{{ rule.applicability === 'NOT_APPLICABLE' ? 'N/A' : statusLabel(rule.status) }}</b>
-              <small>{{ rule.implementationStatus }} · {{ rule.unknownReason }}</small>
-              <small v-if="rule.observedEvidence.detector">YOLO {{ rule.observedEvidence.detector.state }}<template v-if="rule.observedEvidence.detector.associated"> · 已與部位配對（僅存在候選）</template></small>
-              <template v-if="rule.id === 'mask' && rule.observedEvidence.maskCoverageGeometry">
-                <small>口鼻遮覆實驗候選：{{ maskCoverageLabel(rule.observedEvidence.maskCoverageGeometry) }}</small>
-                <small>鼻 {{ statusLabel(rule.observedEvidence.maskCoverageGeometry.noseCovered === 'PASS_CANDIDATE' ? 'PASS' : rule.observedEvidence.maskCoverageGeometry.noseCovered === 'NG_CANDIDATE' ? 'NG' : 'UNKNOWN') }} · 嘴 {{ statusLabel(rule.observedEvidence.maskCoverageGeometry.mouthCovered === 'PASS_CANDIDATE' ? 'PASS' : rule.observedEvidence.maskCoverageGeometry.mouthCovered === 'NG_CANDIDATE' ? 'NG' : 'UNKNOWN') }} · {{ maskCoverageReason(rule.observedEvidence.maskCoverageGeometry.reasonCode) }}</small>
-              </template>
-            </li>
-          </ul>
+        <section v-if="isDevelopmentBuild && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" aria-label="頭套研究結果">
+          <h3>頭套辨識 <small>新辨識方式建置中</small></h3>
+          <p>判定結果：<b>無法判定</b></p>
+          <small>不再用外觀相似度判頭套；目前尚未能辨認無塵帽種類和頭髮是否露出。</small>
         </section>
 
-        <section v-if="isDevelopmentBuild && maskNoseCoverageEvidence" class="wear-rule-experiment mask-nose-experiment" aria-label="口罩鼻部遮覆分類實驗">
-          <h3>鼻部遮覆分類器 <small>只判斷鼻部遮覆，不代表完整口罩合格</small></h3>
-          <p>實驗結果：<b>{{ statusLabel(maskNoseCoverageEvidence.status) }}</b> · {{ maskNoseCoverageEvidence.modelVersion }}</p>
-          <small>分數 {{ maskNoseCoverageEvidence.score ?? '—' }} · logit {{ maskNoseCoverageEvidence.logit ?? '—' }} · ROI {{ maskNoseCoverageEvidence.roi?.widthPx ?? '—' }} × {{ maskNoseCoverageEvidence.roi?.heightPx ?? '—' }} px · 分類頭 {{ maskNoseCoverageEvidence.inferenceMs }} ms</small>
-          <small>{{ maskNoseCoverageEvidence.reason }}</small>
-          <small>正式口罩結果仍為 {{ statusLabel(inspectionResult?.items?.mask?.status || 'UNKNOWN') }}；實驗不覆寫正式結果。</small>
+        <section v-for="evidence in classifierEvidenceRows" :key="evidence.id" class="classifier-result" :aria-label="`${evidence.title}辨識結果`">
+            <h3>{{ evidence.title }} <small>{{ evidence.result.calibrationStatus === 'small_person_group_cross_validation' ? '小樣本回測；不確定時需覆核' : evidence.result.calibrationStatus === 'small_dataset_not_group_validated' ? '研究模型；不確定時需覆核' : evidence.result.calibrationStatus === 'small_local_prototype_not_independently_validated' ? '小樣本原型；不確定時需覆核' : '已納入本次檢查' }}</small></h3>
+          <p>判定結果：<b>{{ statusLabel(evidence.result.status) }}</b></p>
+          <small v-if="isDevelopmentBuild">{{ evidence.result.modelVersion }} · 分數 {{ evidence.result.score ?? '—' }} · logit {{ evidence.result.logit ?? '—' }} · ROI {{ evidence.result.roi?.widthPx ?? '—' }} × {{ evidence.result.roi?.heightPx ?? '—' }} px · 分類頭 {{ evidence.result.inferenceMs }} ms</small>
+          <small>{{ evidence.result.reason }}</small>
+        </section>
+
+        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="手套辨識結果">
+          <h3>手套辨識 <small>左右手分開判定</small></h3>
+          <p>判定結果：<b>{{ statusLabel(itemStatus('gloves')) }}</b></p>
+          <small>左手套：{{ statusLabel(inspectionResult.regions?.leftHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftHand?.reason"> · {{ inspectionResult.regions.leftHand.reason }}</template><template v-else-if="inspectionResult.regions?.leftHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
+          <small>右手套：{{ statusLabel(inspectionResult.regions?.rightHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightHand?.reason"> · {{ inspectionResult.regions.rightHand.reason }}</template><template v-else-if="inspectionResult.regions?.rightHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
+          <small v-if="isDevelopmentBuild">辨識模型：{{ inspectionResult.regions?.leftHand?.method || '—' }}／{{ inspectionResult.regions?.rightHand?.method || '—' }}</small>
+          <small v-if="isDevelopmentBuild">診斷：左 {{ gloveDebugText('leftHand') }}；右 {{ gloveDebugText('rightHand') }}</small>
         </section>
 
         <p v-if="saveError" class="inspection-save-error" role="alert">{{ saveError }}</p>
@@ -341,8 +339,6 @@ import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetecti
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
 import { associatePpeDetectionsToPose, comparePpePoseRoiMethods } from '../services/ai/ppePoseFusionService.js'
-import { createWearEvidenceRuleExperiment } from '../services/ai/wearEvidenceRuleExperiment.js'
-import { analyzeMaskCoverageGeometry } from '../services/ai/maskCoverageGeometryExperiment.js'
 import { isYoloPoseExperimentEnabled } from '../config/yoloPoseExperiment.js'
 import { ROI_CALIBRATION_EXPERIMENT_PARAMETERS, ROI_CALIBRATION_EXPERIMENT_VERSION } from '../config/roiCalibrationExperiment.js'
 import { createCalibratedPoseCandidates } from '../services/ai/roiCalibrationService.js'
@@ -362,9 +358,15 @@ const inspectionState = ref('idle')
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
-const experimentalRuleResult = shallowRef(null)
-const experimentalRuleRows = computed(() => Object.values(experimentalRuleResult.value?.rules || {}))
-const maskNoseCoverageEvidence = computed(() => inspectionResult.value?.regions?.mask?.analysisEvidence?.noseCoverageClassifier || null)
+const classifierEvidenceRows = computed(() => {
+  const labels = { hood: '頭套', mask: '口罩', suit: '無塵衣', fullSuit: '無塵衣', zipper: '拉鍊／衣襟', gloves: '手套', shoes: '鞋子', leftHand: '左手套', rightHand: '右手套', leftFoot: '左鞋', rightFoot: '右鞋' }
+  return Object.entries(inspectionResult.value?.regions || {}).flatMap(([regionId, region]) =>
+    ['leftHand', 'rightHand'].includes(regionId) ? [] : Object.entries(region?.analysisEvidence || {}).flatMap(([evidenceId, result]) => result?.implementationStatus === 'IMPLEMENTED'
+      && ['PASS', 'NG', 'UNKNOWN'].includes(result.status)
+      ? [{ id: `${regionId}-${evidenceId}`, title: evidenceId === 'noseCoverageClassifier' ? '口罩鼻部遮覆' : `${labels[regionId] || regionId}辨識`, result }]
+      : []))
+})
+const hasHeadwearClassifierEvidence = computed(() => classifierEvidenceRows.value.some(({ title }) => title === '頭套辨識'))
 const imageInput = ref(null)
 const cameraVideo = ref(null)
 const cameraStage = ref(null)
@@ -472,7 +474,7 @@ const calibrationOverlayRois = computed(() => {
   if (spatialComparison.value?.calibratedPoseCandidateRois) candidates = spatialComparison.value.calibratedPoseCandidateRois
     .filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuitCalibration'].includes(id))
   else {
-    if (!poseResult.value?.landmarks || !selectedImage.value?.width || !selectedImage.value?.height) return []
+    if (poseState.value !== 'success' || !inspectionRoiSet.value || !poseResult.value?.landmarks || !selectedImage.value?.width || !selectedImage.value?.height) return []
     const poseCandidates = createMultiPointPoseCandidateRois(poseResult.value.landmarks, { width: selectedImage.value.width, height: selectedImage.value.height }, inspectionRoiSet.value)
     candidates = createCalibratedPoseCandidates(poseCandidates.candidateRois, inspectionRoiSet.value?.subRois?.fullSuit?.roi, ROI_CALIBRATION_EXPERIMENT_PARAMETERS)
       .filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuitCalibration'].includes(id))
@@ -1013,7 +1015,6 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
     const matchedTargets = await findCalibrationTargets(loadedImage)
     if (selectedImage.value?.sourceBlob === loadedImage.sourceBlob) calibrationTargetBoxes.value = matchedTargets
     inspectionResult.value = null
-    experimentalRuleResult.value = null
     inspectionState.value = 'preview'
     dynamicRois.value = []
     inspectionRoiSet.value = null
@@ -1114,7 +1115,6 @@ async function runUnknownDemoDecision(reason) {
   try {
     let result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, roiSet, {
       sourceBlob: selectedImage.value.sourceBlob,
-      maskNoseCoverageExperiment: isDevelopmentBuild,
       upstreamTimings: {
         photoDecodeMs: photoDecodeMs.value,
         poseInferenceMs: poseInferenceMs.value,
@@ -1125,10 +1125,9 @@ async function runUnknownDemoDecision(reason) {
     })
     if (yoloPoseExperimentEnabled) result = await runPpePoseExperiment(result, roiSet)
     result.imagePath = selectedImage.value.previewUrl
-    if (experimentalRuleResult.value) experimentalRuleResult.value.timings.endToEndMs = result.timings.endToEndMs ?? null
     inspectionResult.value = result
     inspectionState.value = 'result'
-    recordDiagnosticDecision(result, { totalProcessingMs: result.timings.endToEndMs }, experimentalRuleResult.value)
+    recordDiagnosticDecision(result, { totalProcessingMs: result.timings.endToEndMs })
   } catch (error) {
     console.error('建立 UNKNOWN Demo 結果失敗：', error)
     inspectionResult.value = null
@@ -1182,7 +1181,6 @@ async function runFormalInspection() {
   try {
     let result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, inspectionRoiSet.value, {
       sourceBlob: selectedImage.value.sourceBlob,
-      maskNoseCoverageExperiment: isDevelopmentBuild,
       footwearHybrid: {
         personMask: footwearPersonMask.value,
         personMaskError: poseResult.value?.segmentationMaskError,
@@ -1206,8 +1204,7 @@ async function runFormalInspection() {
     result.timings.endToEndMs = pipelineStartedAt.value === null
       ? Math.round((performance.now() - resultStart) * 10) / 10
       : Math.round((performance.now() - pipelineStartedAt.value) * 10) / 10
-    if (experimentalRuleResult.value) experimentalRuleResult.value.timings.endToEndMs = result.timings.endToEndMs
-    recordDiagnosticDecision(result, { uiUpdateMs: result.timings.uiUpdateMs, totalProcessingMs: result.timings.endToEndMs }, experimentalRuleResult.value)
+    recordDiagnosticDecision(result, { uiUpdateMs: result.timings.uiUpdateMs, totalProcessingMs: result.timings.endToEndMs })
   } catch (error) {
     console.error('執行穿戴判定服務失敗：', error)
     inspectionState.value = 'preview'
@@ -1216,7 +1213,6 @@ async function runFormalInspection() {
 }
 
 async function runPpePoseExperiment(baseResult, roiSet) {
-  const fusionStartedAt = performance.now()
   const image = selectedImage.value.drawable || selectedImage.value.previewUrl
   const [detection, personDetection] = await Promise.all([detectYoloPpeModel(image, {
     modelVersion: YOLO_PPE_MODEL_VERSION,
@@ -1307,35 +1303,6 @@ async function runPpePoseExperiment(baseResult, roiSet) {
   }
   spatialComparison.value = comparison
   livePpeDetection.value = sourceDetection
-  const maskGeometryStartedAt = performance.now()
-  const maskCoverageGeometry = analyzeMaskCoverageGeometry({
-    detections: sourceDetections,
-    detectionAvailable: detection.available !== false,
-    landmarks,
-    faceRoi: roiSet?.subRois?.mask?.roi,
-    imageWidth: sourceSize.width,
-    imageHeight: sourceSize.height,
-  })
-  const maskGeometryMs = Math.round((performance.now() - maskGeometryStartedAt) * 10) / 10
-  const ruleEvaluationStartedAt = performance.now()
-  experimentalRuleResult.value = createWearEvidenceRuleExperiment({
-    baseline: baseResult,
-    ppeDetection: sourceDetection,
-    associations: association.associations,
-    shoeEvidence: createShoeDetectionDiagnostic(baseResult, comparison.existingShoeAnalysisRois || []),
-    maskCoverageGeometry,
-    applicability: { garment: 'APPLICABILITY_UNCONFIRMED', zipper: 'APPLICABILITY_UNCONFIRMED' },
-  })
-  experimentalRuleResult.value.timings = {
-    personYoloMs: personDetection.totalMs ?? null,
-    ppeYoloMs: detection.totalMs ?? null,
-    poseMs: poseResult.value?.inferenceMs ?? null,
-    roiGenerationMs: comparison.timings?.roiGenerationMs ?? null,
-    roiComparisonMs: comparison.timings?.comparisonMs ?? null,
-    maskGeometryMs,
-    ruleEvaluationMs: Math.round((performance.now() - ruleEvaluationStartedAt) * 10) / 10,
-    experimentTotalMs: Math.round((performance.now() - fusionStartedAt) * 10) / 10,
-  }
   recordDiagnosticSpatialComparison(comparison, { personDetection, ppeDetection: sourceDetection })
   return baseResult
 }
@@ -1396,23 +1363,13 @@ function statusLabel(status) {
   return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定'
 }
 
-function maskCoverageLabel(evidence) {
-  if (evidence.status === 'PASS_CANDIDATE') return '遮覆候選通過（非正式判定）'
-  if (evidence.status === 'NG_CANDIDATE') return '遮覆候選未通過（需覆核）'
-  return 'UNKNOWN（不改正式結果）'
-}
-
-function maskCoverageReason(reasonCode) {
-  return ({
-    mask_detector_inference_error: 'YOLO 推論失敗',
-    face_roi_invalid: '臉部 ROI 不可用',
-    mask_detection_missing: '未偵測到口罩，不能據此判 NG',
-    mask_detection_not_associated_to_face: '口罩框未能配對臉部',
-    required_face_landmarks_unreliable: '鼻／嘴關鍵點品質不足',
-    mask_box_contains_nose_and_mouth_landmarks: '鼻與嘴關鍵點位於口罩框內',
-    mask_box_covers_mouth_but_is_clearly_below_nose: '嘴部在框內、鼻點明確在框外',
-    mask_box_coverage_ambiguous: '偵測框與口鼻遮覆證據含糊',
-  })[reasonCode] || '缺少足夠遮覆證據'
+function gloveDebugText(regionId) {
+  const evidence = inspectionResult.value?.regions?.[regionId]?.analysisEvidence?.gloveClassifier
+  const model = evidence?.mobileNet
+  const score = Number.isFinite(model?.similarity) ? model.similarity.toFixed(3) : '—'
+  const vote = Number.isFinite(model?.vote) ? model.vote.toFixed(2) : '—'
+  const skin = Number.isFinite(evidence?.palmFingerSkinRatio) ? evidence.palmFingerSkinRatio.toFixed(3) : '—'
+  return `${model?.label || '無模型'} ${score}/${vote} · 露膚 ${skin} · 手指 ${evidence?.visibleFingerCount ?? '—'}`
 }
 
 function itemRegionSummary(key) {
@@ -1445,7 +1402,6 @@ function resetInspection() {
   stopCamera()
   inspectionState.value = 'idle'
   inspectionResult.value = null
-  experimentalRuleResult.value = null
   selectedImage.value = null
   poseResult.value = null
   footwearPersonMask.value = null

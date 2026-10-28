@@ -68,6 +68,29 @@ test('sample scan records equipment folders without assigning inspection labels'
   }
 })
 
+test('sample scan with explicit folders stays inside the selected top-level directories', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'cleanroom-selected-samples-'))
+  try {
+    const png = Buffer.alloc(24)
+    Buffer.from('89504e470d0a1a0a', 'hex').copy(png, 0)
+    png.writeUInt32BE(320, 16)
+    png.writeUInt32BE(240, 20)
+    await mkdir(path.join(root, 'hat'), { recursive: true })
+    await mkdir(path.join(root, 'unrelated-project', 'nested'), { recursive: true })
+    await writeFile(path.join(root, 'hat', 'hood.png'), png)
+    await writeFile(path.join(root, 'unrelated-project', 'nested', 'other.png'), png)
+    await writeFile(path.join(root, 'desktop-root-photo.png'), png)
+
+    const result = await scanSamples(root, ['hat'])
+    const index = JSON.parse(await readFile(result.indexPath, 'utf8'))
+    assert.equal(result.samples, 1)
+    assert.equal(index.samples[0].relativePath, 'hat/hood.png')
+    assert.equal(index.samples[0].equipmentCategory, 'hat')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('sample split assignment blocks leakage across shared vendor, series, image, person, session, or item groups', () => {
   const first = { sampleId: 'first', dataSplit: 'TRAIN', source: { sourceGroup: 'video-a', personGroup: 'person-a', captureSession: 'day-a', itemType: 'shoe-a' } }
   const second = { sampleId: 'second', dataSplit: 'UNASSIGNED', source: { sourceGroup: 'video-a', personGroup: 'person-b', captureSession: 'day-b', itemType: 'shoe-b' } }

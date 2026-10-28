@@ -5,7 +5,7 @@ export const BASIC_EQUIPMENT_STATES = Object.freeze([
 ])
 
 export const WEAR_CORRECTNESS_TAGS = Object.freeze([
-  'CORRECT_WEAR_CANDIDATE', 'EXPOSED_SKIN_VISIBLE', 'HAIR_EXPOSED',
+  'CORRECT_WEAR_CANDIDATE', 'EXPOSED_SKIN_VISIBLE', 'HAIR_EXPOSED', 'UNAPPROVED_HEADWEAR_TYPE',
   'MASK_MISSING_OR_UNCOVERED', 'NON_MANUFACTURER_SPECIFIED_TYPE',
   'UNABLE_TO_CONFIRM', 'WEARING_PROCESS_FINAL_STATE_UNKNOWN',
 ])
@@ -41,12 +41,16 @@ export function getReviewSuggestion(sample) {
   const review = getCodexVisualReview(sample)
   if (!review) return null
   const primary = { clothes: 'suit', gloves: 'gloves', hat: 'hood', mask: 'mask', shoes: 'shoes' }[review.category]
+  const unapprovedHeadwear = review.hoodType === 'CAP' || /工作帽/.test(review.equipment?.hood?.evidence || '')
   const basicEquipment = Object.fromEntries(Object.entries(review.equipment).map(([key, item]) =>
     [key, ({ YES: 'PRESENT', NO: 'ABSENT', UNCERTAIN: 'UNABLE_TO_CONFIRM' })[item.present]]))
   const wearCorrectness = {}
   if (review.visibleDefects.includes('EXPOSED_SKIN')) wearCorrectness.gloves = ['EXPOSED_SKIN_VISIBLE', 'WEARING_PROCESS_FINAL_STATE_UNKNOWN']
   if (review.visibleDefects.includes('MASK_MISSING')) wearCorrectness.mask = ['MASK_MISSING_OR_UNCOVERED']
-  if (review.visibleDefects.includes('HAIR_EXPOSED')) wearCorrectness.hood = ['HAIR_EXPOSED']
+  if (unapprovedHeadwear) wearCorrectness.hood = ['UNAPPROVED_HEADWEAR_TYPE']
+  if (review.visibleDefects.includes('HAIR_EXPOSED') && !(review.category === 'hat' && review.hoodType === 'CAP')) {
+    wearCorrectness.hood = [...(wearCorrectness.hood || []), 'HAIR_EXPOSED']
+  }
   if (review.visibleDefects.includes('ANKLE_SKIN_VISIBLE')) wearCorrectness.shoes = ['EXPOSED_SKIN_VISIBLE']
   if (review.visibleDefects.includes('NECK_SKIN_VISIBLE')) wearCorrectness.suit = ['EXPOSED_SKIN_VISIBLE']
   const type = { ONE_PIECE: '連身式', TWO_PIECE: '分件式', UNCERTAIN: '型態視角不足' }[review.suitType]
@@ -54,7 +58,9 @@ export function getReviewSuggestion(sample) {
     groupId: [review.category, review.photoType, review.category === 'clothes' ? review.suitType : review.hoodType || '', ...review.visibleDefects].join('.'),
     groupLabel: review.category === 'clothes' ? '有人穿無塵衣 YES · ' + type : review.photoType === 'PRODUCT_ONLY' ? '裝備 YES · 商品單品（無人體穿戴證據）' : '裝備 YES · 局部穿戴',
     priority: review.visibleDefects.length ? 'DETAIL_CANDIDATE' : 'CANDIDATE',
-    reason: review.rationale,
+    reason: unapprovedHeadwear
+      ? `${review.rationale} 使用者標準：一般帽不算合格頭套，鬢角可接受。`
+      : review.rationale,
     basicEquipment, wearCorrectness, primaryEquipment: primary,
     sourceSuggestion: review.sourceSuggestion.sourceName,
     sourceReason: '影像中的浮水印僅用作來源線索；不拿來判斷裝備存在，亦不代表訓練授權。',

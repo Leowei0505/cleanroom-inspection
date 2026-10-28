@@ -1,3 +1,5 @@
+import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
+
 const MOBILENET_MODEL_VERSION = 'torchvision-mobilenet_v3_small-imagenet1k_v1-features-onnx-v1'
 const MOBILENET_VECTOR_SIZE = 576
 
@@ -5,9 +7,32 @@ export const MASK_NOSE_COVERAGE_MODEL_VERSION = 'mask-nose-coverage-lr-poc-v2'
 const MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/mask-nose-coverage-linear-poc-v2.json`
 let modelPromise = null
 
+export async function classifyMaskNoseCoverageRoi({ image, roi, pixelBounds, cropMetrics }) {
+  const feature = await inferMobileNetEmbeddingFromImage(image, { includeLocalFeatures: false })
+  const prediction = await classifyMaskNoseCoverage(feature.embedding, { roiAvailable: true, cropMetrics })
+  return {
+    status: prediction.status,
+    reason: prediction.reason,
+    score: prediction.score,
+    threshold: prediction.rejectBand?.passMinScore ?? null,
+    rejectBelow: prediction.rejectBand?.ngMaxScore ?? null,
+    method: 'mobilenet_mask_nose_coverage_v2',
+    classifierMethod: 'MobileNetV3-Small 576-D + mask nose coverage linear head v2',
+    thresholdVersion: prediction.modelVersion,
+    calibrationStatus: 'grouped_cv_not_externally_validated',
+    comparisonMethod: 'nose_coverage_probability',
+    inferenceMs: round(feature.inferenceMs + prediction.inferenceMs),
+    inferenceDetailMs: prediction.inferenceMs,
+    reviewRequired: prediction.status === 'UNKNOWN',
+    analysisEvidence: { noseCoverageClassifier: { ...prediction, roiBounds: { normalized: roi, pixels: pixelBounds } } },
+  }
+}
+
 export async function loadMaskNoseCoverageModel() {
   if (!modelPromise) {
-    modelPromise = fetch(MODEL_URL, { cache: 'force-cache' })
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(new Error('口罩鼻部遮覆模型載入逾時，請確認連線後重試。')), 10000)
+    modelPromise = fetch(MODEL_URL, { cache: 'force-cache', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`口罩鼻部遮覆模型無法載入（HTTP ${response.status}）。`)
         const model = await response.json()
@@ -18,6 +43,7 @@ export async function loadMaskNoseCoverageModel() {
         modelPromise = null
         throw error
       })
+      .finally(() => clearTimeout(timeout))
   }
   return modelPromise
 }
@@ -42,7 +68,7 @@ export async function classifyMaskNoseCoverage(embedding, { roiAvailable = false
     return {
       status,
       scope: 'nose_coverage_only',
-      implementationStatus: 'EXPERIMENT_ONLY',
+      implementationStatus: 'IMPLEMENTED',
       modelVersion: model.modelVersion,
       backboneVersion: model.backboneVersion,
       featureDimension: model.featureDimension,
@@ -51,10 +77,10 @@ export async function classifyMaskNoseCoverage(embedding, { roiAvailable = false
       rejectBand: { ...model.rejectBand },
       roi: cropMetrics,
       inferenceMs,
-      reasonCode: status === 'PASS' ? 'nose_coverage_classifier_pass_candidate'
-        : status === 'NG' ? 'nose_coverage_classifier_ng_candidate' : 'nose_coverage_classifier_abstained',
-      reason: status === 'PASS' ? '局部分類器判斷鼻部遮覆符合候選條件；不代表完整口罩合格。'
-        : status === 'NG' ? '局部分類器判斷鼻部可能外露；這只代表鼻部遮覆子項。'
+      reasonCode: status === 'PASS' ? 'nose_coverage_classifier_pass'
+        : status === 'NG' ? 'nose_coverage_classifier_ng' : 'nose_coverage_classifier_abstained',
+      reason: status === 'PASS' ? '口罩鼻部遮覆通過。'
+        : status === 'NG' ? '口罩鼻部遮覆未通過，鼻部可能外露。'
           : '分類分數落在拒判區間，鼻部遮覆無法確認。',
     }
   } catch (error) {
@@ -90,7 +116,7 @@ export function validateMaskNoseCoverageModel(model) {
 
 function unknown(reasonCode, reason, roi) {
   return {
-    status: 'UNKNOWN', scope: 'nose_coverage_only', implementationStatus: 'EXPERIMENT_ONLY',
+    status: 'UNKNOWN', scope: 'nose_coverage_only', implementationStatus: 'IMPLEMENTED',
     modelVersion: MASK_NOSE_COVERAGE_MODEL_VERSION, score: null, logit: null, rejectBand: null,
     roi, inferenceMs: 0, reasonCode, reason,
   }

@@ -1,7 +1,7 @@
 const RULES = Object.freeze({
   hood: {
     label: '頭套', requiredEvidence: ['valid_head_roi', 'headwear_present', 'required_hair_coverage'],
-    evidenceMethod: ['pose_roi_quality', 'mobilenet_pass_reference_similarity'],
+    evidenceMethod: ['pose_roi_quality', 'mobilenet_similarity_diagnostic_only'],
     implementationStatus: 'NOT_IMPLEMENTED',
     passEvidence: [], ngEvidence: [],
     unknownReason: '現有特徵相似度不能確認頭套覆蓋範圍或頭髮是否符合要求。',
@@ -11,7 +11,7 @@ const RULES = Object.freeze({
     evidenceMethod: ['teacher_ppe_mask_detection', 'pose_face_roi_spatial_association'],
     implementationStatus: 'NOT_IMPLEMENTED',
     passEvidence: [], ngEvidence: [],
-    unknownReason: 'YOLO 僅提供口罩物件及位置候選；目前無法確認口鼻遮覆。',
+    unknownReason: '鼻部遮覆已接入 v2 分類器；完整口罩規則仍缺少嘴部遮覆驗證。',
   },
   garment: {
     label: '無塵衣', requiredEvidence: ['valid_garment_roi', 'approved_garment_coverage', 'applicable_collar_closure'],
@@ -114,8 +114,8 @@ export function createWearEvidenceRuleExperiment({ baseline = null, ppeDetection
       baselineStatus: region?.status || item?.status || 'UNKNOWN',
       baselineMethod: region?.method || item?.method || null,
       modelVersion: region?.thresholdVersion || region?.analysisEvidence?.model?.version || null,
-      cosineScore: Number.isFinite(region?.score) ? region.score : null,
-      cosineThreshold: Number.isFinite(region?.threshold) ? region.threshold : null,
+      cosineScore: region?.comparisonMethod !== 'nose_coverage_probability' && Number.isFinite(region?.score) ? region.score : null,
+      cosineThreshold: region?.comparisonMethod !== 'nose_coverage_probability' && Number.isFinite(region?.threshold) ? region.threshold : null,
       cosineInterpretation: '相似度診斷，不是合規或違規證據。',
       detector: detectionRegion ? {
         state: ppeDetection?.available === false ? 'inference_error' : !ppeDetection ? 'not_run' : scopedDetections.length ? 'detections_available' : 'zero_detections',

@@ -9,7 +9,9 @@ import { analyzeFootwearHybrid, fuseFootwearHybridEvidence } from './ai/footwear
 import { detectPpeShoes, associateSafetyShoesToFeet, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_VERSION, YOLO_PPE_MODEL_SHA256, YOLO_PPE_SHOE_CLASS_ID, YOLO_PPE_CONFIG } from './ai/yoloPpeDetectionService.js'
 import { detectCleanroomShoes, detectCleanroomShoesV3, classifyCleanroomShoeV3Foot, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_V3_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256 } from './ai/cleanroomShoeYoloService.js'
 import { getRoiPixelBounds } from './ai/roiCropService.js'
-import { classifyMaskNoseCoverage } from './ai/maskNoseCoverageClassifier.js'
+import { classifyMaskNoseCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
+import { classifyHeadwearRoi } from './ai/headwearClassifierService.js'
+import { classifyGloveRoi } from './ai/gloveClassifierService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -53,11 +55,10 @@ export function simulateNgInspection() {
 }
 
 export async function runInspection(image, roiSet, options = {}) {
-  const { sourceBlob, includeFootPatchDiagnostics = false, footwearHybrid = null, maskNoseCoverageExperiment = false, ...decisionOptions } = options
+  const { sourceBlob, includeFootPatchDiagnostics = false, footwearHybrid = null, ...decisionOptions } = options
   const sourceHash = await hashBlob(sourceBlob)
   const footDecisionMethod = getFootDecisionMethod()
   const thresholds = getDemoThresholdConfig()
-  let maskEmbedding = null
   const isYoloExperiment = [FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT].includes(footDecisionMethod)
   const footwearYoloPromise = isYoloExperiment
     ? ([FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT].includes(footDecisionMethod)
@@ -76,35 +77,21 @@ export async function runInspection(image, roiSet, options = {}) {
       }
     })
     : null
-  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, (input) => classifyDemoRegion(
-    regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod, footwearHybrid, footwearYoloPromise,
-    regionId === 'mask' && maskNoseCoverageExperiment ? (embedding) => { maskEmbedding = embedding } : null,
-  )]))
+  const gloveYoloPromise = footDecisionMethod === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
+    ? footwearYoloPromise || detectPpeShoes(image)
+    : detectPpeShoes(image)
+  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskNoseCoverageRoi
+    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage })
+      : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
+        ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
+      })
+      : (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod, footwearHybrid, footwearYoloPromise)]))
   const result = await runInspectionDecision({ image, roiSet, ...decisionOptions, adapters: { ...adapters, ...decisionOptions.adapters } })
-  if (maskNoseCoverageExperiment) {
-    const maskRegion = result.regions?.mask
-    const roiAvailable = Boolean(maskRegion?.roiIds?.length && maskRegion?.cropMetrics?.widthPx >= 8 && maskRegion?.cropMetrics?.heightPx >= 8)
-    const maskRoi = roiSet?.subRois?.mask?.roi || null
-    let maskPixelBounds = null
-    try {
-      const imageWidth = image?.naturalWidth || image?.videoWidth || image?.width
-      const imageHeight = image?.naturalHeight || image?.videoHeight || image?.height
-      if (maskRoi && imageWidth > 0 && imageHeight > 0) maskPixelBounds = getRoiPixelBounds(maskRoi, imageWidth, imageHeight)
-    } catch { /* preserve the normalized ROI when pixel conversion is unavailable */ }
-    const noseCoverage = maskEmbedding
-      ? await classifyMaskNoseCoverage(maskEmbedding, { roiAvailable, cropMetrics: maskRegion?.cropMetrics || null })
-      : { status: 'UNKNOWN', scope: 'nose_coverage_only', implementationStatus: 'EXPERIMENT_ONLY', modelVersion: 'mask-nose-coverage-lr-poc-v2', score: null, logit: null, rejectBand: null, roi: maskRegion?.cropMetrics || null, inferenceMs: 0, reasonCode: 'mask_embedding_unavailable', reason: maskRegion?.reason || '無法取得口罩 ROI 的 MobileNet 特徵。' }
-    noseCoverage.roiBounds = { normalized: maskRoi, pixels: maskPixelBounds }
-    maskRegion.analysisEvidence = {
-      ...(maskRegion.analysisEvidence || {}),
-      noseCoverageClassifier: noseCoverage,
-    }
-    result.timings.maskNoseClassifierMs = noseCoverage.inferenceMs
-  }
+  result.timings.maskNoseClassifierMs = result.regions?.mask?.inferenceDetailMs ?? 0
   for (const regionId of regionIds) {
     const region = result.regions?.[regionId]
     const config = thresholds[regionId]
-    if (!region || !config || Number.isFinite(region.threshold)) continue
+    if (regionId === 'mask' || regionId === 'hood' || regionId === 'leftHand' || regionId === 'rightHand' || !region || !config || Number.isFinite(region.threshold)) continue
     region.threshold = config.threshold
     region.thresholdVersion = config.thresholdVersion
     region.calibrationStatus = config.calibrationStatus
@@ -116,10 +103,21 @@ export async function runInspection(image, roiSet, options = {}) {
     ...result,
     footDecisionMethod,
     decisionMode: 'demo',
-    classifierMethod: DEMO_CLASSIFIER_METHOD,
+    classifierMethod: `${DEMO_CLASSIFIER_METHOD}; mask: nose coverage linear head v2`,
     thresholdVersion: DEMO_THRESHOLD_VERSION,
     referenceVersion: DEMO_REFERENCE_VERSION,
-    thresholds: Object.fromEntries(Object.entries(thresholds).map(([id, config]) => [id, {
+    thresholds: Object.fromEntries(Object.entries(thresholds).map(([id, config]) => [id, id === 'mask' ? {
+      threshold: result.regions?.mask?.threshold ?? null,
+      rejectBelow: result.regions?.mask?.rejectBelow ?? null,
+      thresholdVersion: result.regions?.mask?.thresholdVersion || null,
+      calibrationStatus: result.regions?.mask?.calibrationStatus || null,
+      comparisonMethod: 'nose_coverage_probability',
+    } : id === 'hood' ? {
+      threshold: null,
+      calibrationStatus: 'evidence_model_pending',
+      comparisonMethod: 'headwear_type_and_hair_exposure',
+      rejectBelow: null,
+    } : {
       threshold: config.threshold,
       previousThreshold: config.previousValue,
       calibrationStatus: config.calibrationStatus,
@@ -132,20 +130,10 @@ export async function runInspection(image, roiSet, options = {}) {
   }
 }
 
-async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cropMetrics }, sourceHashToExclude = null, includeFootPatchDiagnostics = false, footDecisionMethod = 'cosine', footwearHybrid = null, footwearYoloPromise = null, featureEmbeddingSink = null) {
+async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cropMetrics }, sourceHashToExclude = null, includeFootPatchDiagnostics = false, footDecisionMethod = 'cosine', footwearHybrid = null, footwearYoloPromise = null) {
   const thresholds = getDemoThresholdConfig()
   const threshold = thresholds[regionId]
   if (!threshold) return { status: 'UNKNOWN', reason: `缺少 ${regionId} 的 Demo 門檻設定。` }
-
-  let feature = null
-  if (regionId === 'mask' && typeof featureEmbeddingSink === 'function') {
-    try {
-      feature = await inferMobileNetEmbeddingFromImage(image)
-      featureEmbeddingSink(feature.embedding)
-    } catch {
-      // The baseline adapter below retains its own existing error handling.
-    }
-  }
 
   if (!demoReferencePromise) {
     demoReferencePromise = loadPackagedDemoRegionFeatures().catch(() => null)
@@ -179,7 +167,7 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
   }
 
   const isFoot = regionId === 'leftFoot' || regionId === 'rightFoot'
-  feature = feature || await inferMobileNetEmbeddingFromImage(image, {
+  const feature = await inferMobileNetEmbeddingFromImage(image, {
     includeLocalFeatures: isFoot && includeFootPatchDiagnostics,
   })
   const similarityStartedAt = performance.now()

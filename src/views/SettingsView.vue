@@ -25,12 +25,13 @@
         <h2 id="demo-thresholds-title">各 ROI 展示門檻</h2>
           <p>目前判定功能仍在測試階段，辨識準確率尚未完成驗證。</p>
         <div class="settings-demo-thresholds__grid">
-          <label v-for="config in Object.values(demoThresholds)" :key="config.roiId">
+          <label v-for="config in Object.values(demoThresholds).filter(({ roiId }) => roiId !== 'mask')" :key="config.roiId">
             <span>{{ config.label }} <small>{{ config.roiId }}</small></span>
             <input type="number" min="0" max="1" step="0.01" :value="config.threshold" :aria-label="`${config.label} Demo 相似度門檻`" @change="updateDemoThreshold(config.roiId, $event)">
             <small>{{ config.calibrationStatus }} · max cosine</small>
           </label>
         </div>
+        <p>口罩鼻部遮覆使用 v2 分類模型內建門檻，不使用相似度展示門檻。</p>
         <p v-if="thresholdStatus" class="settings-feedback" role="status">{{ thresholdStatus }}</p>
         <button class="action-button action-button--compact" type="button" @click="resetDemoThresholdConfig">還原展示預設值</button>
       </div>

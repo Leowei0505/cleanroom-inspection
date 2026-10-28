@@ -7,8 +7,9 @@ import { runInspection, DEMO_REFERENCE_VERSION } from '../../src/services/inspec
 import { MOBILENET_MODEL_VERSION, MOBILENET_PREPROCESS_VERSION } from '../../src/services/ai/mobilenetFeatureService.js'
 import { DEMO_THRESHOLD_VERSION, getDemoThresholdConfig } from '../../src/config/demoThresholds.js'
 import { getFootDecisionMethod } from '../../src/config/footDecisionMethod.js'
+import { MASK_NOSE_COVERAGE_MODEL_VERSION } from '../../src/services/ai/maskNoseCoverageClassifier.js'
 
-const ANALYSIS_PIPELINE_VERSION = 'samples-shared-inspection-v7-hand-foot-candidate-audit'
+const ANALYSIS_PIPELINE_VERSION = 'samples-shared-inspection-v8-mask-nose-coverage-v2'
 
 const status = document.querySelector('#status')
 const runtimeConfiguration = JSON.stringify({
@@ -16,6 +17,7 @@ const runtimeConfiguration = JSON.stringify({
   poseModel: 'pose_landmarker_lite.task',
   mobileNet: MOBILENET_MODEL_VERSION,
   preprocessing: MOBILENET_PREPROCESS_VERSION,
+  maskModel: MASK_NOSE_COVERAGE_MODEL_VERSION,
   thresholds: DEMO_THRESHOLD_VERSION,
   references: DEMO_REFERENCE_VERSION,
   footDecisionMethod: getFootDecisionMethod(),
@@ -122,6 +124,7 @@ async function analyze(sample, runtimeFingerprint) {
           ...(result ? {
             mobileNet: MOBILENET_MODEL_VERSION,
             preprocessing: MOBILENET_PREPROCESS_VERSION,
+            maskModel: MASK_NOSE_COVERAGE_MODEL_VERSION,
             footDecisionMethod: result.footDecisionMethod,
             thresholdVersion: result.thresholdVersion,
             referenceVersion: result.referenceVersion,
