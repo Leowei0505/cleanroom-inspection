@@ -136,13 +136,24 @@ export async function analyzeGlove({ image, roiSet, adapters = {}, cropper = cro
 
 export async function analyzeShoe({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
   const [leftFoot, rightFoot] = await Promise.all([
-    runRegionAdapter('leftFoot', image, findMainRoi(roiSet, 'leftFoot'), adapters, cropper),
-    runRegionAdapter('rightFoot', image, findMainRoi(roiSet, 'rightFoot'), adapters, cropper),
+    runShoeRegionAdapter('leftFoot', image, findMainRoi(roiSet, 'leftFoot'), adapters, cropper),
+    runShoeRegionAdapter('rightFoot', image, findMainRoi(roiSet, 'rightFoot'), adapters, cropper),
   ])
   return {
     ...combineRelatedDecisions([leftFoot, rightFoot], '左右無塵鞋未能全部確認通過。'),
     regions: { leftFoot, rightFoot },
   }
+}
+
+async function runShoeRegionAdapter(regionId, image, roiEntry, adapters, cropper) {
+  const decision = await runRegionAdapter(regionId, image, roiEntry, adapters, cropper)
+  if (decision.status !== 'UNKNOWN') return decision
+  return createDecision({
+    ...decision,
+    status: 'NG',
+    reviewRequired: false,
+    reason: `${decision.reason || '鞋子無法判定。'} 依鞋子規則列為 NG。`,
+  })
 }
 
 export async function runInspectionDecision({ image, roiSet, adapters = {}, upstreamTimings = {}, cropper = cropRoiImage } = {}) {

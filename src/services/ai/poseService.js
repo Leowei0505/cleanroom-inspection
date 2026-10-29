@@ -2,8 +2,6 @@ import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 
 export const POSE_CONFIG = Object.freeze({
   visibilityThreshold: 0.5,
-  topBoundaryMargin: 0.04,
-  bottomBoundaryMargin: 0.035,
   maxInferenceDimension: 1024,
   numPoses: 1,
 })

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { associateSafetyShoesToFeet, parseYoloV8Output, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_SHOE_CLASS_ID } from '../src/services/ai/yoloPpeDetectionService.js'
-import { classifyCleanroomShoeV3Foot, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256, CLEANROOM_SHOE_YOLO_V3_VERSION } from '../src/services/ai/cleanroomShoeYoloService.js'
+import { classifyCleanroomShoeV3Foot, mapFootCropDetectionToSource, expandFootRoi, detectionCenterInRoi, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256, CLEANROOM_SHOE_YOLO_V3_VERSION } from '../src/services/ai/cleanroomShoeYoloService.js'
 
 function channelFirstCandidates(candidates) {
   const data = new Float32Array(10 * candidates.length)
@@ -29,12 +29,31 @@ test('experimental cleanroom shoe v3 artifact is separately versioned and integr
   assert.equal(CLEANROOM_SHOE_YOLO_CLASSES[5], 'cleanroom_shoe')
 })
 
-test('v3 exact-shoe experiment maps an associated detection to PASS and reliable no-detection to NG', () => {
+test('v3 exact-shoe experiment passes an associated detection but reviews no-detection to avoid false NG', () => {
   const pixelBounds = { x: 4, y: 8, width: 28, height: 42 }
   assert.equal(classifyCleanroomShoeV3Foot({ available: true, detection: { confidence: 0.8 }, pixelBounds }), 'PASS')
-  assert.equal(classifyCleanroomShoeV3Foot({ available: true, detection: null, pixelBounds }), 'NG')
+  assert.equal(classifyCleanroomShoeV3Foot({ available: true, roiClassifier: { status: 'PASS' }, pixelBounds }), 'PASS')
+  assert.equal(classifyCleanroomShoeV3Foot({ available: true, detection: null, pixelBounds }), 'UNKNOWN')
+  assert.equal(classifyCleanroomShoeV3Foot({ available: true, roiClassifier: { status: 'NG' }, pixelBounds }), 'UNKNOWN')
+  assert.equal(classifyCleanroomShoeV3Foot({ available: true, roiClassifier: { status: 'UNKNOWN' }, pixelBounds }), 'UNKNOWN')
   assert.equal(classifyCleanroomShoeV3Foot({ available: false, detection: null, pixelBounds }), 'UNKNOWN')
   assert.equal(classifyCleanroomShoeV3Foot({ available: true, detection: null, pixelBounds: { x: 0, y: 0, width: 7, height: 40 } }), 'UNKNOWN')
+})
+
+test('shoe detections from a cropped foot ROI map back to the full image coordinates', () => {
+  assert.deepEqual(mapFootCropDetectionToSource(
+    { classId: 5, x: 12, y: 18, width: 30, height: 40 },
+    { x: 1200, y: 1600, width: 150, height: 200 },
+  ), { classId: 5, x: 1212, y: 1618, width: 30, height: 40 })
+  assert.equal(mapFootCropDetectionToSource(null, { x: 0, y: 0 }), null)
+})
+
+test('context fallback adds visible surroundings but ignores shoes outside the target foot ROI', () => {
+  const foot = { id: 'leftFoot', x: 0.4, y: 0.7, width: 0.1, height: 0.15 }
+  assert.deepEqual(expandFootRoi(foot), { ...foot, x: 0.33, y: 0.595, width: 0.24, height: 0.36 })
+  assert.deepEqual(expandFootRoi({ x: 0, y: 0, width: 0.1, height: 0.1 }), { x: 0, y: 0, width: 0.24, height: 0.24 })
+  assert.equal(detectionCenterInRoi({ x: 40, y: 72, width: 20, height: 18 }, { x: 40, y: 70, width: 10, height: 15 }), true)
+  assert.equal(detectionCenterInRoi({ x: 70, y: 72, width: 20, height: 18 }, { x: 40, y: 70, width: 10, height: 15 }), false)
 })
 
 test('shared parser accepts the fine-tuned six-class names without changing class index', () => {

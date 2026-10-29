@@ -20,6 +20,7 @@
     "train:foot-classifier": "python scripts/foot-classifier/train.py",
     "train:foot-classifier:v2": "python scripts/foot-classifier/train.py --version v2",
     "analyze:foot-classifier:v2": "npm run train:foot-classifier:v2 && node scripts/foot-classifier/finalize-phase5-11-report.mjs",
+    "samples:shoe-review": "node scripts/samples/wear-evidence-review-server.mjs --shoe-review",
     "prepare:cleanroom-shoe-yolo": "python scripts/yolo-cleanroom-shoe/prepare_dataset.py",
     "train:cleanroom-shoe-yolo": "python scripts/yolo-cleanroom-shoe/train.py",
     "evaluate:cleanroom-shoe-yolo": "python scripts/yolo-cleanroom-shoe/evaluate.py",

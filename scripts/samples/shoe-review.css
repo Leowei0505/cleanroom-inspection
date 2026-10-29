@@ -1,0 +1,8 @@
+@import url('/headwear-review.css');
+.shoe-sides { display: grid; gap: 12px; }
+.shoe-side { display: grid; gap: 7px; }
+.shoe-side strong { color: #29483b; font-size: 13px; }
+.shoe-side .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.shoe-side button { padding: 9px 5px; font-size: 12px; }
+.review .side { min-width: 0; }
+@media (max-width: 760px) { .shoe-side .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

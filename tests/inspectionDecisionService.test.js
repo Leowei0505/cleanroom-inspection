@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createFootRoisFromPose, createInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, inspectInspectionRoiQuality, ROI_CONFIG, validateCompleteBody } from '../src/services/ai/roiService.js'
+import { createFootRoisFromPose, createInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, inspectInspectionRoiQuality, ROI_CONFIG, validateCompleteBody } from '../src/services/ai/roiService.js'
 import { applyRoiCalibration } from '../src/services/ai/roiCalibrationService.js'
 import { ROI_CALIBRATION_EXPERIMENT_PARAMETERS, ROI_CALIBRATION_EXPERIMENT_VERSION } from '../src/config/roiCalibrationExperiment.js'
 import { COLLAR_ROI_CALIBRATION_VERSION, COLLAR_ROI_STYLES } from '../src/config/collarRoiCalibration.js'
@@ -166,6 +166,28 @@ test('rejects off-frame landmarks before ROI construction can clip them back int
   assert.deepEqual(validateCompleteBody(landmarks), { valid: false, reason: 'landmark_out_of_frame', missing: ['rightWrist'] })
 })
 
+test('accepts a pose inside the YOLO person box without fixed head or foot margins', () => {
+  const landmarks = fullBodyLandmarks()
+  landmarks.nose.y = 0.01
+  landmarks.leftHeel.y = 0.99
+  landmarks.rightHeel.y = 0.99
+  landmarks.leftFootIndex.y = 0.99
+  landmarks.rightFootIndex.y = 0.99
+  assert.deepEqual(validateCompleteBody(landmarks, { personBox: { x: 0, y: 0, width: 1, height: 1 } }), { valid: true, reason: null, missing: [] })
+})
+
+test('rejects a pose that does not align with the detected person box', () => {
+  assert.equal(validateCompleteBody(fullBodyLandmarks(), { personBox: { x: 0.2, y: 0.2, width: 0.2, height: 0.2 } }).reason, 'pose_person_mismatch')
+})
+
+test('keeps the YOLO person box aligned with Pose and removes unrelated person false positives', () => {
+  const personDetections = [
+    { x: 20, y: 20, width: 120, height: 180 },
+    { x: 220, y: 100, width: 360, height: 1200 },
+  ]
+  assert.deepEqual(filterPersonDetectionsForPose(personDetections, fullBodyLandmarks(), { width: 800, height: 1400 }), [personDetections[1]])
+})
+
 test('clips generated ROI to the actual image edge and records the lost area', () => {
   const landmarks = fullBodyLandmarks()
   landmarks.leftFootIndex.x = 1
@@ -210,11 +232,13 @@ test('rule engine returns PASS only when all five items pass, NG if any item fai
   assert.equal(applyInspectionRuleEngine({}).status, 'UNKNOWN')
 })
 
-test('unconfigured inference with explicit UNKNOWN results remains persistable', async () => {
+test('unconfigured shoe inference fails closed as NG while other unconfigured items remain UNKNOWN', async () => {
   const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
-  assert.equal(decision.status, 'UNKNOWN')
+  assert.equal(decision.status, 'NG')
   assert.equal(decision.timings.aiModelsConfigured, false)
-  assert.ok(Object.values(decision.items).every((item) => item.status === 'UNKNOWN' && item.passed === undefined))
+  assert.ok(Object.entries(decision.items).filter(([key]) => key !== 'shoes').every(([, item]) => item.status === 'UNKNOWN' && item.passed === undefined))
+  assert.equal(decision.items.shoes.status, 'NG')
+  assert.equal(decision.items.shoes.passed, false)
   assert.equal(isPersistableInspectionDecision(decision), true)
   assert.equal(isPersistableInspectionDecision({ status: 'UNKNOWN', items: {} }), false)
 })
@@ -259,7 +283,7 @@ test('left and right shoe decisions stay independent and NG remains NG alongside
   assert.equal(result.regions.rightFoot.classifierMethod, 'test-classifier')
 })
 
-test('missing or invalid foot ROI cannot be classified as PASS', async () => {
+test('missing or invalid foot ROI is treated as NG under the shoe fail-closed rule', async () => {
   let rightAdapterCalls = 0
   const result = await analyzeShoe({
     image: { width: 200, height: 100 },
@@ -278,8 +302,29 @@ test('missing or invalid foot ROI cannot be classified as PASS', async () => {
 
   assert.equal(rightAdapterCalls, 0)
   assert.equal(result.regions.leftFoot.status, 'PASS')
-  assert.equal(result.regions.rightFoot.status, 'UNKNOWN')
-  assert.equal(result.status, 'UNKNOWN')
+  assert.equal(result.regions.rightFoot.status, 'NG')
+  assert.match(result.regions.rightFoot.reason, /依鞋子規則列為 NG/)
+  assert.equal(result.status, 'NG')
+})
+
+test('an UNKNOWN shoe classifier result is converted to NG for both feet', async () => {
+  const result = await analyzeShoe({
+    image: { width: 200, height: 100 },
+    roiSet: createTestRoiSet(),
+    adapters: {
+      leftFoot: async () => ({ status: 'UNKNOWN', reason: '信心不足' }),
+      rightFoot: async () => ({ status: 'PASS', score: 0.999 }),
+    },
+    cropper: async (sourceImage, roi) => ({
+      image: {}, sourceSize: { width: sourceImage.width, height: sourceImage.height },
+      pixelBounds: { ...getRoiPixelBounds(roi, sourceImage.width, sourceImage.height), width: 80, height: 90 },
+    }),
+  })
+
+  assert.equal(result.regions.leftFoot.status, 'NG')
+  assert.match(result.regions.leftFoot.reason, /信心不足.*依鞋子規則列為 NG/)
+  assert.equal(result.regions.rightFoot.status, 'PASS')
+  assert.equal(result.status, 'NG')
 })
 
 test('zipper is UNKNOWN when FullSuit is not PASS, while preserving raw model output', async () => {

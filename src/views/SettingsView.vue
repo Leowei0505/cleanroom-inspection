@@ -64,11 +64,13 @@
               <option value="teacher_yolo_experiment">老師 YOLO 鞋類實驗</option>
               <option value="cleanroom_yolo_experiment">無塵鞋 YOLO 微調實驗 v2</option>
               <option value="cleanroom_yolo_v3_experiment">指定鞋型 YOLO 微調 v3（實驗）</option>
+              <option value="pose_roi_classifier">Pose 腳部 ROI 直接分類（ResNet18）</option>
             </select>
           </label>
           <p v-if="footDecisionMethod === 'teacher_yolo_experiment'">老師 YOLO 只回報鞋類偵測，safety_shoe 不代表符合原廠無塵鞋標準，因此鞋類結果保留無法判定。</p>
           <p v-else-if="footDecisionMethod === 'cleanroom_yolo_experiment'">微調模型只偵測訓練資料中的鞋型，偵測不代表合格；所有結果保留 REVIEW／無法判定，模型尚無獨立 PASS 來源驗證。</p>
           <p v-else-if="footDecisionMethod === 'cleanroom_yolo_v3_experiment'">v3 實驗規則：有效 ROI 偵測到目標鞋型為候選 PASS，未偵測到為候選 NG，ROI／模型不足則無法判定。未經獨立來源驗證，不可作門禁放行依據。</p>
+          <p v-else-if="footDecisionMethod === 'pose_roi_classifier'">直接分析 Pose 左右腳 ROI：信心 ≥ 0.99 判 PASS；其餘、ROI 不足或模型失敗一律列 NG。</p>
           <p v-else>實驗方法只影響左右鞋；人體前景比例、白色比例與 Cosine 證據一致時輸出 PASS 或 NG，品質不足或證據衝突時保留無法判定。此規則尚未校正。</p>
           <p v-if="footMethodStatus" class="settings-feedback" role="status">{{ footMethodStatus }}</p>
         </div>
@@ -125,7 +127,7 @@ import ReferenceRoiComparison from '../components/inspection/ReferenceRoiCompari
 import { createManualInspectionSimulation, MANUAL_SIMULATION_STATUSES } from '../services/ai/inspectionDecisionService'
 import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiagnosticReport, recordDiagnosticFeatureAnalysis, recordDiagnosticValidation } from '../services/diagnostics/diagnosticReportService'
 import { getDemoThresholdConfig, saveDemoThreshold, resetDemoThresholds } from '../config/demoThresholds'
-import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
+import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_COSINE, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod, saveFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { isYoloPoseExperimentEnabled, saveYoloPoseExperimentEnabled } from '../config/yoloPoseExperiment.js'
 import { inspectionItems } from '../services/database'
 import '../assets/styles/SettingsView.css'
@@ -184,6 +186,8 @@ function saveFootClassifierMethod() {
         ? '已使用微調鞋型 YOLO 實驗；偵測結果只供分析，仍保留無法判定。'
       : footDecisionMethod.value === FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT
         ? '已使用指定鞋型 v3 實驗；候選 PASS／NG 僅供研究，未驗證前不作通行依據。'
+      : footDecisionMethod.value === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER
+        ? '已使用 Pose 腳部 ROI 直接分類；信心未達 0.99 一律列為 NG。'
       : footDecisionMethod.value === FOOT_DECISION_METHOD_HYBRID_EXPERIMENT
         ? '已切換至鞋類混合實驗；一致證據輸出 PASS／NG，證據不足時輸出 REVIEW（無法判定）。'
         : footDecisionMethod.value === FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT

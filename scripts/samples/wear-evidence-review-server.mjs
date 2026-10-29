@@ -10,6 +10,7 @@ import { describeImage, IMAGE_EXTENSIONS } from './index.mjs'
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const desktop = path.dirname(projectRoot)
 const testRoot = path.join(desktop, 'Test1021')
+const shoeLabelsPath = path.join(testRoot, 'shoe-review-labels.json')
 const csvPath = path.join(projectRoot, 'docs', 'wear-evidence-review-v1.csv')
 const maskRoiTargetsPath = path.join(projectRoot, 'docs', 'mask-roi-correction-targets-v1.json')
 const port = Number(process.env.CLEANROOM_WEAR_REVIEW_PORT || 4180)
@@ -107,6 +108,15 @@ async function saveRows(rows) {
   try { await writeFile(temporary, serializeCsv(rows), { flag: 'wx' }); await rename(temporary, csvPath) }
   finally { await rm(temporary, { force: true }) }
 }
+async function loadShoeLabels() {
+  try { return JSON.parse(await readFile(shoeLabelsPath, 'utf8')) }
+  catch (error) { if (error.code === 'ENOENT') return {}; throw error }
+}
+async function saveShoeLabels(labels) {
+  const temporary = `${shoeLabelsPath}.${randomUUID()}.tmp`
+  try { await writeFile(temporary, `${JSON.stringify(labels, null, 2)}\n`, { flag: 'wx' }); await rename(temporary, shoeLabelsPath) }
+  finally { await rm(temporary, { force: true }) }
+}
 export function getManualMaskDecision(row) {
   if (row.maskPresence_manual === 'NO' || row.maskCoversNose_manual === 'NO' || row.maskCoversMouth_manual === 'NO') return 'NG'
   if (row.maskPresence_manual === 'YES' && row.maskCoversNose_manual === 'YES' && row.maskCoversMouth_manual === 'YES') return 'PASS'
@@ -187,6 +197,10 @@ const server = createServer(async (request, response) => {
       const body = await readFile(path.join(projectRoot, 'scripts', 'samples', 'headwear-review.html'), 'utf8')
       send(response, 200, body, mime['.html']); return
     }
+    if (url.pathname === '/shoe-review.html') {
+      const body = await readFile(path.join(projectRoot, 'scripts', 'samples', 'shoe-review.html'), 'utf8')
+      send(response, 200, body, mime['.html']); return
+    }
     if (url.pathname === '/' || url.pathname === '/wear-review.html' || url.pathname === '/mask-errors.html') {
       const body = await readFile(path.join(projectRoot, 'scripts', 'samples', 'wear-evidence-review.html'), 'utf8')
       if (url.pathname === '/mask-errors.html') {
@@ -210,6 +224,11 @@ const server = createServer(async (request, response) => {
       const body = await readFile(path.join(projectRoot, 'scripts', 'samples', `headwear-review${extension}`), 'utf8')
       send(response, 200, body, mime[extension]); return
     }
+    if (url.pathname === '/shoe-review.js' || url.pathname === '/shoe-review.css') {
+      const extension = path.extname(url.pathname)
+      const body = await readFile(path.join(projectRoot, 'scripts', 'samples', `shoe-review${extension}`), 'utf8')
+      send(response, 200, body, mime[extension]); return
+    }
     if (url.pathname === '/api/mask-errors' && request.method === 'GET') {
       send(response, 200, { cases: await getMaskErrorCases() }); return
     }
@@ -221,6 +240,31 @@ const server = createServer(async (request, response) => {
         imageAvailable: Boolean(await imagePathFor(sample)),
       })))
       send(response, 200, { samples: visible }); return
+    }
+    if (url.pathname === '/api/shoe-samples' && request.method === 'GET') {
+      const labels = await loadShoeLabels()
+      const samples = await scanCurrentPhotos()
+      const visible = await Promise.all(samples.map(async (sample) => ({
+        sourceId: sample.sourceId, relativePath: sample.relativePath, folderLabel_context_only: sample.folderLabel_context_only,
+        imageWidth: sample.imageWidth, imageHeight: sample.imageHeight, imageUrl: `/api/image/${sample.sourceId}`,
+        imageAvailable: Boolean(await imagePathFor(sample)), shoeLabels: labels[sample.sourceId] || {},
+      })))
+      send(response, 200, { sampleCount: visible.length, samples: visible }); return
+    }
+    const shoeUpdateMatch = url.pathname.match(/^\/api\/shoe-sample\/([a-f0-9]{64})$/)
+    if (shoeUpdateMatch && request.method === 'PUT') {
+      const update = await readBody(request)
+      const allowed = new Set(['PASS', 'NG', 'UNKNOWN'])
+      if (!['leftFoot', 'rightFoot'].every((key) => allowed.has(update[key]))) throw new Error('左右鞋標籤必須選 PASS、NG 或無法判定。')
+      const samples = await scanCurrentPhotos()
+      const sample = samples.find((entry) => entry.sourceId === shoeUpdateMatch[1])
+      if (!sample || !await imagePathFor(sample)) {
+        send(response, 404, { error: '找不到清單中的照片。' }); return
+      }
+      const labels = await loadShoeLabels()
+      labels[shoeUpdateMatch[1]] = { leftFoot: update.leftFoot, rightFoot: update.rightFoot, updatedAt: new Date().toISOString() }
+      await saveShoeLabels(labels)
+      send(response, 200, { saved: true, sourceId: shoeUpdateMatch[1] }); return
     }
     if (url.pathname === '/api/rescan' && request.method === 'POST') {
       const samples = await scanCurrentPhotos()
@@ -261,9 +305,10 @@ async function openBrowser(url) {
 async function start() {
   server.listen(port, '127.0.0.1', async () => {
     const address = server.address()
-    const url = `http://127.0.0.1:${address.port}/headwear-review.html`
-    console.log(`頭套照片標記頁：${url}`)
-    console.log('只監聽本機；保存標記會更新 docs/wear-evidence-review-v1.csv。按 Ctrl+C 停止。')
+    const shoeReview = process.argv.includes('--shoe-review')
+    const url = `http://127.0.0.1:${address.port}/${shoeReview ? 'shoe-review.html' : 'headwear-review.html'}`
+    console.log(`${shoeReview ? '無塵鞋' : '頭套'}照片標記頁：${url}`)
+    console.log(`只監聽本機；${shoeReview ? '鞋子標記另存於 Test1021/shoe-review-labels.json' : '保存標記會更新 docs/wear-evidence-review-v1.csv'}。按 Ctrl+C 停止。`)
     if (!process.argv.includes('--no-open')) await openBrowser(url)
   })
 }

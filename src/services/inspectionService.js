@@ -3,15 +3,16 @@ import { evaluateDemoScore, evaluateFullSuitEvidence, getDemoThresholdConfig, DE
 import { compareEmbeddingToDemoReferences, loadPackagedDemoRegionFeatures, loadPackagedFootPatchBank } from './ai/referenceSimilarityService.js'
 import { compareFootPatchFeatures, inferMobileNetEmbeddingFromImage } from './ai/mobilenetFeatureService.js'
 import { getNgTestImage, getPassTestImage } from './imageSourceService.js'
-import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
+import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_EXPERIMENT, FOOT_DECISION_METHOD_LOGISTIC_V2_EXPERIMENT, FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { classifyFootwearEmbedding } from './ai/footwearClassifierService.js'
 import { analyzeFootwearHybrid, fuseFootwearHybridEvidence } from './ai/footwearHybridAnalysis.js'
 import { detectPpeShoes, associateSafetyShoesToFeet, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_VERSION, YOLO_PPE_MODEL_SHA256, YOLO_PPE_SHOE_CLASS_ID, YOLO_PPE_CONFIG } from './ai/yoloPpeDetectionService.js'
-import { detectCleanroomShoes, detectCleanroomShoesV3, classifyCleanroomShoeV3Foot, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_V3_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256 } from './ai/cleanroomShoeYoloService.js'
-import { getRoiPixelBounds } from './ai/roiCropService.js'
+import { detectCleanroomShoes, detectCleanroomShoesV3, classifyCleanroomShoeV3Foot, mapFootCropDetectionToSource, expandFootRoi, detectionCenterInRoi, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_V3_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256 } from './ai/cleanroomShoeYoloService.js'
+import { cropRoiImage, getRoiPixelBounds } from './ai/roiCropService.js'
 import { classifyMaskNoseCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
 import { classifyHeadwearRoi } from './ai/headwearClassifierService.js'
 import { classifyGloveRoi } from './ai/gloveClassifierService.js'
+import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -103,7 +104,9 @@ export async function runInspection(image, roiSet, options = {}) {
     ...result,
     footDecisionMethod,
     decisionMode: 'demo',
-    classifierMethod: `${DEMO_CLASSIFIER_METHOD}; mask: nose coverage linear head v2`,
+    classifierMethod: footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER
+      ? `${DEMO_CLASSIFIER_METHOD}; shoes: Pose ROI ResNet18 direct classifier; mask: nose coverage linear head v2`
+      : `${DEMO_CLASSIFIER_METHOD}; mask: nose coverage linear head v2`,
     thresholdVersion: DEMO_THRESHOLD_VERSION,
     referenceVersion: DEMO_REFERENCE_VERSION,
     thresholds: Object.fromEntries(Object.entries(thresholds).map(([id, config]) => [id, id === 'mask' ? {
@@ -117,6 +120,11 @@ export async function runInspection(image, roiSet, options = {}) {
       calibrationStatus: 'evidence_model_pending',
       comparisonMethod: 'headwear_type_and_hair_exposure',
       rejectBelow: null,
+    } : ['leftFoot', 'rightFoot'].includes(id) && footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER ? {
+      threshold: result.regions?.[id]?.threshold ?? 0.99,
+      rejectBelow: result.regions?.[id]?.rejectBelow ?? 0.99,
+      calibrationStatus: result.regions?.[id]?.calibrationStatus || 'limited_data_binary_ng_fallback',
+      comparisonMethod: 'supervised_foot_roi_classification',
     } : {
       threshold: config.threshold,
       previousThreshold: config.previousValue,
@@ -130,7 +138,11 @@ export async function runInspection(image, roiSet, options = {}) {
   }
 }
 
-async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cropMetrics }, sourceHashToExclude = null, includeFootPatchDiagnostics = false, footDecisionMethod = 'cosine', footwearHybrid = null, footwearYoloPromise = null) {
+async function classifyDemoRegion(regionId, { image, sourceImage, roi, pixelBounds, sourceSize, cropMetrics }, sourceHashToExclude = null, includeFootPatchDiagnostics = false, footDecisionMethod = 'cosine', footwearHybrid = null, footwearYoloPromise = null) {
+  const isFoot = regionId === 'leftFoot' || regionId === 'rightFoot'
+  if (isFoot && footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER) {
+    return classifyFootwearRoiImage(image, pixelBounds)
+  }
   const thresholds = getDemoThresholdConfig()
   const threshold = thresholds[regionId]
   if (!threshold) return { status: 'UNKNOWN', reason: `缺少 ${regionId} 的 Demo 門檻設定。` }
@@ -166,7 +178,6 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
     }
   }
 
-  const isFoot = regionId === 'leftFoot' || regionId === 'rightFoot'
   const feature = await inferMobileNetEmbeddingFromImage(image, {
     includeLocalFeatures: isFoot && includeFootPatchDiagnostics,
   })
@@ -260,7 +271,24 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
       ? { classes: CLEANROOM_SHOE_YOLO_CLASSES, version: isV3Model ? CLEANROOM_SHOE_YOLO_V3_VERSION : CLEANROOM_SHOE_YOLO_VERSION, sha256: isV3Model ? CLEANROOM_SHOE_YOLO_V3_SHA256 : CLEANROOM_SHOE_YOLO_SHA256, config: CLEANROOM_SHOE_YOLO_CONFIG, targetName: 'cleanroom_shoe' }
       : { classes: YOLO_PPE_CLASSES, version: YOLO_PPE_MODEL_VERSION, sha256: YOLO_PPE_MODEL_SHA256, config: YOLO_PPE_CONFIG, targetName: 'safety_shoe' }
     const yolo = footwearYoloPromise ? await footwearYoloPromise : { available: false, detections: [], safetyShoeDetections: [], error: '未啟動 YOLO 鞋類推論。' }
-    const detection = yolo.associations?.[regionId]?.[0] || null
+    let detection = yolo.associations?.[regionId]?.[0] || null
+    let roiFallback = null
+    let contextualCrop = null
+    if (isV3Model && !detection && yolo.available && pixelBounds?.width >= 8 && pixelBounds?.height >= 8) {
+      const expandedRoi = expandFootRoi(roi)
+      contextualCrop = expandedRoi && sourceImage ? cropRoiImage(sourceImage, expandedRoi) : null
+      roiFallback = contextualCrop
+        ? await detectCleanroomShoesV3(contextualCrop.image)
+        : { available: false, targetDetections: [], error: '無法建立腳部近景裁切。' }
+      const mappedDetection = (roiFallback.targetDetections || [])
+        .map((candidate) => mapFootCropDetectionToSource(candidate, contextualCrop.pixelBounds))
+        .find((candidate) => detectionCenterInRoi(candidate, pixelBounds))
+      if (mappedDetection) detection = { ...mappedDetection, association: { method: 'per_foot_context_roi_fallback' } }
+    }
+    let roiClassifier = null
+    if (isV3Model && yolo.available) {
+      try { roiClassifier = await classifyFootwearEmbedding(feature.embedding, pixelBounds, 'v2') } catch { /* keep the YOLO result and request review if it missed */ }
+    }
     let hsvEvidence = null
     try {
       const rgba = image?.getContext?.('2d', { willReadFrequently: true })?.getImageData?.(0, 0, image.width, image.height)?.data
@@ -273,16 +301,19 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
       })
     } catch { /* comparison evidence remains unavailable; YOLO status stays REVIEW */ }
     const experimentalStatus = isV3Model
-      ? classifyCleanroomShoeV3Foot({ available: yolo.available, detection, pixelBounds })
+      ? classifyCleanroomShoeV3Foot({ available: yolo.available, detection, roiClassifier, pixelBounds })
       : 'UNKNOWN'
+    const usableShoeRoi = pixelBounds?.width >= 8 && pixelBounds?.height >= 8
     const reason = !yolo.available
       ? `YOLO 模型無法執行：${yolo.error || '未知錯誤'}。`
       : isV3Model && experimentalStatus === 'UNKNOWN'
-        ? '腳部 ROI 像素範圍不足或無法確認，v3 不輸出候選 PASS／NG。'
-      : isV3Model && experimentalStatus === 'NG'
-        ? '有效腳部 ROI 中未找到原廠目標鞋型；v3 實驗規則暫列 NG，漏檢風險尚未校正。'
+        ? !usableShoeRoi
+          ? '腳部 ROI 像素範圍不足或無法確認，v3 不輸出候選 PASS／NG。'
+          : `YOLO 未找到鞋框，MobileNet 腳部 ROI 信心 ${Number.isFinite(roiClassifier?.passProbability) ? roiClassifier.passProbability.toFixed(3) : '無法取得'} 未達 PASS 門檻，請人工確認。`
       : isV3Model && experimentalStatus === 'PASS'
-        ? '有效腳部 ROI 中偵測到原廠目標鞋型；v3 實驗候選 PASS，尚未經獨立來源驗證。'
+        ? detection
+          ? '有效腳部 ROI 中由 YOLO 找到原廠目標鞋型；列為候選通過，仍需留意模型尚未完成獨立來源驗證。'
+          : `YOLO 未找到鞋框；MobileNet 腳部 ROI 信心 ${roiClassifier.passProbability.toFixed(3)} 達 PASS 門檻，列為候選通過。`
       : detection
         ? `YOLO 偵測到 ${yoloModel.targetName}，偵測類別不代表已符合原廠無塵鞋標準；保留 REVIEW。`
         : `未偵測到可關聯至此腳部 ROI 的 ${yoloModel.targetName}；不據此判 NG，保留 REVIEW。`
@@ -291,7 +322,7 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
       score: null,
       threshold: null,
       method: isCleanroomShoeModel ? 'cleanroom_shoe_yolo_experiment' : 'teacher_yolo_ppe_shoe_experiment',
-      classifierMethod: isV3Model ? `${yoloModel.version} exact-target shoe detector (experimental, uncalibrated)` : `${yoloModel.version} YOLOv8n shoe detection only; compliance not inferred`,
+      classifierMethod: isV3Model ? `${yoloModel.version} YOLO + MobileNetV3 ROI backup (experimental, uncalibrated)` : `${yoloModel.version} YOLOv8n shoe detection only; compliance not inferred`,
       thresholdVersion: yoloModel.version,
       calibrationStatus: 'unverified_detection_only',
       comparisonMethod: isCleanroomShoeModel ? 'yolov8n_cleanroom_shoe_detection' : 'yolov8n_ppe_sixclass_detection',
@@ -308,11 +339,14 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
         yoloTargetClassName: yoloModel.targetName,
         yoloTargetConfidence: detection?.confidence ?? null,
         yoloSafetyShoeConfidence: detection?.confidence ?? null,
+        mobileNetRoiPassProbability: roiClassifier?.passProbability ?? null,
+        mobileNetRoiPassThreshold: roiClassifier?.confidenceBand?.passAtOrAbove ?? null,
+        mobileNetRoiStatus: roiClassifier?.status || null,
       },
       reviewRequired: experimentalStatus === 'UNKNOWN',
       analysisEvidence: {
         experiment: isCleanroomShoeModel ? (isV3Model ? 'cleanroom_shoe_yolo_poc_v3_detection' : 'cleanroom_shoe_yolo_poc_v2_detection') : 'teacher_ppe_six_yolo_shoe_detection_v1',
-        decisionUsage: isV3Model ? 'uncalibrated_experimental_exact_target_classifier; associated target detection=PASS, no target in valid foot ROI=NG, invalid ROI/model=REVIEW; not a formal gate' : 'detection_and_comparison_only; never maps detection to compliance PASS or NG',
+        decisionUsage: isV3Model ? 'uncalibrated_experimental_fusion; associated target detection or high-confidence MobileNet Pose foot-ROI PASS=candidate PASS; low-confidence/missed shoe=REVIEW, never NG' : 'detection_and_comparison_only; never maps detection to compliance PASS or NG',
         model: {
           version: yolo.modelVersion || yoloModel.version,
           sha256: yolo.modelSha256 || yoloModel.sha256,
@@ -333,6 +367,15 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
           associatedDetection: detection,
           poseFootRoi: pixelBounds,
           association: detection?.association || null,
+          roiFallback: roiFallback ? {
+            attempted: true,
+            available: roiFallback.available,
+            detections: roiFallback.targetDetections || [],
+            cropPixelBounds: contextualCrop?.pixelBounds || null,
+            confidenceThreshold: roiFallback.confidenceThreshold ?? yoloModel.config.confidenceThreshold,
+            inferenceMs: roiFallback.inferenceMs ?? null,
+            reasonCode: roiFallback.reasonCode || null,
+          } : { attempted: false, reasonCode: yolo.associations?.[regionId]?.length ? 'full_image_detection_associated' : 'not_needed' },
           roiQuality: {
             status: 'usable_crop',
             cropMetrics: cropMetrics || null,
@@ -350,11 +393,18 @@ async function classifyDemoRegion(regionId, { image, pixelBounds, sourceSize, cr
           mobileNetMaxCosine: comparison.maxCosine,
           mobileNetCosineThreshold: threshold.threshold,
           mobileNetBestReference: comparison.bestReference,
+          poseFootRoiClassifier: roiClassifier ? {
+            modelVersion: roiClassifier.modelVersion,
+            status: roiClassifier.status,
+            passProbability: roiClassifier.passProbability,
+            confidenceBand: roiClassifier.confidenceBand,
+            appliedToDecision: !detection && roiClassifier.status === 'PASS',
+          } : null,
           hsvEvidence,
           appliedToDecision: false,
         },
         verdict: experimentalStatus === 'UNKNOWN' ? 'REVIEW' : experimentalStatus,
-        reasonCode: !yolo.available ? 'yolo_model_unavailable' : isV3Model && experimentalStatus === 'UNKNOWN' ? 'foot_roi_unusable' : isV3Model ? (detection ? 'target_shoe_detected_experimental_pass' : 'target_shoe_not_detected_experimental_ng') : detection ? 'shoe_detected_compliance_unverified' : 'target_shoe_not_detected_review',
+        reasonCode: !yolo.available ? 'yolo_model_unavailable' : isV3Model && experimentalStatus === 'UNKNOWN' ? (usableShoeRoi ? 'target_shoe_not_detected_review' : 'foot_roi_unusable') : isV3Model ? 'target_shoe_detected_experimental_pass' : detection ? 'shoe_detected_compliance_unverified' : 'target_shoe_not_detected_review',
         reason,
       },
       reason,

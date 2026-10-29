@@ -72,11 +72,11 @@ export function evaluateCameraPosition({ detections = [], pose = null, guideBox,
       poseAgeMs: Math.max(0, performance.now() - pose.timestamp),
     })
   }
-  const body = validateCompleteBody(pose.landmarks)
+  const body = validateCompleteBody(pose.landmarks, { personBox: person })
   if (!body.valid) return result('body_incomplete', '請讓全身進入畫面', 0, body.missing, person, { heightRatio, poseReason: body.reason })
   let roiSet
   try {
-    roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize)
+    roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize, { personBox: person })
   } catch (error) {
     return result('roi_unavailable', '必要檢查區域無法建立，請調整站位', 0, error.missing || [], person, { heightRatio, roiError: error.reason || error.message })
   }

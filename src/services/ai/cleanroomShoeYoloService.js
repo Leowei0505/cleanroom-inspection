@@ -29,7 +29,32 @@ export function detectCleanroomShoesV3(image) {
   })
 }
 
-export function classifyCleanroomShoeV3Foot({ available, detection, pixelBounds }) {
+export function classifyCleanroomShoeV3Foot({ available, detection, roiClassifier, pixelBounds }) {
   if (!available || !pixelBounds || pixelBounds.width < 8 || pixelBounds.height < 8) return 'UNKNOWN'
-  return detection ? 'PASS' : 'NG'
+  // Only a high-confidence ROI PASS can rescue a detector miss; negative or uncertain crop scores are not NG evidence.
+  return detection || roiClassifier?.status === 'PASS' ? 'PASS' : 'UNKNOWN'
+}
+
+export function mapFootCropDetectionToSource(detection, pixelBounds) {
+  if (!detection || !pixelBounds || ![detection.x, detection.y, detection.width, detection.height, pixelBounds.x, pixelBounds.y].every(Number.isFinite)) return null
+  return { ...detection, x: detection.x + pixelBounds.x, y: detection.y + pixelBounds.y }
+}
+
+export function expandFootRoi(roi, scale = 2.4) {
+  if (!roi || ![roi.x, roi.y, roi.width, roi.height, scale].every(Number.isFinite) || roi.width <= 0 || roi.height <= 0 || scale < 1) return null
+  const width = Math.min(1, roi.width * scale)
+  const height = Math.min(1, roi.height * scale)
+  const centerX = roi.x + roi.width / 2
+  const centerY = roi.y + roi.height / 2
+  const x = Math.max(0, Math.min(1 - width, centerX - width / 2))
+  const y = Math.max(0, Math.min(1 - height, centerY - height / 2))
+  return { ...roi, x, y, width, height }
+}
+
+export function detectionCenterInRoi(detection, pixelBounds) {
+  if (!detection || !pixelBounds || ![detection.x, detection.y, detection.width, detection.height, pixelBounds.x, pixelBounds.y, pixelBounds.width, pixelBounds.height].every(Number.isFinite)) return false
+  const centerX = detection.x + detection.width / 2
+  const centerY = detection.y + detection.height / 2
+  return centerX >= pixelBounds.x && centerX <= pixelBounds.x + pixelBounds.width
+    && centerY >= pixelBounds.y && centerY <= pixelBounds.y + pixelBounds.height
 }

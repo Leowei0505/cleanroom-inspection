@@ -81,7 +81,7 @@ export function getManualRois() {
   return manualRois.map(normalizeRoi)
 }
 
-export function validateCompleteBody(landmarks) {
+export function validateCompleteBody(landmarks, { personBox = null } = {}) {
   if (!landmarks) return { valid: false, reason: 'no_person', missing: [] }
 
   const missing = REQUIRED_LANDMARKS.filter((name) => {
@@ -96,22 +96,32 @@ export function validateCompleteBody(landmarks) {
   })
   if (outsideFrame.length) return { valid: false, reason: 'landmark_out_of_frame', missing: outsideFrame }
 
-  const headLandmarks = ['nose', 'leftEye', 'rightEye', 'leftEar', 'rightEar']
-    .map((name) => landmarks[name])
-    .filter((landmark) => landmark && landmark.visibility > POSE_CONFIG.visibilityThreshold)
-  if (headLandmarks.some(({ y }) => y <= POSE_CONFIG.topBoundaryMargin)) {
-    return { valid: false, reason: 'incomplete_body', missing: ['head_boundary'] }
-  }
-
-  const footLandmarks = [
-    landmarks.leftHeel, landmarks.rightHeel,
-    landmarks.leftFootIndex, landmarks.rightFootIndex,
-  ]
-  if (footLandmarks.some(({ y }) => y >= 1 - POSE_CONFIG.bottomBoundaryMargin)) {
-    return { valid: false, reason: 'incomplete_body', missing: ['foot_boundary'] }
+  if (personBox) {
+    const tolerance = 0.08
+    const outsidePerson = REQUIRED_LANDMARKS.filter((name) => {
+      const { x, y } = landmarks[name]
+      return x < personBox.x - personBox.width * tolerance
+        || x > personBox.x + personBox.width * (1 + tolerance)
+        || y < personBox.y - personBox.height * tolerance
+        || y > personBox.y + personBox.height * (1 + tolerance)
+    })
+    if (outsidePerson.length) return { valid: false, reason: 'pose_person_mismatch', missing: outsidePerson }
   }
 
   return { valid: true, reason: null, missing: [] }
+}
+
+export function filterPersonDetectionsForPose(detections, landmarks, sourceSize = {}) {
+  if (!Array.isArray(detections) || !Number.isFinite(sourceSize.width) || !Number.isFinite(sourceSize.height)
+    || sourceSize.width < 1 || sourceSize.height < 1 || !validateCompleteBody(landmarks).valid) return []
+  return detections.filter((box) => validateCompleteBody(landmarks, {
+    personBox: {
+      x: box.x / sourceSize.width,
+      y: box.y / sourceSize.height,
+      width: box.width / sourceSize.width,
+      height: box.height / sourceSize.height,
+    },
+  }).valid)
 }
 
 export function normalizeRoi(roi = {}) {
@@ -200,8 +210,8 @@ export function createFootRoisFromPose(landmarks, shoulderWidth = getShoulderWid
   ))
 }
 
-export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}) {
-  const validation = validateCompleteBody(landmarks)
+export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}, options = {}) {
+  const validation = validateCompleteBody(landmarks, options)
   if (!validation.valid) {
     const error = new Error('未偵測到完整人體')
     error.reason = validation.reason

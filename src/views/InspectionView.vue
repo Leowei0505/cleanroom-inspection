@@ -167,7 +167,7 @@
         </section>
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ poseMessage }}</strong>
-          <span v-if="poseState === 'failed'">請確認頭部、雙手及雙腳皆完整位於拍攝框內</span>
+          <span v-if="poseState === 'failed'">請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內</span>
           <small v-if="isDevelopmentBuild && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
@@ -292,6 +292,15 @@
           <small v-if="isDevelopmentBuild">診斷：左 {{ gloveDebugText('leftHand') }}；右 {{ gloveDebugText('rightHand') }}</small>
         </section>
 
+        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="鞋子辨識結果">
+          <h3>鞋子辨識 <small>左右腳分開判定</small></h3>
+          <p>判定結果：<b>{{ statusLabel(itemStatus('shoes')) }}</b></p>
+          <small>左鞋：{{ statusLabel(inspectionResult.regions?.leftFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftFoot?.reason"> · {{ inspectionResult.regions.leftFoot.reason }}</template></small>
+          <small>右鞋：{{ statusLabel(inspectionResult.regions?.rightFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightFoot?.reason"> · {{ inspectionResult.regions.rightFoot.reason }}</template></small>
+          <small v-if="isDevelopmentBuild">辨識模型：{{ inspectionResult.regions?.leftFoot?.method || '—' }}／{{ inspectionResult.regions?.rightFoot?.method || '—' }}</small>
+          <small v-if="isDevelopmentBuild">診斷：左 {{ shoeDebugText('leftFoot') }}；右 {{ shoeDebugText('rightFoot') }}</small>
+        </section>
+
         <p v-if="saveError" class="inspection-save-error" role="alert">{{ saveError }}</p>
         <p v-if="saveSuccess" class="inspection-inline-message inspection-inline-message--success" role="status">{{ saveSuccess }}</p>
       </aside>
@@ -333,7 +342,7 @@ import {
 import { runInspection } from '../services/inspectionService'
 import { isPersistableInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
-import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, getManualRois, validateCompleteBody } from '../services/ai/roiService'
+import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
 import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
 import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection } from '../services/ai/cameraPositioningService.js'
@@ -541,8 +550,13 @@ const poseMessage = computed(() => {
   if (poseState.value === 'manual') return '目前使用 MANUAL 固定 ROI'
   if (poseResult.value?.reason === 'model_error') return '人體定位模型載入失敗'
   if (poseResult.value?.reason === 'image_error') return '照片讀取失敗，無法執行人體定位'
-  if (poseResult.value?.reason === 'no_person') return '未偵測到完整人體'
-  return '未偵測到完整人體'
+  if (poseResult.value?.reason === 'person_model_unavailable') return 'YOLO 人物定位模型無法執行'
+  if (poseResult.value?.reason === 'person_not_found') return 'YOLO 尚未框到人物'
+  if (poseResult.value?.reason === 'multiple_people') return 'YOLO 框到多個人物，請一次拍攝一人'
+  if (poseResult.value?.reason === 'pose_person_mismatch') return '已找到人物，但骨架位置和人物框不符'
+  if (poseResult.value?.reason === 'low_visibility') return '已找到人物，但部分必要骨架點不清楚'
+  if (poseResult.value?.reason === 'landmark_out_of_frame') return '已找到人物，但必要骨架點超出照片範圍'
+  return 'YOLO 或 Pose 尚未確認人物'
 })
 const resultBadgeClass = computed(() => {
   if (inspectionState.value === 'analyzing') return 'pending-badge--analyzing'
@@ -762,7 +776,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
       if (position.center) recentPersonCenters.push(position.center)
       else recentPersonCenters = []
       recentPersonCenters = recentPersonCenters.slice(-CAMERA_POSITIONING_CONFIG.stableFramesRequired)
-      const liveBodyValidation = livePoseResult.value?.detected ? validateCompleteBody(livePoseResult.value.landmarks) : { valid: false, reason: 'pose_unavailable', missing: [] }
+      const liveBodyValidation = livePoseResult.value?.detected ? validateCompleteBody(livePoseResult.value.landmarks, { personBox: smoothedPersonDetection }) : { valid: false, reason: 'pose_unavailable', missing: [] }
       livePositioning.value = {
         ...position,
         personCount: personDetections.length,
@@ -1053,12 +1067,32 @@ async function runPoseDetection(image) {
   const initializationBefore = getPoseInitializationMetrics()
   const poseStart = performance.now()
   const footMethod = getFootDecisionMethod()
-  const result = await detectPose(image, { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) })
+  const [result, personDetection] = await Promise.all([
+    detectPose(image, { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }),
+    detectPeople(image),
+  ])
   const { personSegmentationMask, ...poseOutput } = result
+  const personSourceSize = personDetection.sourceSize || result.sourceSize
+  const rawPersonDetections = personDetection.personDetections || []
+  const poseBodyValidation = result.detected ? validateCompleteBody(result.landmarks) : null
+  const alignedPersonDetections = poseBodyValidation?.valid
+    ? filterPersonDetectionsForPose(rawPersonDetections, result.landmarks, personSourceSize)
+    : rawPersonDetections
+  const personDetections = alignedPersonDetections.map((box) => ({
+    ...box,
+    x: box.x / personSourceSize.width,
+    y: box.y / personSourceSize.height,
+    width: box.width / personSourceSize.width,
+    height: box.height / personSourceSize.height,
+  }))
+  const personBox = personDetection.available && personDetections.length === 1 ? personDetections[0] : null
   poseOutput.coordinateSystem = 'normalized-0-1-of-oriented-source'
   poseOutput.canonicalSourceSize = { width: selectedImage.value.width, height: selectedImage.value.height }
   poseOutput.analysisInputSize = { width: selectedImage.value.drawable.width, height: selectedImage.value.drawable.height }
   poseOutput.analysisToSourceTransform = selectedImage.value.coordinateTransform
+  poseOutput.personBox = personBox
+  poseOutput.rawPersonDetectionCount = rawPersonDetections.length
+  poseOutput.personDetectionResult = { ...personDetection, personDetections: alignedPersonDetections, personCount: alignedPersonDetections.length }
   footwearPersonMask.value = personSegmentationMask || null
   poseWallMs.value = performance.now() - poseStart
   const initializationAfter = getPoseInitializationMetrics()
@@ -1074,7 +1108,28 @@ async function runPoseDetection(image) {
     return
   }
 
-  const validation = validateCompleteBody(result.landmarks)
+  if (!poseBodyValidation.valid) {
+    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: poseBodyValidation.reason, validation: poseBodyValidation }
+    poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(poseBodyValidation.reason)
+    return
+  }
+
+  if (!personDetection.available || personDetections.length !== 1) {
+    const reason = !personDetection.available
+      ? 'person_model_unavailable'
+      : !rawPersonDetections.length
+        ? 'person_not_found'
+        : personDetections.length > 1 ? 'multiple_people' : 'pose_person_mismatch'
+    poseResult.value = { ...poseOutput, detected: false, personDetected: personDetections.length > 0, reason, validation: { valid: false, reason, missing: [] } }
+    poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(reason)
+    return
+  }
+
+  const validation = validateCompleteBody(result.landmarks, { personBox })
   if (!validation.valid) {
     poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: validation.reason, validation }
     poseState.value = 'failed'
@@ -1085,7 +1140,7 @@ async function runPoseDetection(image) {
 
   try {
     const roiStart = performance.now()
-    inspectionRoiSet.value = createInspectionRoiSetFromPose(result.landmarks, result.sourceSize)
+    inspectionRoiSet.value = createInspectionRoiSetFromPose(result.landmarks, result.sourceSize, { personBox })
     dynamicRois.value = inspectionRoiSet.value.mainRois
     roiGenerationMs.value = inspectionRoiSet.value.timings?.mainRoiMs ?? performance.now() - roiStart
     subRoiGenerationMs.value = inspectionRoiSet.value.timings?.subRoiMs ?? 0
@@ -1220,7 +1275,7 @@ async function runPpePoseExperiment(baseResult, roiSet) {
     modelSha256: YOLO_PPE_MODEL_SHA256,
     classNames: YOLO_PPE_CLASSES,
     config: YOLO_PPE_CONFIG,
-  }), detectPeople(image)])
+  }), poseResult.value?.personDetectionResult || detectPeople(image)])
   const inferenceSize = detection.sourceSize || { width: selectedImage.value.drawable.width, height: selectedImage.value.drawable.height }
   const sourceSize = { width: selectedImage.value.width, height: selectedImage.value.height }
   const coordinateTransform = createImageCoordinateTransform(sourceSize, inferenceSize)
@@ -1370,6 +1425,20 @@ function gloveDebugText(regionId) {
   const vote = Number.isFinite(model?.vote) ? model.vote.toFixed(2) : '—'
   const skin = Number.isFinite(evidence?.palmFingerSkinRatio) ? evidence.palmFingerSkinRatio.toFixed(3) : '—'
   return `${model?.label || '無模型'} ${score}/${vote} · 露膚 ${skin} · 手指 ${evidence?.visibleFingerCount ?? '—'}`
+}
+
+function shoeDebugText(regionId) {
+  const result = inspectionResult.value?.regions?.[regionId]
+  const evidence = result?.analysisEvidence
+  const detection = evidence?.detector?.associatedDetection
+  const confidence = Number.isFinite(detection?.confidence) ? detection.confidence.toFixed(3) : '—'
+  const roi = evidence?.detector?.poseFootRoi
+  const roiSize = roi ? `${Math.round(roi.width)} × ${Math.round(roi.height)} px` : '—'
+  const fallback = evidence?.detector?.roiFallback
+  const search = detection?.association?.method?.includes('roi_fallback')
+    ? `腳部近景找到${Number.isFinite(fallback?.inferenceMs) ? `（${Math.round(fallback.inferenceMs)} ms）` : ''}`
+    : fallback?.attempted ? `已做腳部放大補找${Number.isFinite(fallback.inferenceMs) ? `（${Math.round(fallback.inferenceMs)} ms）` : ''}` : '全身照辨識'
+  return `${search} · ${evidence?.model?.version || result?.modelVersion || '無模型'} · 鞋型信心 ${confidence} · ROI ${roiSize} · ${evidence?.reasonCode || '無診斷碼'}`
 }
 
 function itemRegionSummary(key) {
