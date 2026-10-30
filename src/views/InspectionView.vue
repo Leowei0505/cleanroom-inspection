@@ -38,6 +38,10 @@
             <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             <span class="camera-guide-caption">{{ yoloPoseExperimentEnabled ? '固定站位框' : '請將全身置於框線範圍內' }}</span>
           </div>
+          <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
+            <strong>{{ cameraCountdown }}</strong>
+            <span>秒後拍攝</span>
+          </div>
           <DetectionOverlay
             v-if="cameraStream && yoloPoseExperimentEnabled"
             :source-width="cameraVideo?.videoWidth || 1"
@@ -92,6 +96,9 @@
           <p v-if="cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
             {{ livePositioning.message }}<small v-if="livePositioning.stableFrameCount"> · 穩定 {{ livePositioning.stableFrameCount }}/{{ positioningConfig.stableFramesRequired }} 幀</small>
           </p>
+          <p v-if="cameraStream && livePersonCount > 1" class="camera-multiple-people-warning" role="status" aria-live="assertive">
+            偵測到 {{ livePersonCount }} 個人，請讓畫面中只留一人。
+          </p>
           <img
             v-if="!cameraStream && displayedImage && !imageUnavailable && !(selectedImage?.width && selectedImage?.height)"
             class="inspection-preview-image"
@@ -111,7 +118,7 @@
             <small>{{ cameraMessage || (imageUnavailable ? '請確認 public/test-images 測試照片' : '請將全身置於框線範圍內') }}</small>
           </div>
           <div v-if="cameraStream" class="camera-live-controls">
-            <button class="camera-control-button" type="button" aria-label="切換前後鏡頭" :disabled="cameraSwitching" @click="handleSwitchCamera">
+            <button class="camera-control-button" type="button" aria-label="切換前後鏡頭" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">
               {{ cameraSwitching ? '…' : '↻' }}
             </button>
             <button class="camera-control-button" type="button" aria-label="關閉相機" :disabled="cameraSwitching" @click="stopCamera">×</button>
@@ -185,7 +192,9 @@
 
         <div class="camera-actions" aria-label="相機操作">
           <template v-if="cameraStream">
-            <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching" @click="captureCameraPhoto">拍照</button>
+            <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching || cameraCountdown !== null" @click="captureCameraPhoto">
+              {{ cameraCountdown === null ? '拍照' : `拍攝倒數 ${cameraCountdown} 秒` }}
+            </button>
             <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">關閉相機</button>
           </template>
         <template v-else-if="poseState === 'failed'">
@@ -404,9 +413,12 @@ const cameraGuide = ref(null)
 const cameraStream = ref(null)
 const cameraStarting = ref(false)
 const cameraSwitching = ref(false)
+const cameraCountdown = ref(null)
 const currentFacingMode = ref('environment')
 const isPhysicalPortrait = ref(window.innerHeight > window.innerWidth)
 const cameraMessage = ref('')
+let cameraCountdownTimer = null
+const livePersonCount = ref(null)
 const imageUnavailable = ref(false)
 const isSaving = ref(false)
 const saveError = ref('')
@@ -540,6 +552,8 @@ let recentPersonCenters = []
 let previewCycles = []
 let positioningFrameId = 0
 let lastTrackedPerson = null
+let personCountTimer = null
+let personCountGeneration = 0
 
 if (isDevelopmentBuild) watch(roiSource, (source) => localStorage.setItem('cleanroom.debug.roiSource', source))
 watch(collarRoiStyle, () => {
@@ -632,6 +646,7 @@ async function startCamera() {
     cameraStream.value = camera.stream
     currentFacingMode.value = camera.facingMode
     if (yoloPoseExperimentEnabled) startLivePositioningLoop()
+    else startLivePersonCountLoop()
   } catch (error) {
     if (operationId !== cameraOperationId) return
     console.error('啟用即時相機失敗：', error)
@@ -650,6 +665,8 @@ async function startCamera() {
 
 function stopCamera() {
   cameraOperationId += 1
+  cancelCameraCountdown()
+  stopLivePersonCountLoop()
   stopLivePositioningLoop()
   stopOrientationTracking()
   stopCameraPreview(cameraStream.value, cameraVideo.value)
@@ -663,6 +680,7 @@ async function handleSwitchCamera() {
   if (!cameraStream.value || cameraSwitching.value) return
 
   const operationId = ++cameraOperationId
+  stopLivePersonCountLoop()
   stopLivePositioningLoop()
   cameraSwitching.value = true
   cameraMessage.value = ''
@@ -675,6 +693,7 @@ async function handleSwitchCamera() {
     cameraStream.value = camera.stream
     currentFacingMode.value = camera.facingMode
     if (yoloPoseExperimentEnabled) startLivePositioningLoop()
+    else startLivePersonCountLoop()
     if (camera.error) cameraMessage.value = '無法切換鏡頭，請確認裝置是否支援其他相機。'
   } catch (error) {
     if (operationId !== cameraOperationId) return
@@ -714,6 +733,39 @@ function stopLivePositioningLoop() {
   livePositioning.value = { status: 'idle', message: '等待相機啟用', alignmentScore: null, stableFrameCount: 0, personBox: null }
 }
 
+function startLivePersonCountLoop() {
+  stopLivePersonCountLoop()
+  const generation = ++personCountGeneration
+  livePersonCount.value = null
+  void runLivePersonCountCycle(generation)
+}
+
+function stopLivePersonCountLoop() {
+  personCountGeneration += 1
+  if (personCountTimer !== null) window.clearTimeout(personCountTimer)
+  personCountTimer = null
+  livePersonCount.value = null
+}
+
+async function runLivePersonCountCycle(generation) {
+  if (generation !== personCountGeneration || !cameraStream.value) return
+  if (!cameraVideo.value || cameraVideo.value.readyState < 2) {
+    personCountTimer = window.setTimeout(() => runLivePersonCountCycle(generation), 150)
+    return
+  }
+  try {
+    const frame = snapshotVideoFrame(cameraVideo.value, ++positioningFrameId)
+    const result = await detectPeople(frame.image)
+    if (generation === personCountGeneration) livePersonCount.value = result.available ? result.personCount : null
+  } catch {
+    if (generation === personCountGeneration) livePersonCount.value = null
+  } finally {
+    if (generation === personCountGeneration && cameraStream.value) {
+      personCountTimer = window.setTimeout(() => runLivePersonCountCycle(generation), 1000)
+    }
+  }
+}
+
 function launchPositioningCycle(generation) {
   const cycle = runLivePositioningCycle(generation)
   positioningCyclePromise = cycle
@@ -737,6 +789,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
     previewCycles.push(now)
     previewCycles = previewCycles.filter((at) => now - at <= 5000)
     if (!personResult.available) {
+      livePersonCount.value = null
       recentPersonCenters = []
       livePoseResult.value = null
       smoothedPersonDetection = null
@@ -757,6 +810,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
         width: detection.width / frame.width,
         height: detection.height / frame.height,
       }))
+      livePersonCount.value = personDetections.length
       if (personDetections.length !== 1) {
         livePoseResult.value = null
         smoothedPersonDetection = null
@@ -885,7 +939,31 @@ function getCameraGuideBox() {
   return { x: left / contentWidth, y: top / contentHeight, width: (right - left) / contentWidth, height: (bottom - top) / contentHeight }
 }
 
-async function captureCameraPhoto() {
+function cancelCameraCountdown() {
+  window.clearInterval(cameraCountdownTimer)
+  cameraCountdownTimer = null
+  cameraCountdown.value = null
+}
+
+function captureCameraPhoto() {
+  if (!cameraStream.value || cameraCountdown.value !== null) return
+
+  cameraCountdown.value = 5
+  cameraCountdownTimer = window.setInterval(() => {
+    if (!cameraStream.value) {
+      cancelCameraCountdown()
+      return
+    }
+    if (cameraCountdown.value > 1) {
+      cameraCountdown.value -= 1
+      return
+    }
+    cancelCameraCountdown()
+    void takeCameraPhoto()
+  }, 1000)
+}
+
+async function takeCameraPhoto() {
   const captureStartedAt = performance.now()
   try {
     capturedPositioningDiagnostics.value = yoloPoseExperimentEnabled ? structuredClone(livePositioning.value) : null

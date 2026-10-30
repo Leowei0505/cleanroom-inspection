@@ -237,6 +237,26 @@
 .camera-position-status--too_far,
 .camera-position-status--body_incomplete { border-color:#f0a34b; }
 
+.camera-multiple-people-warning {
+  position:absolute;
+  z-index:6;
+  right:12px;
+  bottom:12px;
+  left:12px;
+  margin:0 auto;
+  padding:10px 14px;
+  border:1px solid rgba(255,206,130,.9);
+  border-radius:10px;
+  background:rgba(255,247,231,.96);
+  box-shadow:0 4px 16px rgba(0,0,0,.2);
+  color:#8d4d12;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.35;
+  text-align:center;
+  pointer-events:none;
+}
+
 .camera-guide--portrait {
   width:min(34%,360px);
   height:86%;
@@ -262,6 +282,29 @@
   font-weight:400;
   white-space:nowrap;
   text-shadow:0 1px 4px rgba(0,0,0,.7);
+}
+
+.camera-capture-countdown {
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  background:rgba(8,16,13,.18);
+  color:#fff;
+  text-shadow:0 2px 12px rgba(0,0,0,.75);
+  pointer-events:none;
+}
+
+.camera-capture-countdown strong {
+  font-size:clamp(72px,12vw,132px);
+  line-height:1;
+}
+
+.camera-capture-countdown span {
+  margin-top:8px;
+  font-size:clamp(16px,2vw,22px);
 }
 
 .camera-guide__corner {
