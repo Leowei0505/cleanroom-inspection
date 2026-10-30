@@ -101,7 +101,7 @@ test('left and right evidence thresholds are evaluated independently', () => {
   assert.equal(fuseFootwearHybridEvidence(right).verdict, 'REVIEW')
 })
 
-test('provided regression values produce left REVIEW, right NG, and shoe NG', async () => {
+test('provided regression values produce left NG, right NG, and shoe NG in the formal decision', async () => {
   const makeEvidence = (regionId, personForegroundRatio, whiteRatioWithinPerson, cosineScore, cosineThreshold) => ({
     regionId,
     config: { minimumWhiteRatio: 0.7 },
@@ -136,7 +136,7 @@ test('provided regression values produce left REVIEW, right NG, and shoe NG', as
       rightFoot: async () => ({ status: right.verdict === 'REVIEW' ? 'UNKNOWN' : right.verdict, reviewRequired: right.reviewRequired }),
     },
   })
-  assert.equal(shoe.regions.leftFoot.status, 'UNKNOWN')
+  assert.equal(shoe.regions.leftFoot.status, 'NG')
   assert.equal(shoe.regions.rightFoot.status, 'NG')
   assert.equal(shoe.status, 'NG')
 })

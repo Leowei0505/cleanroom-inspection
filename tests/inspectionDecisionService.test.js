@@ -45,7 +45,7 @@ const createTestRoiSet = (landmarks = fullBodyLandmarks()) => createInspectionRo
  test('keeps six main dynamic ROIs and creates normalized, person-relative sub-ROIs', () => {
   const roiSet = createTestRoiSet()
   assert.deepEqual(roiSet.mainRois.map(({ id }) => id), ['head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'])
-  assert.deepEqual(Object.keys(roiSet.subRois), ['hood', 'mask', 'collar', 'zipper', 'fullSuit'])
+  assert.deepEqual(Object.keys(roiSet.subRois), ['hood', 'mask', 'collar', 'zipper', 'fullSuit', 'leftSleeve', 'rightSleeve', 'upperGarment', 'lowerGarment'])
   assert.deepEqual(Object.keys(roiSet), ['coordinateSystem', 'shoulderWidth', 'sourceSize', 'head', 'chest', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot', 'mainRois', 'analysisRois', 'displayRois', 'subRois', 'displaySubRois', 'quality', 'displayQuality', 'timings'])
   assert.equal(roiSet.quality.valid, true)
   assert.ok(Object.values(roiSet.subRois).every(({ status, roi }) => status === 'available' && roi))
@@ -232,13 +232,12 @@ test('rule engine returns PASS only when all five items pass, NG if any item fai
   assert.equal(applyInspectionRuleEngine({}).status, 'UNKNOWN')
 })
 
-test('unconfigured shoe inference fails closed as NG while other unconfigured items remain UNKNOWN', async () => {
+test('all unconfigured model regions fail closed as NG', async () => {
   const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
   assert.equal(decision.status, 'NG')
   assert.equal(decision.timings.aiModelsConfigured, false)
-  assert.ok(Object.entries(decision.items).filter(([key]) => key !== 'shoes').every(([, item]) => item.status === 'UNKNOWN' && item.passed === undefined))
-  assert.equal(decision.items.shoes.status, 'NG')
-  assert.equal(decision.items.shoes.passed, false)
+  assert.ok(Object.values(decision.items).every((item) => item.status === 'NG' && item.passed === false))
+  assert.ok(Object.values(decision.regions).every((region) => region.status !== 'UNKNOWN'))
   assert.equal(isPersistableInspectionDecision(decision), true)
   assert.equal(isPersistableInspectionDecision({ status: 'UNKNOWN', items: {} }), false)
 })
@@ -303,7 +302,7 @@ test('missing or invalid foot ROI is treated as NG under the shoe fail-closed ru
   assert.equal(rightAdapterCalls, 0)
   assert.equal(result.regions.leftFoot.status, 'PASS')
   assert.equal(result.regions.rightFoot.status, 'NG')
-  assert.match(result.regions.rightFoot.reason, /依鞋子規則列為 NG/)
+  assert.match(result.regions.rightFoot.reason, /依二分規則列為 NG/)
   assert.equal(result.status, 'NG')
 })
 
@@ -322,12 +321,12 @@ test('an UNKNOWN shoe classifier result is converted to NG for both feet', async
   })
 
   assert.equal(result.regions.leftFoot.status, 'NG')
-  assert.match(result.regions.leftFoot.reason, /信心不足.*依鞋子規則列為 NG/)
+  assert.match(result.regions.leftFoot.reason, /信心不足.*依二分規則列為 NG/)
   assert.equal(result.regions.rightFoot.status, 'PASS')
   assert.equal(result.status, 'NG')
 })
 
-test('zipper is UNKNOWN when FullSuit is not PASS, while preserving raw model output', async () => {
+test('zipper is not applicable and stays PASS when FullSuit fails', async () => {
   const roiSet = createTestRoiSet()
   const result = await analyzeSuit({
     image: { width: 200, height: 100 },
@@ -339,15 +338,13 @@ test('zipper is UNKNOWN when FullSuit is not PASS, while preserving raw model ou
     cropper: async (sourceImage, roi) => ({ image: {}, sourceSize: { width: 200, height: 100 }, pixelBounds: getRoiPixelBounds(roi, 200, 100) }),
   })
   assert.equal(result.status, 'NG')
-  assert.equal(result.regions.zipper.status, 'UNKNOWN')
-  assert.equal(result.regions.zipper.rawStatus, 'PASS')
-  assert.equal(result.regions.zipper.effectiveStatus, 'UNKNOWN')
-  assert.equal(result.regions.zipper.score, 0.758375)
+  assert.equal(result.regions.zipper.status, 'PASS')
+  assert.equal(result.regions.zipper.method, 'not_applicable')
 })
 
 test('manual simulations are never persistable; a complete real decision can be', () => {
   const manual = createManualInspectionSimulation(Object.fromEntries(
-    Object.keys({ hood: 1, mask: 1, fullSuit: 1, zipper: 1, leftHand: 1, rightHand: 1, leftFoot: 1, rightFoot: 1 })
+    Object.keys({ hood: 1, mask: 1, fullSuit: 1, upperGarment: 1, lowerGarment: 1, collar: 1, leftSleeve: 1, rightSleeve: 1, zipper: 1, leftHand: 1, rightHand: 1, leftFoot: 1, rightFoot: 1 })
       .map((id) => [id, 'PASS']),
   ))
   assert.equal(manual.overallStatus, 'PASS')
@@ -413,17 +410,17 @@ test('normalized ROI crop maps to image pixels and preserves its aspect ratio', 
 test('adapter crop and inference timings are returned separately', async () => {
   const roiSet = createTestRoiSet()
   const adapters = Object.fromEntries(
-    ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+    ['hood', 'mask', 'fullSuit', 'upperGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
       .map((id) => [id, async ({ image, sourceImage, pixelBounds, roi }) => {
         assert.equal(image.isCrop, true)
-        assert.equal(sourceImage.width, 200)
+        assert.equal(sourceImage.width, 800)
         assert.ok(pixelBounds.width > 0 && pixelBounds.height > 0)
         assert.equal(roi.id, id)
         return { status: 'PASS', method: 'test-model', inferenceMs: 7 }
       }]),
   )
   const result = await runInspectionDecision({
-    image: { width: 200, height: 100 },
+    image: { width: 800, height: 1400 },
     roiSet,
     adapters,
     cropper: async (sourceImage, roi) => ({

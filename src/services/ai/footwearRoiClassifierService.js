@@ -21,32 +21,38 @@ export async function classifyFootwearRoiImage(image, pixelBounds) {
   const startedAt = performance.now()
   const prediction = inferenceQueue.then(() => session.run({ [session.inputNames[0]]: input }))
   inferenceQueue = prediction.catch(() => {})
-  const outputs = await prediction
-  const logits = outputs[session.outputNames[0]]?.data
-  if (!logits || logits.length !== 2 || !Number.isFinite(logits[0]) || !Number.isFinite(logits[1])) {
-    throw new Error('鞋子 ROI 模型輸出格式錯誤。')
-  }
-  const maxLogit = Math.max(logits[0], logits[1])
-  const ngScore = Math.exp(logits[0] - maxLogit)
-  const passScore = Math.exp(logits[1] - maxLogit)
-  const passProbability = passScore / (passScore + ngScore)
-  const status = decideFootwearRoi(passProbability, pixelBounds)
-  return {
-    status,
-    score: passProbability,
-    threshold: FOOTWEAR_ROI_PASS_THRESHOLD,
-    rejectBelow: FOOTWEAR_ROI_NG_THRESHOLD,
-    method: 'pose_foot_roi_resnet18_classifier',
-    classifierMethod: 'ResNet18 直接分類 Pose 腳部 ROI（PASS 門檻 0.99，其餘 NG）',
-    thresholdVersion: FOOTWEAR_ROI_CLASSIFIER_VERSION,
-    calibrationStatus: 'limited_data_binary_ng_fallback',
-    comparisonMethod: 'supervised_foot_roi_classification',
-    inferenceMs: Math.round((performance.now() - startedAt) * 10) / 10,
-    reviewRequired: false,
-    scoreDetails: { ngProbability: ngScore / (passScore + ngScore), passProbability },
-    reason: status === 'NG'
-      ? `PASS 信心低於 ${FOOTWEAR_ROI_PASS_THRESHOLD}，依規則列為 NG。`
-      : '',
+  let outputs
+  try {
+    outputs = await prediction
+    const logits = outputs[session.outputNames[0]]?.data
+    if (!logits || logits.length !== 2 || !Number.isFinite(logits[0]) || !Number.isFinite(logits[1])) {
+      throw new Error('鞋子 ROI 模型輸出格式錯誤。')
+    }
+    const maxLogit = Math.max(logits[0], logits[1])
+    const ngScore = Math.exp(logits[0] - maxLogit)
+    const passScore = Math.exp(logits[1] - maxLogit)
+    const passProbability = passScore / (passScore + ngScore)
+    const status = decideFootwearRoi(passProbability, pixelBounds)
+    return {
+      status,
+      score: passProbability,
+      threshold: FOOTWEAR_ROI_PASS_THRESHOLD,
+      rejectBelow: FOOTWEAR_ROI_NG_THRESHOLD,
+      method: 'pose_foot_roi_resnet18_classifier',
+      classifierMethod: 'ResNet18 直接分類 Pose 腳部 ROI（PASS 門檻 0.99，其餘 NG）',
+      thresholdVersion: FOOTWEAR_ROI_CLASSIFIER_VERSION,
+      calibrationStatus: 'limited_data_binary_ng_fallback',
+      comparisonMethod: 'supervised_foot_roi_classification',
+      inferenceMs: Math.round((performance.now() - startedAt) * 10) / 10,
+      reviewRequired: false,
+      scoreDetails: { ngProbability: ngScore / (passScore + ngScore), passProbability },
+      reason: status === 'NG'
+        ? `PASS 信心低於 ${FOOTWEAR_ROI_PASS_THRESHOLD}，依規則列為 NG。`
+        : '',
+    }
+  } finally {
+    input.dispose()
+    Object.values(outputs || {}).forEach((tensor) => tensor.dispose())
   }
 }
 
@@ -65,6 +71,7 @@ async function createSession() {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
+  ort.env.wasm.proxy = true
   ort.env.wasm.numThreads = 1
   const response = await fetch(MODEL_URL, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入鞋子 ROI 分類模型（HTTP ${response.status}）。`)

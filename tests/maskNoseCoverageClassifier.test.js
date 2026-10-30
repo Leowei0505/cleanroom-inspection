@@ -87,7 +87,7 @@ test('the mask ROI classifier drives the saved item and overall status, with no 
   const head = { ...packaged, ...model }
   t.mock.method(ort.InferenceSession, 'create', async () => ({
     inputNames: ['input'], outputNames: ['features'],
-    run: async () => { runs += 1; return { features: { data: vector } } },
+    run: async () => { runs += 1; return { features: { data: vector, dispose() {} } } },
   }))
   t.mock.method(globalThis, 'fetch', async (url) => url.endsWith('.onnx')
     ? { ok: true, arrayBuffer: async () => new ArrayBuffer(1) }
@@ -101,9 +101,9 @@ test('the mask ROI classifier drives the saved item and overall status, with no 
   const roi = (id) => ({ id, x: 0, y: 0, width: 1, height: 1 })
   const roiSet = {
     mainRois: ['leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map(roi),
-    subRois: Object.fromEntries(['hood', 'mask', 'fullSuit', 'zipper'].map((id) => [id, { roi: roi(id) }])),
+    subRois: Object.fromEntries(['hood', 'mask', 'fullSuit', 'upperGarment', 'collar', 'leftSleeve', 'rightSleeve', 'lowerGarment', 'zipper'].map((id) => [id, { roi: roi(id) }])),
   }
-  const adapters = Object.fromEntries(['hood', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map((id) => [id, () => ({ status: 'PASS' })]))
+  const adapters = Object.fromEntries(['hood', 'fullSuit', 'upperGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].map((id) => [id, () => ({ status: 'PASS' })]))
   adapters.mask = classifyMaskNoseCoverageRoi
   const options = {
     image: { width: 128, height: 128 }, roiSet, adapters,
@@ -112,11 +112,11 @@ test('the mask ROI classifier drives the saved item and overall status, with no 
   try {
     vector[1] = 1
     const failed = await runInspectionDecision(options)
-    assert.equal(failed.items.mask.status, 'UNKNOWN')
-    assert.equal(failed.overallStatus, 'UNKNOWN')
+    assert.equal(failed.items.mask.status, 'NG')
+    assert.equal(failed.overallStatus, 'NG')
     assert.equal(failed.items.mask.thresholdVersion, packaged.modelVersion)
     unavailable = false
-    for (const [value, expected] of [[1, 'PASS'], [-1, 'NG'], [0, 'UNKNOWN']]) {
+    for (const [value, expected] of [[1, 'PASS'], [-1, 'NG'], [0, 'NG']]) {
       vector = new Float32Array(576); vector[0] = value; vector[1] = value === 0 ? 1 : 0
       const result = await runInspectionDecision(options)
       assert.equal(result.items.mask.status, expected)
@@ -129,8 +129,8 @@ test('the mask ROI classifier drives the saved item and overall status, with no 
     }
     roiSet.subRois.mask = { status: 'unavailable', reason: 'missing face ROI' }
     const missing = await runInspectionDecision(options)
-    assert.equal(missing.items.mask.status, 'UNKNOWN')
-    assert.equal(missing.overallStatus, 'UNKNOWN')
+    assert.equal(missing.items.mask.status, 'NG')
+    assert.equal(missing.overallStatus, 'NG')
     assert.equal(runs, 4)
   } finally {
     if (originalDocument === undefined) delete globalThis.document

@@ -31,33 +31,39 @@ export async function detectYoloPpeModel(image, modelConfig) {
     const input = new ort.Tensor('float32', prepared.data, [1, 3, config.inputSize, config.inputSize])
     failureStage = 'inference'
     const inferenceStartedAt = performance.now()
-    const outputs = await session.run({ [session.inputNames[0]]: input })
-    const inferenceMs = roundMs(performance.now() - inferenceStartedAt)
-    failureStage = 'output_parsing'
-    const output = outputs[session.outputNames[0]]
-    const detections = parseYoloV8Output(output, prepared.transform, config, classNames)
-    return {
-      available: true,
-      modelVersion: modelConfig.modelVersion,
-      modelSha256: modelConfig.modelSha256,
-      inputName: session.inputNames[0],
-      inputShape: session.inputMetadata?.[session.inputNames[0]]?.dimensions || [1, 3, config.inputSize, config.inputSize],
-      outputName: session.outputNames[0],
-      outputShape: [...output.dims],
-      classNames,
-      targetClassId,
-      confidenceThreshold: config.confidenceThreshold,
-      nmsIouThreshold: config.nmsIouThreshold,
-      detections,
-      targetDetections: detections.filter(({ classId }) => classId === targetClassId),
-      safetyShoeDetections: detections.filter(({ classId }) => classId === targetClassId),
-      reasonCode: detections.length ? 'detections_found' : 'zero_detections',
-      preprocessMs: prepared.preprocessMs,
-      inferenceMs,
-      totalMs: roundMs(performance.now() - startedAt),
-      sourceSize: prepared.transform.sourceSize,
-      letterbox: prepared.transform,
-      error: null,
+    let outputs
+    try {
+      outputs = await session.run({ [session.inputNames[0]]: input })
+      const inferenceMs = roundMs(performance.now() - inferenceStartedAt)
+      failureStage = 'output_parsing'
+      const output = outputs[session.outputNames[0]]
+      const detections = parseYoloV8Output(output, prepared.transform, config, classNames)
+      return {
+        available: true,
+        modelVersion: modelConfig.modelVersion,
+        modelSha256: modelConfig.modelSha256,
+        inputName: session.inputNames[0],
+        inputShape: session.inputMetadata?.[session.inputNames[0]]?.dimensions || [1, 3, config.inputSize, config.inputSize],
+        outputName: session.outputNames[0],
+        outputShape: [...output.dims],
+        classNames,
+        targetClassId,
+        confidenceThreshold: config.confidenceThreshold,
+        nmsIouThreshold: config.nmsIouThreshold,
+        detections,
+        targetDetections: detections.filter(({ classId }) => classId === targetClassId),
+        safetyShoeDetections: detections.filter(({ classId }) => classId === targetClassId),
+        reasonCode: detections.length ? 'detections_found' : 'zero_detections',
+        preprocessMs: prepared.preprocessMs,
+        inferenceMs,
+        totalMs: roundMs(performance.now() - startedAt),
+        sourceSize: prepared.transform.sourceSize,
+        letterbox: prepared.transform,
+        error: null,
+      }
+    } finally {
+      input.dispose()
+      Object.values(outputs || {}).forEach((tensor) => tensor.dispose())
     }
   } catch (error) {
     return {
@@ -113,6 +119,7 @@ async function createSession(modelConfig) {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env.BASE_URL}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
+  ort.env.wasm.proxy = true
   ort.env.wasm.numThreads = 1
   const response = await fetch(modelConfig.modelUrl, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入 YOLO PPE 模型（HTTP ${response.status}）。`)

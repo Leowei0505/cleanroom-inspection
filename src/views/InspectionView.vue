@@ -193,7 +193,7 @@
           <button class="action-button" type="button" @click="selectImage">重新選擇照片</button>
         </template>
         <template v-else-if="inspectionState === 'result'">
-            <button class="action-button" type="button" :disabled="isSaving" @click="resetInspection">重新拍攝</button>
+            <button class="action-button" type="button" :disabled="isSaving || cameraStarting" @click="retakePhoto">再檢查一張</button>
           <button
             v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'failed')"
             class="action-button action-button--compact"
@@ -281,6 +281,27 @@
           <p>判定結果：<b>{{ statusLabel(evidence.result.status) }}</b></p>
           <small v-if="isDevelopmentBuild">{{ evidence.result.modelVersion }} · 分數 {{ evidence.result.score ?? '—' }} · logit {{ evidence.result.logit ?? '—' }} · ROI {{ evidence.result.roi?.widthPx ?? '—' }} × {{ evidence.result.roi?.heightPx ?? '—' }} px · 分類頭 {{ evidence.result.inferenceMs }} ms</small>
           <small>{{ evidence.result.reason }}</small>
+        </section>
+
+        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="無塵衣辨識結果">
+          <h3>無塵衣辨識 <small>衣身／上衣、領口與左右袖（PASS 門檻 0.99）</small></h3>
+          <p>判定結果：<b>{{ statusLabel(itemStatus('suit')) }}</b></p>
+          <small>衣服型態：{{ garmentTypeLabel(inspectionResult.regions?.fullSuit?.garmentType) }}<template v-if="inspectionResult.regions?.fullSuit?.garmentTypeScore != null">（信心 {{ inspectionResult.regions.fullSuit.garmentTypeScore.toFixed(2) }}）</template></small>
+          <template v-if="inspectionResult.regions?.fullSuit?.garmentType === 'TWO_PIECE'">
+            <small>無塵上衣：{{ statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.upperGarment?.reason"> · {{ inspectionResult.regions.upperGarment.reason }}</template></small>
+            <small>褲子：不列入判定</small>
+          </template>
+          <template v-else>
+            <small>整件衣身：{{ statusLabel(inspectionResult.regions?.fullSuit?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.fullSuit?.reason"> · {{ inspectionResult.regions.fullSuit.reason }}</template></small>
+            <template v-if="inspectionResult.regions?.fullSuit?.garmentType !== 'ONE_PIECE'">
+              <small>上衣（型態不確定時一併檢查）：{{ statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN') }}</small>
+            </template>
+          </template>
+          <small>領口：{{ statusLabel(inspectionResult.regions?.collar?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.collar?.reason"> · {{ inspectionResult.regions.collar.reason }}</template></small>
+          <small>左袖：{{ statusLabel(inspectionResult.regions?.leftSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftSleeve?.reason"> · {{ inspectionResult.regions.leftSleeve.reason }}</template></small>
+          <small>右袖：{{ statusLabel(inspectionResult.regions?.rightSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightSleeve?.reason"> · {{ inspectionResult.regions.rightSleeve.reason }}</template></small>
+          <small v-if="isDevelopmentBuild">衣身 {{ suitDebugText('fullSuit') }}；上衣 {{ suitDebugText('upperGarment') }}；領口 {{ suitDebugText('collar') }}；左袖 {{ suitDebugText('leftSleeve') }}；右袖 {{ suitDebugText('rightSleeve') }}</small>
+          <small>褲子與拉鍊／扣子不列入判定；非白色服裝依規則判 NG。</small>
         </section>
 
         <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="手套辨識結果">
@@ -445,10 +466,10 @@ const overlayRois = computed(() => {
   const mainRois = (roiSet?.mainRois || rois.value).map((roi) => {
     let status = regions?.[roi.id]?.status || 'UNKNOWN'
     if (roi.id === 'head') status = combineRoiStatuses(regions?.hood?.status, regions?.mask?.status)
-    if (roi.id === 'chest') status = combineRoiStatuses(regions?.fullSuit?.status, regions?.zipper?.status)
+    if (roi.id === 'chest') status = inspectionResult.value?.items?.suit?.status || regions?.fullSuit?.status || 'UNKNOWN'
     return { ...roi, status }
   })
-  const subRois = ['hood', 'mask', 'collar', 'zipper', 'fullSuit']
+  const subRois = ['hood', 'mask', 'collar', 'zipper', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve']
     .map((id) => {
       const entry = roiSet?.subRois?.[id]
       const roi = id === 'collar' ? entry?.styleCandidates?.[collarRoiStyle.value] : entry?.roi
@@ -464,10 +485,10 @@ const displayOverlayRois = computed(() => {
   const main = roiSet.displayRois.map((roi) => {
     let status = regions?.[roi.id]?.status || 'UNKNOWN'
     if (roi.id === 'head') status = combineRoiStatuses(regions?.hood?.status, regions?.mask?.status)
-    if (roi.id === 'chest') status = combineRoiStatuses(regions?.fullSuit?.status, regions?.zipper?.status)
+    if (roi.id === 'chest') status = inspectionResult.value?.items?.suit?.status || regions?.fullSuit?.status || 'UNKNOWN'
     return { ...roi, status }
   })
-  const sub = ['hood', 'mask', 'collar', 'zipper', 'fullSuit'].map((id) => {
+  const sub = ['hood', 'mask', 'collar', 'zipper', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve'].map((id) => {
     const entry = roiSet.displaySubRois?.[id]
     const roi = id === 'collar' ? entry?.styleCandidates?.[collarRoiStyle.value] : entry?.displayRoi
     return roi ? { ...roi, status: regions?.[id]?.status || 'UNKNOWN' } : null
@@ -475,7 +496,7 @@ const displayOverlayRois = computed(() => {
   return [...main, ...sub]
 })
 const analysisOverlayRois = computed(() => overlayRois.value)
-const calibrationAnalysisOverlayRois = computed(() => analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
+const calibrationAnalysisOverlayRois = computed(() => analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
 const calibrationBaselineRois = computed(() => (spatialComparison.value?.poseCandidateRois || []).filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuit', 'fullSuitCalibration'].includes(id)))
 const calibrationOverlayRois = computed(() => {
   if (spatialComparison.value?.adaptiveShoeOverlayRois) return spatialComparison.value.adaptiveShoeOverlayRois
@@ -1164,7 +1185,7 @@ async function runUnknownDemoDecision(reason) {
   const unavailable = (id) => ({ status: 'unavailable', reason })
   const roiSet = {
     mainRois: [],
-    subRois: { hood: unavailable('hood'), mask: unavailable('mask'), collar: unavailable('collar'), fullSuit: unavailable('fullSuit'), zipper: unavailable('zipper') },
+    subRois: { hood: unavailable('hood'), mask: unavailable('mask'), collar: unavailable('collar'), fullSuit: unavailable('fullSuit'), upperGarment: unavailable('upperGarment'), lowerGarment: unavailable('lowerGarment'), leftSleeve: unavailable('leftSleeve'), rightSleeve: unavailable('rightSleeve'), zipper: unavailable('zipper') },
     unavailableReason: reason,
   }
   try {
@@ -1240,6 +1261,7 @@ async function runFormalInspection() {
         personMask: footwearPersonMask.value,
         personMaskError: poseResult.value?.segmentationMaskError,
         landmarks: poseResult.value?.landmarks,
+        personBox: poseResult.value?.personBox,
       },
       upstreamTimings: {
         photoDecodeMs: photoDecodeMs.value,
@@ -1441,11 +1463,30 @@ function shoeDebugText(regionId) {
   return `${search} · ${evidence?.model?.version || result?.modelVersion || '無模型'} · 鞋型信心 ${confidence} · ROI ${roiSize} · ${evidence?.reasonCode || '無診斷碼'}`
 }
 
+function suitDebugText(regionId) {
+  const result = inspectionResult.value?.regions?.[regionId]
+  const roi = result?.cropMetrics
+  const roiSize = roi ? `${Math.round(roi.widthPx)} × ${Math.round(roi.heightPx)} px` : 'ROI —'
+  const score = Number.isFinite(result?.score) ? result.score.toFixed(3) : '—'
+  return `${result?.method || '無模型'} · 分數 ${score} · ${roiSize} · 分類頭 ${result?.inferenceMs ?? 0} ms`
+}
+
+function garmentTypeLabel(type) {
+  return type === 'ONE_PIECE' ? '連身式' : type === 'TWO_PIECE' ? '無塵上衣＋無塵褲（兩件式）' : '無法確認'
+}
+
 function itemRegionSummary(key) {
   const labels = {
-    suit: [['fullSuit', '連身衣'], ['zipper', '拉鍊']],
     gloves: [['leftHand', '左手套'], ['rightHand', '右手套']],
     shoes: [['leftFoot', '左無塵鞋'], ['rightFoot', '右無塵鞋']],
+  }
+  if (key === 'suit') {
+    const type = inspectionResult.value?.regions?.fullSuit?.garmentType
+    const bodyLabels = type === 'ONE_PIECE' ? [['fullSuit', '整件衣身']]
+      : type === 'TWO_PIECE' ? [['upperGarment', '上衣']]
+        : [['fullSuit', '整件衣身'], ['upperGarment', '上衣']]
+    return [...bodyLabels, ['collar', '領口'], ['leftSleeve', '左袖'], ['rightSleeve', '右袖']]
+      .map(([regionId, label]) => `${label} ${statusLabel(inspectionResult.value?.regions?.[regionId]?.status || 'UNKNOWN')}`).join(' · ')
   }
   return (labels[key] || []).map(([regionId, label]) => `${label} ${statusLabel(inspectionResult.value?.regions?.[regionId]?.status || 'UNKNOWN')}`).join(' · ')
 }

@@ -265,7 +265,9 @@ export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}, optio
   const subRois = Object.fromEntries(Object.entries(displaySubRois).map(([id, entry]) => [
     id,
     entry.status === 'available'
-      ? { ...entry, roi: expandPixelRoi(entry.displayRoi, size, shoulderWidthPx * 0.025, shoulderWidthPx * 0.025) }
+      ? { ...entry, roi: ['leftSleeve', 'rightSleeve', 'upperGarment', 'lowerGarment'].includes(id)
+          ? entry.displayRoi
+          : expandPixelRoi(entry.displayRoi, size, shoulderWidthPx * 0.025, shoulderWidthPx * 0.025) }
       : entry,
   ]))
   const subRoiMs = elapsedSince(subRoiStartedAt)
@@ -652,7 +654,55 @@ function createPixelSubRois(landmarks, displayRois, shoulderWidth, size) {
     ? { status: 'available', reason: null, displayRoi: fullSuitDisplay }
     : { status: 'unavailable', reason: '需要可見肩膀、髖部、膝蓋與腳踝才能估算衣物主體範圍。', displayRoi: null, quality: unavailableRoiQuality(suitNames.filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
 
-  return { hood, mask, collar, zipper, fullSuit }
+  const sleeveRoi = (side) => {
+    const names = [`${side}Shoulder`, `${side}Elbow`, `${side}Wrist`]
+    const points = names.map((name) => landmarks[name])
+    if (!points.every(isVisible)) {
+      return { status: 'unavailable', reason: '肩膀、手肘或手腕關鍵點不足，無法完整定位袖子。', displayRoi: null,
+        quality: unavailableRoiQuality(names.filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
+    }
+    const padding = shoulderWidth * 0.16
+    const verticalPadding = shoulderWidth * 0.08
+    const left = Math.min(...points.map(({ x }) => x)) - padding
+    const right = Math.max(...points.map(({ x }) => x)) + padding
+    const top = Math.min(...points.map(({ y }) => y)) - verticalPadding
+    const bottom = Math.max(...points.map(({ y }) => y)) + verticalPadding
+    const displayRoi = makePixelRoi(`${side}Sleeve`, `${side === 'left' ? '左' : '右'}袖`, left, top, right, bottom,
+      size, names, points)
+    return { status: 'available', reason: null, displayRoi }
+  }
+  const leftSleeve = sleeveRoi('left')
+  const rightSleeve = sleeveRoi('right')
+
+  const upperPoints = [...shoulderPoints, ...hipPoints]
+  const hipYCenter = midpoint(hipPoints[0].y, hipPoints[1].y)
+  const upperDisplay = upperPoints.every(isVisible)
+    ? makePixelRoi('upperGarment', '上衣', Math.min(...upperPoints.map(({ x }) => x)) - shoulderWidth * 0.16,
+      Math.min(...shoulderPoints.map(({ y }) => y)) - shoulderWidth * 0.05,
+      Math.max(...upperPoints.map(({ x }) => x)) + shoulderWidth * 0.16,
+      hipYCenter + shoulderWidth * 0.08, size, [...shoulderNames, ...hipNames], upperPoints)
+    : null
+  const upperGarment = upperDisplay
+    ? { status: 'available', reason: null, displayRoi: upperDisplay }
+    : { status: 'unavailable', reason: '肩膀或髖部關鍵點不足，無法定位上衣。', displayRoi: null,
+        quality: unavailableRoiQuality([...shoulderNames, ...hipNames].filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
+
+  const lowerNames = [...hipNames, 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle']
+  const lowerPoints = lowerNames.map((name) => landmarks[name])
+  const lowerAnchors = ['leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'].map((name) => landmarks[name])
+  const lowerDisplay = lowerPoints.every(isVisible)
+    ? makePixelRoi('lowerGarment', '褲子', Math.min(...lowerPoints.map(({ x }) => x)) - shoulderWidth * 0.16,
+      hipYCenter - shoulderWidth * 0.05,
+      Math.max(...lowerPoints.map(({ x }) => x)) + shoulderWidth * 0.16,
+      Math.max(...lowerAnchors.map(({ y }) => y)) + shoulderWidth * 0.1,
+      size, lowerNames, lowerPoints)
+    : null
+  const lowerGarment = lowerDisplay
+    ? { status: 'available', reason: null, displayRoi: lowerDisplay }
+    : { status: 'unavailable', reason: '髖部、膝蓋或腳踝關鍵點不足，無法定位褲子。', displayRoi: null,
+        quality: unavailableRoiQuality(lowerNames.filter((name) => isVisible(landmarks[name])), 'landmarks_insufficient') }
+
+  return { hood, mask, collar, zipper, fullSuit, leftSleeve, rightSleeve, upperGarment, lowerGarment }
 }
 
 function createLegacyFootAnalysisRoi(id, landmarks, shoulderWidth, size) {
@@ -804,6 +854,23 @@ export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getSh
       shoulderWidth * 0.64, collarBottom - collarTop)
     : createUnavailableSubRoi('collar', 'COLLAR', '領口被口罩區遮蔽或臉部／肩部關鍵點不足。')
 
+  const sleeveRoi = (side) => {
+    const names = [`${side}Shoulder`, `${side}Elbow`, `${side}Wrist`]
+    const points = names.map((name) => landmarks[name])
+    if (!points.every(isVisible)) {
+      return createUnavailableSubRoi(`${side}Sleeve`, `${side.toUpperCase()} SLEEVE`, '肩膀、手肘或手腕關鍵點不足，無法定位袖子。')
+    }
+    const padding = shoulderWidth * 0.16
+    const verticalPadding = shoulderWidth * 0.08
+    const left = Math.min(...points.map(({ x }) => x)) - padding
+    const right = Math.max(...points.map(({ x }) => x)) + padding
+    const top = Math.min(...points.map(({ y }) => y)) - verticalPadding
+    const bottom = Math.max(...points.map(({ y }) => y)) + verticalPadding
+    return createAvailableSubRoi(`${side}Sleeve`, `${side.toUpperCase()} SLEEVE`, left, top, right - left, bottom - top)
+  }
+  const leftSleeve = sleeveRoi('left')
+  const rightSleeve = sleeveRoi('right')
+
   const suitLandmarkNames = [
     'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip',
     'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle',
@@ -825,7 +892,7 @@ export function createSubRoisFromPose(landmarks, mainRois, shoulderWidth = getSh
       })()
     : createUnavailableSubRoi('fullSuit', 'FULL SUIT', '需要完整可見的肩膀、髖部、膝蓋與腳踝，才能框出連身衣下半部。')
 
-  return { hood, mask, collar, zipper, fullSuit }
+  return { hood, mask, collar, zipper, fullSuit, leftSleeve, rightSleeve }
 }
 
 function createAvailableSubRoi(id, label, x, y, width, height, metadata = {}) {

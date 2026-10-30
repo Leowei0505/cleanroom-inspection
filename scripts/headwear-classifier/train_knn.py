@@ -17,7 +17,7 @@ RUNTIME_MODEL = ROOT / "public/models/headwear-knn-v1.json"
 K = 5
 TEMPERATURE = 0.2
 PASS_MIN = 0.83
-NG_MAX = 0.68
+NG_MAX = PASS_MIN
 UNCERTAIN_NG_CASE_ID = "NG-a4f3b9be"
 SPEC = importlib.util.spec_from_file_location("headwear_train", Path(__file__).with_name("train.py"))
 TRAIN = importlib.util.module_from_spec(SPEC)
@@ -83,7 +83,7 @@ def main():
         },
         "decisionThresholds": {
             "passMin": PASS_MIN, "ngMax": NG_MAX,
-            "calibration": "leave_one_person_group_out_with_38_reference_samples_in_train",
+            "calibration": "binary_pass_threshold_with_38_reference_samples_in_train",
             "zeroFalsePassOnGroupedValidation": True,
         },
     }
@@ -135,8 +135,8 @@ def grouped_validate(base_rows, rows, embeddings):
             scores = similarities[j, indices[j]]
             weights = np.exp((scores - scores.max()) / TEMPERATURE)
             probs[row_index] = np.sum(weights * labels[indices[j]]) / weights.sum()
-    predicted = ["PASS" if p >= PASS_MIN else "NG" if p <= NG_MAX else "UNKNOWN" for p in probs]
-    confusion = {truth: {guess: 0 for guess in ("PASS", "NG", "UNKNOWN")} for truth in ("PASS", "NG")}
+    predicted = ["PASS" if p >= PASS_MIN else "NG" for p in probs]
+    confusion = {truth: {guess: 0 for guess in ("PASS", "NG")} for truth in ("PASS", "NG")}
     results = []
     for row, probability, guess in zip(rows, probs, predicted):
         confusion[row["label"]][guess] += 1

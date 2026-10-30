@@ -1,4 +1,3 @@
-import { detectPeople } from './personDetectionService.js'
 import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 
 export const HEADWEAR_CLASSIFIER_VERSION = 'headwear-knn-v1'
@@ -8,38 +7,32 @@ const PATCH_SIZE = 128
 let modelPromise = null
 
 export function classifyHeadwearProbability({ passProbability, thresholds = { passMin: 0.76, ngMax: 0.65 } } = {}) {
-  const status = passProbability >= thresholds.passMin ? 'PASS'
-    : passProbability <= thresholds.ngMax ? 'NG' : 'UNKNOWN'
+  const status = Number.isFinite(passProbability) && passProbability >= thresholds.passMin ? 'PASS' : 'NG'
   return {
     status,
     reason: status === 'PASS' ? '頭套照片符合已標註的合格規則。'
-      : status === 'NG' ? '頭套照片符合已標註的不合格規則。'
-        : '頭套分數落在保留區，請人工覆核。',
+      : `頭套 PASS 信心未達 ${Number(thresholds.passMin).toFixed(2)}，依二分規則列為 NG。`,
   }
 }
 
-export async function classifyHeadwearRoi({ sourceImage, roi, pixelBounds, cropMetrics } = {}) {
+export async function classifyHeadwearRoi({ sourceImage, personBox, roi, pixelBounds, cropMetrics } = {}) {
   const startedAt = performance.now()
   try {
-    const [model, personResult] = await Promise.all([loadModel(), detectPeople(sourceImage)])
-    const detections = personResult.personDetections || []
-    if (!personResult.available || detections.length !== 1 || detections[0].confidence < 0.5) {
-      return unknown('無法可靠定位單一人物頭部，請人工覆核。', { personCount: detections.length, detectorReason: personResult.reasonCode })
-    }
-    const headCrop = cropPersonHead(sourceImage, detections[0])
-    if (!headCrop) return unknown('頭部裁切區域無效，請重新拍攝。')
-    const feature = await inferMobileNetEmbeddingFromImage(headCrop, { includeLocalFeatures: false })
+    const headCrop = cropSelectedPersonHead(sourceImage, personBox)
+    if (!headCrop) return unknown('無法取得目前選定人物的頭部範圍，請重新拍攝。')
+    const model = await loadModel()
+    const feature = await inferMobileNetEmbeddingFromImage(headCrop.image, { includeLocalFeatures: false })
     const passProbability = predictHeadwearPassProbability(model.classifier, feature.embedding)
     const decision = classifyHeadwearProbability({ passProbability, thresholds: model.decisionThresholds })
     return {
       status: decision.status,
       reason: decision.reason,
       method: HEADWEAR_CLASSIFIER_VERSION,
-      classifierMethod: '人物定位 + MobileNetV3 頭部特徵 + 相似案例投票',
+      classifierMethod: '選定人物頭部 ROI + MobileNetV3 頭部特徵 + 相似案例投票',
       thresholdVersion: HEADWEAR_CLASSIFIER_VERSION,
       calibrationStatus: 'small_person_group_cross_validation',
       comparisonMethod: 'headwear_similarity_vote',
-      reviewRequired: decision.status === 'UNKNOWN',
+      reviewRequired: false,
       inferenceMs: round(performance.now() - startedAt),
       analysisEvidence: {
         headwearClassifier: {
@@ -52,8 +45,8 @@ export async function classifyHeadwearRoi({ sourceImage, roi, pixelBounds, cropM
           inferenceMs: round(performance.now() - startedAt),
           passProbability: round(passProbability, 6),
           decisionThresholds: model.decisionThresholds,
-          personConfidence: detections[0].confidence,
-          headCrop: headCrop.headCropBounds,
+          selectedPersonRoiUsed: true,
+          headCrop: headCrop.pixelBounds,
           roiBounds: { normalized: roi, pixels: pixelBounds },
           cropMetrics,
         },
@@ -95,23 +88,21 @@ function validateModel(model) {
     throw new Error('頭套辨識模型檔案格式或權重不正確。')
   }
   const thresholds = model.decisionThresholds
-  if (!Number.isFinite(thresholds?.passMin) || !Number.isFinite(thresholds?.ngMax)
-    || thresholds.ngMax >= thresholds.passMin) throw new Error('頭套辨識模型門檻不正確。')
+  if (!Number.isFinite(thresholds?.passMin) || !Number.isFinite(thresholds?.ngMax)) throw new Error('頭套辨識模型門檻不正確。')
 }
 
-function cropPersonHead(sourceImage, person) {
-  const sourceWidth = sourceImage?.naturalWidth || sourceImage?.videoWidth || sourceImage?.width
-  const sourceHeight = sourceImage?.naturalHeight || sourceImage?.videoHeight || sourceImage?.height
-  const personHeight = person?.height
-  if (![sourceWidth, sourceHeight, person?.x, person?.y, person?.width, personHeight].every(Number.isFinite)
-    || sourceWidth < 1 || sourceHeight < 1 || person.width < 1 || personHeight < 1) return null
-  const left = Math.max(0, person.x + person.width * 0.3)
-  const top = Math.max(0, person.y - personHeight * 0.035)
-  const right = Math.min(sourceWidth, person.x + person.width * 0.7)
-  const bottom = Math.min(sourceHeight, person.y + personHeight * 0.215)
-  const width = right - left
-  const height = bottom - top
-  if (width < 8 || height < 8) return null
+function cropSelectedPersonHead(sourceImage, personBox) {
+  const imageWidth = sourceImage?.naturalWidth || sourceImage?.videoWidth || sourceImage?.width
+  const imageHeight = sourceImage?.naturalHeight || sourceImage?.videoHeight || sourceImage?.height
+  if (!Number.isFinite(imageWidth) || !Number.isFinite(imageHeight)
+    || ![personBox?.x, personBox?.y, personBox?.width, personBox?.height].every(Number.isFinite)
+    || personBox.x < 0 || personBox.y < 0 || personBox.width <= 0 || personBox.height <= 0
+    || personBox.x + personBox.width > 1 || personBox.y + personBox.height > 1) return null
+  const left = Math.max(0, Math.round((personBox.x + personBox.width * 0.3) * imageWidth))
+  const top = Math.max(0, Math.round((personBox.y - personBox.height * 0.035) * imageHeight))
+  const right = Math.min(imageWidth, Math.round((personBox.x + personBox.width * 0.7) * imageWidth))
+  const bottom = Math.min(imageHeight, Math.round((personBox.y + personBox.height * 0.215) * imageHeight))
+  if (right - left < 8 || bottom - top < 8) return null
   const canvas = document.createElement('canvas')
   canvas.width = PATCH_SIZE
   canvas.height = PATCH_SIZE
@@ -119,13 +110,14 @@ function cropPersonHead(sourceImage, person) {
   if (!context) return null
   context.fillStyle = 'rgb(127,127,127)'
   context.fillRect(0, 0, PATCH_SIZE, PATCH_SIZE)
-  const scale = Math.min(PATCH_SIZE / width, PATCH_SIZE / height)
-  const outputWidth = width * scale
-  const outputHeight = height * scale
-  context.drawImage(sourceImage, left, top, width, height,
+  const cropWidth = right - left
+  const cropHeight = bottom - top
+  const scale = Math.min(PATCH_SIZE / cropWidth, PATCH_SIZE / cropHeight)
+  const outputWidth = cropWidth * scale
+  const outputHeight = cropHeight * scale
+  context.drawImage(sourceImage, left, top, cropWidth, cropHeight,
     (PATCH_SIZE - outputWidth) / 2, (PATCH_SIZE - outputHeight) / 2, outputWidth, outputHeight)
-  canvas.headCropBounds = { x: left, y: top, width, height }
-  return canvas
+  return { image: canvas, pixelBounds: { x: left, y: top, width: cropWidth, height: cropHeight } }
 }
 
 export function predictHeadwearPassProbability(classifier, embedding) {
@@ -151,13 +143,13 @@ export function predictHeadwearPassProbability(classifier, embedding) {
 
 function unknown(reason, details = {}) {
   return {
-    status: 'UNKNOWN', reason, method: HEADWEAR_CLASSIFIER_VERSION,
-    classifierMethod: '人物定位 + MobileNetV3 頭部特徵 + 相似案例投票',
+    status: 'NG', reason: `${reason} 依無塵帽二分規則列為 NG。`, method: HEADWEAR_CLASSIFIER_VERSION,
+    classifierMethod: '選定人物頭部 ROI + MobileNetV3 頭部特徵 + 相似案例投票',
     thresholdVersion: HEADWEAR_CLASSIFIER_VERSION,
     calibrationStatus: 'small_person_group_cross_validation',
     comparisonMethod: 'headwear_similarity_vote',
-    reviewRequired: true, inferenceMs: 0,
-    analysisEvidence: { headwearClassifier: { ...details, status: 'UNKNOWN', implementationStatus: 'IMPLEMENTED', modelVersion: HEADWEAR_CLASSIFIER_VERSION, reason, reasonCode: 'insufficient_headwear_evidence', reviewRequired: true } },
+    reviewRequired: false, inferenceMs: 0,
+    analysisEvidence: { headwearClassifier: { ...details, status: 'NG', implementationStatus: 'IMPLEMENTED', modelVersion: HEADWEAR_CLASSIFIER_VERSION, reason, reasonCode: 'headwear_not_confirmed_pass', reviewRequired: false } },
   }
 }
 

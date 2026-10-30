@@ -8,28 +8,30 @@ let modelPromise = null
 
 export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatched, skinRatio, visibleFingerCount = 0, wristVisible = false, mobileNet = null, thresholds = {} } = {}) {
   if (!roiAvailable) return { status: 'UNKNOWN', reasonCode: 'hand_roi_unavailable', reason: '手部位置不清楚，請人工覆核。' }
-  if (!detectorAvailable && !mobileNet) return { status: 'UNKNOWN', reasonCode: 'glove_detector_unavailable', reason: '手套偵測模型無法執行，且輔助模型沒有結果，請人工覆核。' }
 
   const minBareSimilarity = thresholds.bareSimilarityMin ?? 0.78
   const minSleeveSimilarity = thresholds.sleeveSimilarityMin ?? 0.9
-  const bareHandVisible = visibleFingerCount >= 2 && Number.isFinite(skinRatio) && skinRatio >= (thresholds.bareSkinRatioMin ?? 0.25)
   const mobileBare = mobileNet?.label === 'BARE' && mobileNet.similarity >= minBareSimilarity
   const mobileSleeve = mobileNet?.label === 'SLEEVE_HIDDEN' && mobileNet.similarity >= minSleeveSimilarity
   const mobileGloved = mobileNet?.label === 'GLOVED'
     && mobileNet.similarity >= (thresholds.glovedSimilarityMin ?? Number.POSITIVE_INFINITY)
     && mobileNet.vote >= (thresholds.glovedVoteMin ?? 0.9)
   const handVisible = wristVisible && visibleFingerCount >= 1
+  const bareHandVisible = visibleFingerCount >= 2
+    && Number.isFinite(skinRatio) && skinRatio >= (thresholds.bareSkinRatioMin ?? 0.25)
   const sleeveHidesHand = mobileSleeve && Number.isFinite(skinRatio)
     && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.12)
 
   if (sleeveHidesHand) return { status: 'NG', reasonCode: 'sleeve_hides_hand', reason: '手部 ROI 符合袖子遮住手部的特徵，且露膚比例低。' }
-  if (bareHandVisible) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '手掌或手指露膚，且沒有找到手套。' }
-  if (mobileBare) return { status: 'UNKNOWN', reasonCode: 'mobilenet_bare_unconfirmed', reason: '輔助模型懷疑是裸手，但沒有足夠掌指露膚證據，請人工覆核。' }
-  if (mobileGloved && roiAvailable && Number.isFinite(skinRatio) && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.15)) {
-    return { status: 'PASS', reasonCode: 'glove_prototype_and_low_skin_ratio', reason: '手部區域的手套原型分數高，且手掌露膚比例低。' }
+  if (bareHandVisible) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '手掌或多根手指露膚明顯，判定未戴手套。' }
+  if (gloveMatched && handVisible) return { status: 'PASS', reasonCode: 'glove_matched_to_visible_hand', reason: '手套框已配對到可見手部；手腕露出皮膚可接受。' }
+  if (mobileGloved && roiAvailable && Number.isFinite(skinRatio)
+    && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.15)) {
+    return { status: 'PASS', reasonCode: 'glove_prototype_and_low_skin_ratio', reason: '手套原型高信心符合且掌指露膚比例低；手腕露出皮膚可接受。' }
   }
+  if (mobileBare) return { status: 'UNKNOWN', reasonCode: 'mobilenet_bare_unconfirmed', reason: '輔助模型懷疑是裸手，但沒有足夠掌指露膚證據，請人工覆核。' }
+  if (!detectorAvailable && !mobileNet) return { status: 'UNKNOWN', reasonCode: 'glove_detector_unavailable', reason: '手套偵測模型無法執行，且輔助模型沒有結果，請人工覆核。' }
   if (gloveMatched && !handVisible) return { status: 'UNKNOWN', reasonCode: 'hand_visibility_insufficient', reason: '手套框有配到手部區域，但手指或手腕不夠清楚，請人工覆核。' }
-  if (gloveMatched) return { status: 'PASS', reasonCode: 'glove_matched_to_visible_hand', reason: '手套框已配對到可見的手指與手腕。' }
   return { status: 'UNKNOWN', reasonCode: 'insufficient_glove_evidence', reason: '目前沒有足夠證據確認有戴手套或手被袖子藏住。' }
 }
 

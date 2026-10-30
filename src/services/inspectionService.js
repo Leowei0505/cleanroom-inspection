@@ -13,9 +13,10 @@ import { classifyMaskNoseCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
 import { classifyHeadwearRoi } from './ai/headwearClassifierService.js'
 import { classifyGloveRoi } from './ai/gloveClassifierService.js'
 import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
+import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
-const regionIds = ['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
+const regionIds = ['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
 const DEMO_CLASSIFIER_METHOD = 'MobileNetV3-Small 576-D max cosine similarity to vendor PASS references'
 export const DEMO_REFERENCE_VERSION = 'vendor-pass-demo-regions-v1'
 let demoReferencePromise = null
@@ -82,7 +83,8 @@ export async function runInspection(image, roiSet, options = {}) {
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
   const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskNoseCoverageRoi
-    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage })
+    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage, personBox: footwearHybrid?.personBox })
+      : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
         ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
       })

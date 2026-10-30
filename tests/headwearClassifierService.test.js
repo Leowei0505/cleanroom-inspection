@@ -10,8 +10,8 @@ test('headwear is NG below the grouped validation NG threshold', () => {
   assert.equal(classifyHeadwearProbability({ passProbability: 0.2 }).status, 'NG')
 })
 
-test('scores in the reject band stay UNKNOWN', () => {
-  assert.equal(classifyHeadwearProbability({ passProbability: 0.7 }).status, 'UNKNOWN')
+test('scores below the PASS threshold are NG with binary headwear decisions', () => {
+  assert.equal(classifyHeadwearProbability({ passProbability: 0.7 }).status, 'NG')
 })
 
 test('similarity voting gives more weight to closer labeled headwear examples', () => {

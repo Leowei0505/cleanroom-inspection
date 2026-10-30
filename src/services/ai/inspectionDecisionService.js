@@ -1,12 +1,12 @@
 import { cropRoiImage } from './roiCropService.js'
 
 const DECISION_STATUSES = new Set(['PASS', 'NG', 'UNKNOWN'])
-const REGION_IDS = Object.freeze(['hood', 'mask', 'fullSuit', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'])
+const REGION_IDS = Object.freeze(['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'])
 
 const ITEM_REGION_IDS = Object.freeze({
   hood: ['hood'],
   mask: ['mask'],
-  suit: ['fullSuit', 'zipper'],
+  suit: ['fullSuit', 'collar', 'leftSleeve', 'rightSleeve'],
   gloves: ['leftHand', 'rightHand'],
   shoes: ['leftFoot', 'rightFoot'],
 })
@@ -15,6 +15,11 @@ export const MANUAL_SIMULATION_STATUSES = Object.freeze({
   hood: 'UNKNOWN',
   mask: 'UNKNOWN',
   fullSuit: 'UNKNOWN',
+  upperGarment: 'UNKNOWN',
+  lowerGarment: 'UNKNOWN',
+  collar: 'UNKNOWN',
+  leftSleeve: 'UNKNOWN',
+  rightSleeve: 'UNKNOWN',
   zipper: 'UNKNOWN',
   leftHand: 'UNKNOWN',
   rightHand: 'UNKNOWN',
@@ -41,6 +46,8 @@ export function createDecision({
   cropMetrics = null,
   footPatchAnomaly = null,
   analysisEvidence = null,
+  garmentType = 'UNKNOWN',
+  garmentTypeScore = null,
   reviewRequired = false,
   reason = '',
   roiIds = [],
@@ -67,6 +74,8 @@ export function createDecision({
     cropMetrics,
     footPatchAnomaly,
     analysisEvidence,
+    garmentType: ['ONE_PIECE', 'TWO_PIECE'].includes(garmentType) ? garmentType : 'UNKNOWN',
+    garmentTypeScore: Number.isFinite(garmentTypeScore) ? garmentTypeScore : null,
     reviewRequired: Boolean(reviewRequired),
     reason: safeStatus === 'UNKNOWN' ? String(reason || '目前無法可靠判定。') : String(reason || ''),
     roiIds: Array.isArray(roiIds) ? roiIds.map(String) : [],
@@ -99,27 +108,32 @@ export async function analyzeMask({ image, roiSet, adapters = {}, cropper = crop
 }
 
 export async function analyzeSuit({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
-  const [fullSuit, rawZipper] = await Promise.all([
+  const [fullSuit, collar, leftSleeve, rightSleeve] = await Promise.all([
     runRegionAdapter('fullSuit', image, roiSet?.subRois?.fullSuit, adapters, cropper),
-    runRegionAdapter('zipper', image, roiSet?.subRois?.zipper, adapters, cropper),
+    runRegionAdapter('collar', image, roiSet?.subRois?.collar, adapters, cropper),
+    runRegionAdapter('leftSleeve', image, roiSet?.subRois?.leftSleeve, adapters, cropper),
+    runRegionAdapter('rightSleeve', image, roiSet?.subRois?.rightSleeve, adapters, cropper),
   ])
-  // A zipper cannot be visually confirmed when the garment itself is not
-  // confirmed. Keep its model output for diagnostics, but expose UNKNOWN to
-  // the live ROI overlay and the five-item decision.
-  const zipper = fullSuit.status === 'PASS'
-    ? { ...rawZipper, rawStatus: rawZipper.status, effectiveStatus: rawZipper.status }
-    : {
-        ...rawZipper,
-        status: 'UNKNOWN',
-        passed: undefined,
-        rawStatus: rawZipper.status,
-        effectiveStatus: 'UNKNOWN',
-        rawReason: rawZipper.reason,
-        reason: `FullSuit 為 ${fullSuit.status}，拉鍊閉合狀態無法獨立確認。`,
-      }
+  const type = fullSuit.garmentType
+  const upperGarment = type === 'ONE_PIECE'
+    ? createDecision({ status: 'PASS', method: 'not_applicable', reason: '連身式無塵衣以整件衣身判斷。', roiIds: ['upperGarment'] })
+    : await runRegionAdapter('upperGarment', image, roiSet?.subRois?.upperGarment, adapters, cropper)
+  const lowerGarment = createDecision({
+    status: 'PASS',
+    method: 'not_applicable',
+    reason: '褲子不列入無塵衣判定。',
+    roiIds: ['lowerGarment'],
+  })
+  const garmentBodyDecisions = type === 'ONE_PIECE'
+    ? [fullSuit]
+    : type === 'TWO_PIECE' ? [upperGarment] : [fullSuit, upperGarment]
+  const zipper = createDecision({ status: 'PASS', method: 'not_applicable', reason: '拉鍊／扣子不列入無塵衣判定。', roiIds: ['zipper'] })
+  const combined = combineRelatedDecisions([...garmentBodyDecisions, collar, leftSleeve, rightSleeve], '無塵衣型態、衣身、領口或袖子未能全部確認通過。')
   return {
-    ...combineRelatedDecisions([fullSuit, zipper], '無塵衣與拉鍊未能全部確認通過。'),
-    regions: { fullSuit, zipper },
+    ...combined,
+    garmentType: type,
+    garmentTypeScore: fullSuit.garmentTypeScore,
+    regions: { fullSuit, upperGarment, lowerGarment, collar, leftSleeve, rightSleeve, zipper },
   }
 }
 
@@ -136,24 +150,13 @@ export async function analyzeGlove({ image, roiSet, adapters = {}, cropper = cro
 
 export async function analyzeShoe({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
   const [leftFoot, rightFoot] = await Promise.all([
-    runShoeRegionAdapter('leftFoot', image, findMainRoi(roiSet, 'leftFoot'), adapters, cropper),
-    runShoeRegionAdapter('rightFoot', image, findMainRoi(roiSet, 'rightFoot'), adapters, cropper),
+    runRegionAdapter('leftFoot', image, findMainRoi(roiSet, 'leftFoot'), adapters, cropper),
+    runRegionAdapter('rightFoot', image, findMainRoi(roiSet, 'rightFoot'), adapters, cropper),
   ])
   return {
     ...combineRelatedDecisions([leftFoot, rightFoot], '左右無塵鞋未能全部確認通過。'),
     regions: { leftFoot, rightFoot },
   }
-}
-
-async function runShoeRegionAdapter(regionId, image, roiEntry, adapters, cropper) {
-  const decision = await runRegionAdapter(regionId, image, roiEntry, adapters, cropper)
-  if (decision.status !== 'UNKNOWN') return decision
-  return createDecision({
-    ...decision,
-    status: 'NG',
-    reviewRequired: false,
-    reason: `${decision.reason || '鞋子無法判定。'} 依鞋子規則列為 NG。`,
-  })
 }
 
 export async function runInspectionDecision({ image, roiSet, adapters = {}, upstreamTimings = {}, cropper = cropRoiImage } = {}) {
@@ -251,6 +254,17 @@ export function isPersistableInspectionDecision(result) {
 }
 
 async function runRegionAdapter(regionId, sourceImage, roiEntry, adapters, cropper) {
+  const decision = await runRegionAdapterWithUnknown(regionId, sourceImage, roiEntry, adapters, cropper)
+  if (decision.status !== 'UNKNOWN') return decision
+  const reason = `${decision.reason || '辨識證據不足。'} 未達 PASS 條件，依二分規則列為 NG。`
+  const analysisEvidence = decision.analysisEvidence
+    ? Object.fromEntries(Object.entries(decision.analysisEvidence).map(([key, evidence]) => [key,
+        evidence?.status === 'UNKNOWN' ? { ...evidence, status: 'NG', reason, reasonCode: 'binary_ng_fallback', reviewRequired: false } : evidence]))
+    : decision.analysisEvidence
+  return createDecision({ ...decision, status: 'NG', reviewRequired: false, reason, analysisEvidence })
+}
+
+async function runRegionAdapterWithUnknown(regionId, sourceImage, roiEntry, adapters, cropper) {
   const roi = roiEntry?.roi || roiEntry
   const roiId = roi?.id || regionId
   if (!sourceImage) return createDecision({ reason: '缺少檢查照片。', roiIds: [roiId] })
