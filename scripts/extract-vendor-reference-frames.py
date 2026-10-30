@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -65,8 +66,9 @@ def build_contact_sheet(rows: list[dict], output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("video", nargs="?", default="reference-sources/vendor_pass_360.mp4", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("reference-sources/vendor_pass_360_frames"))
+    archive_root = Path(os.environ.get("CLEANROOM_ARCHIVE_DIR", Path.home() / "Desktop/cleanroom-archive/phase5-evidence"))
+    parser.add_argument("video", nargs="?", default=archive_root / "reference-sources/vendor_pass_360.mp4", type=Path)
+    parser.add_argument("--output", type=Path, default=archive_root / "reference-sources/vendor_pass_360_frames")
     parser.add_argument("--interval", type=float, default=0.25, help="Sampling interval in seconds (default: 0.25)")
     parser.add_argument("--min-sharpness", type=float, default=18.0, help="Reject below this Laplacian variance; adjust after reviewing the contact sheet")
     parser.add_argument("--duplicate-distance", type=float, default=4.0, help="Reject consecutive sampled frames below this mean gray difference")

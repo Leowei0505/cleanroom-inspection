@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>本機樣本審核</title>
+    <link rel="stylesheet" href="/scripts/samples/review.css" />
+  </head>
+  <body>
+    <header>
+      <h1>本機樣本審核</h1>
+      <p>資料直接由 localhost 讀取桌面樣本索引；照片只從索引對應的五個裝備資料夾提供，不需選取或授權整個 Desktop。</p>
+      <p class="safety-note">頭套標準：一般帽不合格；鬢角可接受；其他頭髮外露為 NG。建議與雙層標註不會覆寫原有 UNVERIFIED 標籤，也不會進入訓練匯出。相同廠商、系列、人物、拍攝場次或相似影像群組不可跨資料切分。</p>
+      <div class="toolbar">
+        <label>裝備類別
+          <select id="category">
+            <option value="all">全部類別</option>
+            <option value="clothes">clothes</option>
+            <option value="gloves">Gloves</option>
+            <option value="hat">hat</option>
+            <option value="mask">mask</option>
+            <option value="shoes">shoes</option>
+          </select>
+        </label>
+        <label>審核重點
+          <select id="focus">
+            <option value="all">全部影像建議</option>
+            <option value="suit">基本無塵衣正例候選</option>
+            <option value="headwear">頭套／頭髮標註</option>
+            <option value="defects">可見缺漏／露膚</option>
+            <option value="questions">有爭議的細節待確認</option>
+            <option value="products">僅商品外觀參考</option>
+            <option value="unsupported">目前模型 NOT_SUPPORTED</option>
+          </select>
+        </label>
+        <label>搜尋路徑 <input id="search" type="search" placeholder="輸入檔名或資料夾" /></label>
+        <strong id="count" aria-live="polite">載入中…</strong>
+      </div>
+      <div class="batch-toolbar" aria-label="批次審核">
+        <button id="select-visible" type="button">選取目前篩選的未審樣本</button>
+        <button id="accept-selected" type="button" disabled>接受所選建議</button>
+        <button id="reject-selected" type="button" disabled>拒絕所選建議</button>
+        <button id="clear-selected" type="button" disabled>清除選取</button>
+        <strong id="selection-count" aria-live="polite">已選 0 筆</strong>
+      </div>
+      <p id="message" role="status" aria-live="polite"></p>
+    </header>
+    <main id="samples" aria-live="polite"></main>
+    <script type="module" src="/scripts/samples/review.js"></script>
+  </body>
+</html>

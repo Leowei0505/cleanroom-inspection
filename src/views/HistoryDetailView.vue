@@ -18,8 +18,15 @@
         <p>操作員編號</p>
       </div>
 
+      <div v-if="recordMetadata.isExperiment" class="detail-ng-reason panel">
+        <span class="section-kicker">實驗模式紀錄</span>
+        <strong>{{ recordMetadata.decisionMode }} · PPE {{ recordMetadata.modelVersion || '模型版本未知' }} · 人物 {{ recordMetadata.personModelVersion || '模型版本未知' }}</strong>
+        <p>正式基準結果：{{ statusLabel(recordMetadata.baselineStatus || 'UNKNOWN') }}；已保存實驗結果：{{ statusLabel(recordMetadata.experimentStatus || overallStatus) }}</p>
+      </div>
+
       <div class="detail-items panel">
         <h2>檢查項目</h2>
+        <p v-if="recordMetadata.maskNoseCoverage">口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。模型：{{ recordMetadata.maskNoseCoverage.modelVersion }}</p>
         <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
           <span class="detail-item__index">0{{ index + 1 }}</span>
           <strong>{{ item.label }}</strong>
@@ -47,7 +54,7 @@
               />
             </div>
           </div>
-          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 灰框：無法判定</p>
+          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 黃框：無法判定</p>
           <p v-else class="detail-evidence__legend">此照片沒有可用的區域框線資料。</p>
         </div>
         <div v-else class="detail-evidence__empty">
@@ -92,7 +99,7 @@ const itemResults = computed(() => {
   if (!entry.value) return []
   const statuses = getInspectionItemStatuses(entry.value)
   const keys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
-  return inspectionItems.map((label, index) => ({ label, status: statuses[keys[index]] }))
+  return inspectionItems.map((label, index) => ({ label: keys[index] === 'mask' && recordMetadata.value.maskNoseCoverage ? `${label}（鼻部遮覆）` : label, status: statuses[keys[index]] }))
 })
 const overallStatus = computed(() => getOverallInspectionStatus(entry.value || {}))
 const recordMetadata = computed(() => decodeInspectionRecordMetadata(entry.value?.ng_reason))
@@ -132,7 +139,7 @@ async function handlePhotoLoad(event) {
   const pose = await detectPose(image)
   if (!pose.detected || !pose.landmarks || entry.value?.id !== recordId) return
   try {
-    const roiSet = createInspectionRoiSetFromPose(pose.landmarks)
+    const roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize)
     const statuses = getInspectionItemStatuses(entry.value)
     const rois = createLegacyInspectionRoiAnnotations(roiSet, statuses)
     recoveredRoiData.value = rois.length

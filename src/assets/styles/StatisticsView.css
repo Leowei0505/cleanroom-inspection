@@ -101,7 +101,7 @@
 
 .statistics-summary {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(10px, 1.4vw, 18px);
 }
 
@@ -129,9 +129,26 @@
   grid-template-columns: 92px minmax(70px, 1fr) 36px;
   align-items: center;
   gap: 8px 12px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: #71857f;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.statistics-trend-row:hover,
+.statistics-trend-row.is-active {
+  background: #f2f8f5;
+}
+
+.statistics-trend-row:focus-visible {
+  outline: 2px solid #176f61;
+  outline-offset: 2px;
 }
 
 .statistics-trend-row time {
@@ -163,8 +180,6 @@
 
 .statistics-trend-track__passed { background: #69a88e; }
 .statistics-trend-track__failed { background: #d27f73; }
-.statistics-trend-track__unknown { background: #b5bfba; }
-
 .statistics-summary-card {
   display: grid;
   align-content: center;

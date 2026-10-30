@@ -1,8 +1,10 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 
-const baselinePath = new URL('../evaluation-data/hand/phase5-2-demo-evaluation.json', import.meta.url)
-const outputPath = new URL('../evaluation-data/hand/phase5-3-comparison.json', import.meta.url)
-const androidPath = new URL('../evaluation-data/hand/android-validation/phase5-3-android-diagnostic.json', import.meta.url)
+const archiveRoot = resolve(process.env.CLEANROOM_ARCHIVE_DIR || `${process.env.USERPROFILE}/Desktop/cleanroom-archive/phase5-evidence`)
+const baselinePath = resolve(archiveRoot, 'evaluation-data/hand/phase5-2-demo-evaluation.json')
+const outputPath = resolve(archiveRoot, 'evaluation-data/hand/phase5-3-comparison.json')
+const androidPath = resolve(archiveRoot, 'evaluation-data/hand/android-validation/phase5-3-android-diagnostic.json')
 const baseline = JSON.parse(await readFile(baselinePath, 'utf8'))
 const android = JSON.parse(await readFile(androidPath, 'utf8'))
 const rightFootPassThreshold = 0.75
@@ -66,7 +68,7 @@ const samples = baseline.samples.map((sample) => {
   }
 })
 
-const geometry = JSON.parse(await readFile(new URL('../evaluation-data/hand/android-validation/phase5-2-android-diagnostic-prewarmed.json', import.meta.url), 'utf8'))
+const geometry = JSON.parse(await readFile(resolve(archiveRoot, 'evaluation-data/hand/android-validation/phase5-2-android-diagnostic-prewarmed.json'), 'utf8'))
 const footRoiGeometryAudit = Object.fromEntries(geometry.rois.main.filter(({ id }) => id === 'leftFoot' || id === 'rightFoot').map((roi) => {
   const { width, height } = roi.pixels
   const area = width * height
@@ -123,5 +125,6 @@ const report = {
   claims: { accuracyClaimed: false, thresholdsFormallyCalibrated: false, cosineScoresChanged: false },
 }
 
+await mkdir(resolve(archiveRoot, 'evaluation-data/hand'), { recursive: true })
 await writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
-console.log(`Wrote ${outputPath.pathname}`)
+console.log(`Wrote ${outputPath}`)

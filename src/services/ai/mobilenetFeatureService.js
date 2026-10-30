@@ -5,7 +5,7 @@ export { compareFootPatchFeatures, compareHandPatchFeatures, compareLocalPatchFe
 
 export const MOBILENET_MODEL_VERSION = 'torchvision-mobilenet_v3_small-imagenet1k_v1-features-onnx-v1'
 export const MOBILENET_PREPROCESS_VERSION = 'rgb-letterbox-224-imagenet-normalize-v1'
-export const MOBILENET_MODEL_URL = `${import.meta.env.BASE_URL}models/mobilenetv3-small-imagenet1k-v1-features.onnx`
+export const MOBILENET_MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/mobilenetv3-small-imagenet1k-v1-features.onnx`
 export const MOBILENET_VECTOR_SIZE = 576
 export const MOBILENET_HAND_FEATURE_LAYER = 'features.6'
 export const MOBILENET_HAND_FEATURE_MAP = Object.freeze({ height: 14, width: 14, channels: 40, pooledHeight: 7, pooledWidth: 7, patchCount: 49, patchDimension: 40 })
@@ -20,6 +20,7 @@ const CACHE_KEY_PREFIX = 'cleanroom.mobilenet-reference-features.v1'
 
 let sessionPromise = null
 let initializationMetrics = null
+let inferenceQueue = Promise.resolve()
 
 export function getMobileNetInitializationMetrics() {
   return initializationMetrics ? { ...initializationMetrics } : null
@@ -38,8 +39,9 @@ export async function initializeMobileNetFeatureExtractor() {
 async function createSession() {
   ort.env.wasm.wasmPaths = {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
-    wasm: `${import.meta.env.BASE_URL}onnxruntime/ort-wasm-simd-threaded.wasm`,
+    wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
+  ort.env.wasm.proxy = true
   ort.env.wasm.numThreads = 1
   const downloadStart = performance.now()
   const response = await fetch(MOBILENET_MODEL_URL, { cache: 'force-cache' })
@@ -280,7 +282,14 @@ function referenceSummary(entry) {
   }
 }
 
-async function infer(session, rgbBytes, includeLocalFeatures = true) {
+function infer(session, rgbBytes, includeLocalFeatures = true) {
+  // Overlapping ROI runs on the shared WASM session can freeze the next photo.
+  const prediction = inferenceQueue.then(() => inferSerial(session, rgbBytes, includeLocalFeatures))
+  inferenceQueue = prediction.catch(() => {})
+  return prediction
+}
+
+async function inferSerial(session, rgbBytes, includeLocalFeatures = true) {
   if (!(rgbBytes instanceof Uint8Array) || rgbBytes.length !== PATCH_SIZE * PATCH_SIZE * 3) {
     throw new Error('MobileNet ROI 像素資料尺寸不正確')
   }
@@ -289,17 +298,23 @@ async function infer(session, rgbBytes, includeLocalFeatures = true) {
   const preprocessMs = performance.now() - preprocessStart
   const tensor = new ort.Tensor('float32', inputData, [1, 3, INPUT_SIZE, INPUT_SIZE])
   const inferenceStart = performance.now()
-  const output = await session.run({ [session.inputNames[0]]: tensor })
-  const inferenceMs = performance.now() - inferenceStart
-  const globalOutput = session.outputNames.find((name) => name === 'features') || session.outputNames[0]
-  const vector = output[globalOutput]?.data
-  if (!isValidVector(vector)) throw new Error('MobileNet 輸出不是有效的 576 維特徵向量')
-  const mapOutputName = session.outputNames.find((name) => name === 'hand_feature_map')
-  const handMap = mapOutputName ? output[mapOutputName] : null
-  const handFeatureStart = includeLocalFeatures ? performance.now() : 0
-  const handPatchFeatures = includeLocalFeatures ? toHandPatchFeatures(handMap) : null
-  const handFeatureExtractionMs = includeLocalFeatures ? performance.now() - handFeatureStart : 0
-  return { vector: l2Normalize(vector), handPatchFeatures, handFeatureExtractionMs, preprocessMs, inferenceMs }
+  let output
+  try {
+    output = await session.run({ [session.inputNames[0]]: tensor })
+    const inferenceMs = performance.now() - inferenceStart
+    const globalOutput = session.outputNames.find((name) => name === 'features') || session.outputNames[0]
+    const vector = output[globalOutput]?.data
+    if (!isValidVector(vector)) throw new Error('MobileNet 輸出不是有效的 576 維特徵向量')
+    const mapOutputName = session.outputNames.find((name) => name === 'hand_feature_map')
+    const handMap = mapOutputName ? output[mapOutputName] : null
+    const handFeatureStart = includeLocalFeatures ? performance.now() : 0
+    const handPatchFeatures = includeLocalFeatures ? toHandPatchFeatures(handMap) : null
+    const handFeatureExtractionMs = includeLocalFeatures ? performance.now() - handFeatureStart : 0
+    return { vector: l2Normalize(vector), handPatchFeatures, handFeatureExtractionMs, preprocessMs, inferenceMs }
+  } finally {
+    tensor.dispose()
+    Object.values(output || {}).forEach((tensor) => tensor.dispose())
+  }
 }
 
 function toHandPatchFeatures(tensor) {

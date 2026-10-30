@@ -163,6 +163,18 @@
   background:#fbfdfc;
 }
 
+.history-row--passed {
+  background:#f2faf4;
+}
+
+.history-row:not(.history-table__header-row).history-row--passed:hover {
+  background:#edf7ef;
+}
+
+.history-row.history-row--passed strong {
+  color:#398063;
+}
+
 .history-row--failed {
   background:#fff5f3;
 }

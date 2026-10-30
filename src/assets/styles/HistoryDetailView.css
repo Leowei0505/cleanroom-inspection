@@ -109,9 +109,23 @@
   background:#fff5f3;
 }
 
+.detail-item--pass {
+  margin-inline:-10px;
+  padding-inline:10px;
+  border-radius:7px;
+  background:#f2faf4;
+}
+
 .detail-item--failed .detail-item__index,
-.detail-item--failed strong {
+.detail-item--failed strong,
+.detail-item--ng .detail-item__index,
+.detail-item--ng strong {
   color:#a8423d;
+}
+
+.detail-item--pass .detail-item__index,
+.detail-item--pass strong {
+  color:#398063;
 }
 
 .detail-item--unknown .detail-item__index,
@@ -129,11 +143,14 @@
   font-size:14px;
 }
 
-.detail-status--passed {
-  color:#579078;
+.detail-status--passed,
+.detail-status--pass {
+  color:#398063;
+  font-weight:700;
 }
 
-.detail-status--failed {
+.detail-status--failed,
+.detail-status--ng {
   color:#bd4d47;
   font-weight:700;
 }

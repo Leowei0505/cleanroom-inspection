@@ -1,0 +1,36 @@
+{
+  "labelSource": "Codex visual review authorized by user; labels describe each hand, not the whole-photo folder status.",
+  "coordinateConvention": "image-left then image-right; glove classes are side-agnostic.",
+  "files": {
+    "OK/9667b306-4b68-4ac4-a630-765f9e1e42e8.jpg": ["GLOVED", "GLOVED"],
+    "OK/d9186ff8-4937-4e43-adcc-559eb9b29d65.jpg": ["GLOVED", "GLOVED"],
+    "OK/pass_001.jpg": ["GLOVED", "GLOVED"],
+    "NG/265f7404-d00c-443d-be44-b327e5089e84.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/3ae49ec2-ba37-4965-ac97-a1e4aaa5215d.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/3d1400a5-4a7c-4585-b195-75b0e480095c.jpg": ["BARE", "BARE"],
+    "NG/55eeecdf-c5dc-42b6-8efd-4eb501b5c2b0.jpg": ["BARE", "BARE"],
+    "NG/5fce7d13-5c18-4687-b348-2ecd3cc1cbf8.jpg": ["BARE", "BARE"],
+    "NG/625705b5-4133-4c9b-979f-31e49223aebf.jpg": ["BARE", "BARE"],
+    "NG/62987b47-398f-44e6-bc30-7f944a61b978.jpg": ["BARE", "BARE"],
+    "NG/66c53537-5bc6-4398-a71b-dc994dd884c8.jpg": ["BARE", "BARE"],
+    "NG/838c4d43-40a1-4942-b99d-bdb864261a79.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/879f7c2e-20c2-4fe3-a2e6-5df8b7455daa.jpg": ["GLOVED", "GLOVED"],
+    "NG/8b1e391b-a483-463f-a33f-af6eafc9130f.jpg": ["GLOVED", "GLOVED"],
+    "NG/92d03b86-f937-4e8c-a843-a18a5cbd7a6d.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/97f2ddba-2b5e-4893-bc5a-6269b94287f7.jpg": ["BARE", "BARE"],
+    "NG/a4f28ade-2a79-4426-9f1a-5345be772f4f.jpg": ["GLOVED", "GLOVED"],
+    "NG/a4f3b9be-c401-47b6-95be-d2c52858bf86.jpg": ["GLOVED", "GLOVED"],
+    "NG/a650d6a6-8ef6-4b0b-a5e2-34490225442c.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/b4a4b09d-c0ac-4de6-a87c-a45beddeb1f5.jpg": ["BARE", "BARE"],
+    "NG/cebe6a8a-2a39-4137-9bbc-25c55716039d.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/dfcee552-069a-4d9d-aadc-c7e92d660455.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"],
+    "NG/eb4ef1dd-cce2-4897-b874-bcc323502bab.jpg": ["BARE", "BARE"],
+    "NG/fb405247-50ea-46ba-9e23-5e0b5cf8aaec.jpg": ["GLOVED", "GLOVED"],
+    "NG/ffd3a08b-295e-4f0e-9ca2-d2de60aa89c3.jpg": ["SLEEVE_HIDDEN", "SLEEVE_HIDDEN"]
+  },
+  "excluded": {
+    "NG/4a332e7a-b3cb-4691-8515-3642ca3daff7.jpg": "Hand crops do not clearly isolate the hands.",
+    "NG/69fce022-5674-4679-bfc2-750f8f7470ca.jpg": "Multiple people / mixed attire make per-person hand labels ambiguous.",
+    "NG/7d3893f3-c0c3-4c31-842d-3db9c7b179e5.jpg": "Multiple people; this app's single-person ROI does not match the image."
+  }
+}

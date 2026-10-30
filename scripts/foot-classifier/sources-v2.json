@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "analysisSource": "evaluation-data/hand/phase5-4-foot-analysis.json",
+  "sources": [
+    {
+      "sourceId": "vendor-front-photo",
+      "sourceGroup": "vendor-front-photo",
+      "sampleId": "vendor-pass-front",
+      "imagePath": "public/reference/vendor_pass_front.jpg",
+      "label": "PASS",
+      "labelEvidence": "廠商確認為正面標準 PASS；與 vendor_person_01.jpg 為相同影像，也已納入既有參考特徵庫。",
+      "split": "train",
+      "referenceBankUsed": true
+    },
+    {
+      "sourceId": "vendor360-frame-024",
+      "sourceGroup": "vendor-complete-360-video",
+      "sampleId": "vendor360_024",
+      "imagePath": "evaluation-data/hand/android-validation/vendor_pass_360_frames/vendor360_024_05.602s.jpg",
+      "label": "PASS",
+      "labelEvidence": "廠商確認完整穿戴環繞影片為 PASS；此影格已用於既有 Foot Patch Bank。",
+      "split": "train",
+      "referenceBankUsed": true
+    },
+    {
+      "sourceId": "vendor360-frame-028",
+      "sourceGroup": "vendor-complete-360-video",
+      "sampleId": "vendor360_028",
+      "imagePath": "evaluation-data/hand/android-validation/vendor_pass_360_frames/vendor360_028_06.536s.jpg",
+      "label": "PASS",
+      "labelEvidence": "廠商確認完整穿戴環繞影片為 PASS；與同影片其他影格同屬一個來源群組。",
+      "split": "train",
+      "referenceBankUsed": true
+    },
+    {
+      "sourceId": "vendor360-frame-032",
+      "sourceGroup": "vendor-complete-360-video",
+      "sampleId": "vendor360_032",
+      "imagePath": "evaluation-data/hand/android-validation/vendor_pass_360_frames/vendor360_032_07.469s.jpg",
+      "label": "PASS",
+      "labelEvidence": "廠商確認完整穿戴環繞影片為 PASS；與同影片其他影格同屬一個來源群組。",
+      "split": "train",
+      "referenceBankUsed": true
+    },
+    {
+      "sourceId": "pass-001-photo",
+      "sourceGroup": "pass-001-photo",
+      "sampleId": "pass-001",
+      "imagePath": "public/test-images/pass_001.jpg",
+      "label": "PASS",
+      "labelEvidence": "使用者明確確認此照片穿著符合要求，五項全 PASS。",
+      "split": "independent_test",
+      "referenceBankUsed": false,
+      "evidenceType": "known_regression_holdout_not_blind"
+    },
+    {
+      "sourceId": "ng-no-ppe-photo",
+      "sourceGroup": "ng-no-ppe-photo",
+      "sampleId": "ng-no-ppe",
+      "imagePath": "evaluation-data/hand/ng_no_ppe.jpg",
+      "label": "NG",
+      "labelEvidence": "使用者明確確認此照片全部 NG，人物穿一般鞋且未穿無塵鞋。",
+      "split": "train",
+      "referenceBankUsed": false
+    },
+    {
+      "sourceId": "network-ordinary-dark",
+      "sourceGroup": "network-ordinary-dark",
+      "sampleId": "network-ordinary-dark",
+      "imagePath": "evaluation-data/foot-classifier/phase5-10/images/ordinary-dark-outfit.jpg",
+      "label": "NG",
+      "labelEvidence": "使用者指定一般服裝/一般鞋反例；視覺為 T 恤、長褲、一般運動鞋。",
+      "split": "train",
+      "referenceBankUsed": false,
+      "roiPixelBounds": {
+        "leftFoot": {
+          "x": 202,
+          "y": 531,
+          "width": 57,
+          "height": 108
+        },
+        "rightFoot": {
+          "x": 132,
+          "y": 532,
+          "width": 63,
+          "height": 107
+        }
+      },
+      "evidenceType": "training_after_v1_diagnostic_not_test_evidence"
+    },
+    {
+      "sourceId": "network-ordinary-light",
+      "sourceGroup": "network-ordinary-light",
+      "sampleId": "network-ordinary-light",
+      "imagePath": "evaluation-data/foot-classifier/phase5-10/images/ordinary-light-blazer.jpg",
+      "label": "NG",
+      "labelEvidence": "使用者指定一般服裝/一般鞋反例；視覺為分開式西裝外套、內搭、長褲、一般運動鞋。",
+      "split": "train",
+      "referenceBankUsed": false,
+      "roiPixelBounds": {
+        "leftFoot": {
+          "x": 721,
+          "y": 1506,
+          "width": 107,
+          "height": 261
+        },
+        "rightFoot": {
+          "x": 455,
+          "y": 1450,
+          "width": 227,
+          "height": 223
+        }
+      },
+      "evidenceType": "training_after_v1_diagnostic_not_test_evidence"
+    },
+    {
+      "sourceId": "phase5-11-black-general-shoe",
+      "sourceGroup": "phase5-11-black-general-shoe",
+      "sampleId": "phase5-11-black-general-shoe",
+      "imagePath": "evaluation-data/foot-classifier/phase5-11/images/black-general-shoes.jpg",
+      "label": "NG",
+      "labelEvidence": "使用者明確標記黑色一般鞋左右 NG；只作已知失敗回歸與測試，不加入訓練。",
+      "split": "independent_test",
+      "referenceBankUsed": false,
+      "roiPixelBounds": {
+        "leftFoot": {
+          "x": 625,
+          "y": 604,
+          "width": 49,
+          "height": 70
+        },
+        "rightFoot": {
+          "x": 577,
+          "y": 603,
+          "width": 47,
+          "height": 72
+        }
+      },
+      "evidenceType": "known_regression_holdout_not_blind"
+    },
+    {
+      "sourceId": "phase5-11-white-general-shoe",
+      "sourceGroup": "phase5-11-white-general-shoe",
+      "sampleId": "phase5-11-white-general-shoe",
+      "imagePath": "evaluation-data/foot-classifier/phase5-11/images/white-general-shoes.jpg",
+      "label": "NG",
+      "labelEvidence": "使用者明確標記白色一般鞋左右 NG；只作已知失敗回歸與測試，不加入訓練。",
+      "split": "independent_test",
+      "referenceBankUsed": false,
+      "roiPixelBounds": {
+        "leftFoot": {
+          "x": 641,
+          "y": 592,
+          "width": 55,
+          "height": 68
+        },
+        "rightFoot": {
+          "x": 576,
+          "y": 594,
+          "width": 43,
+          "height": 68
+        }
+      },
+      "evidenceType": "known_regression_holdout_not_blind"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>口罩判錯案例對照</title>
+    <link rel="stylesheet" href="/mask-errors.css" />
+  </head>
+  <body>
+    <header><p class="eyebrow">CLEANROOM · ERROR REVIEW</p><h1>口罩判錯案例</h1><p>這是舊模型已保存的結果，沒有重新推論。青色虛線是 Pose 產生的口罩 Analysis ROI；黃色實線才是 PPE YOLO 真正偵測框。人工指定上移的兩張只作校正目標，沒有改動推論框。</p><div id="summary">載入中…</div></header>
+    <main><nav><a href="/wear-review.html">返回照片標註</a></nav><div id="cases"></div><p id="message" role="status"></p></main>
+    <script type="module" src="/mask-errors.js"></script>
+  </body>
+</html>

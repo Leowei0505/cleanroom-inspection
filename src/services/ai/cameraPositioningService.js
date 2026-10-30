@@ -1,0 +1,125 @@
+import { createInspectionRoiSetFromPose, validateCompleteBody } from './roiService.js'
+
+export const CAMERA_POSITIONING_CONFIG = Object.freeze({
+  detectionIntervalMs: 250,
+  poseIntervalMs: 500,
+  poseMaxAgeMs: 750,
+  minimumPersonConfidence: 0.25,
+  minimumPersonHeightToGuide: 0.72,
+  maximumPersonHeightToGuide: 1.05,
+  horizontalCenterTolerance: 0.1,
+  verticalCenterTolerance: 0.08,
+  landmarkBoxTolerance: 0.08,
+  boxSmoothingAlpha: 0.65,
+  stableFramesRequired: 5,
+  stableCenterJitter: 0.025,
+  personSwitchIouThreshold: 0.15,
+  personSwitchCenterTolerance: 0.08,
+})
+
+export function isPoseFreshForPerson(pose, personBox, now = performance.now(), config = CAMERA_POSITIONING_CONFIG) {
+  if (!pose?.detected || !Number.isFinite(pose.timestamp) || !pose.frameId || !pose.personBox) return false
+  if (now < pose.timestamp || now - pose.timestamp > config.poseMaxAgeMs) return false
+  return isSameTrackedPerson(personBox, pose.personBox, config)
+}
+
+export function isSameTrackedPerson(current, previous, config = CAMERA_POSITIONING_CONFIG) {
+  if (!current || !previous) return false
+  const currentCenter = { x: current.x + current.width / 2, y: current.y + current.height / 2 }
+  const previousCenter = { x: previous.x + previous.width / 2, y: previous.y + previous.height / 2 }
+  const centerDistance = Math.hypot(currentCenter.x - previousCenter.x, currentCenter.y - previousCenter.y)
+  return intersectionOverUnion(current, previous) >= config.personSwitchIouThreshold
+    || centerDistance <= config.personSwitchCenterTolerance
+}
+
+export function smoothPersonDetection(current, previous = null, alpha = CAMERA_POSITIONING_CONFIG.boxSmoothingAlpha) {
+  if (!current) return null
+  if (!previous || previous.classId !== current.classId) return { ...current }
+  const weight = Math.max(0, Math.min(1, alpha))
+  return Object.fromEntries(Object.entries(current).map(([key, value]) => [
+    key,
+    typeof value === 'number' && typeof previous[key] === 'number'
+      ? previous[key] * (1 - weight) + value * weight
+      : value,
+  ]))
+}
+
+export function evaluateCameraPosition({ detections = [], pose = null, guideBox, recentCenters = [], config = CAMERA_POSITIONING_CONFIG } = {}) {
+  const people = detections.filter((detection) => detection.classId === 0 && detection.confidence >= config.minimumPersonConfidence)
+  if (!people.length) return result('no_person', '請站入框內', 0, [], null)
+  if (people.length > 1) return result('multiple_people', '一次僅限一人', 0, [], null)
+  if (!guideBox?.width || !guideBox?.height) return result('guide_unavailable', '無法確認站位，請重新調整', 0, [], people[0])
+
+  const person = people[0]
+  const heightRatio = person.height / guideBox.height
+  if (heightRatio < config.minimumPersonHeightToGuide) return result('too_far', '請調整拍攝距離', 0, [], person, { heightRatio })
+  if (heightRatio > config.maximumPersonHeightToGuide) return result('too_close', '請調整拍攝距離', 0, [], person, { heightRatio })
+
+  const centerX = person.x + person.width / 2
+  const centerY = person.y + person.height / 2
+  const horizontalError = Math.abs(centerX - (guideBox.x + guideBox.width / 2)) / guideBox.width
+  const verticalError = Math.abs(centerY - (guideBox.y + guideBox.height / 2)) / guideBox.height
+  if (horizontalError > config.horizontalCenterTolerance || verticalError > config.verticalCenterTolerance) {
+    return result('misaligned', '請調整站位', Math.max(0, 1 - horizontalError - verticalError), [], person, { heightRatio, horizontalError, verticalError })
+  }
+
+  if (!pose?.detected || !pose.landmarks) return result('pose_insufficient', '無法確認站位，請重新調整', 0, [], person, { heightRatio })
+  if (Number.isFinite(pose.timestamp) && (!pose.frameId || !isPoseFreshForPerson(pose, person, performance.now(), config))) {
+    return result('pose_stale', '定位資料已過期，請保持站立等待重新定位', 0, [], person, {
+      heightRatio,
+      poseFrameId: pose.frameId || null,
+      personFrameId: pose.personFrameId || null,
+      poseAgeMs: Math.max(0, performance.now() - pose.timestamp),
+    })
+  }
+  const body = validateCompleteBody(pose.landmarks, { personBox: person })
+  if (!body.valid) return result('body_incomplete', '請讓全身進入畫面', 0, body.missing, person, { heightRatio, poseReason: body.reason })
+  let roiSet
+  try {
+    roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize, { personBox: person })
+  } catch (error) {
+    return result('roi_unavailable', '必要檢查區域無法建立，請調整站位', 0, error.missing || [], person, { heightRatio, roiError: error.reason || error.message })
+  }
+  if (!roiSet.quality?.valid) return result('roi_unavailable', '必要檢查區域不完整，請調整站位', 0, [], person, { heightRatio, roiSet, roiQuality: roiSet.quality })
+  const landmarkOutside = importantLandmarkNames.some((name) => !insideExpandedBox(pose.landmarks[name], person, config.landmarkBoxTolerance))
+  if (landmarkOutside) return result('pose_person_mismatch', '無法確認站位，請重新調整', 0, [], person, { heightRatio })
+
+  const centers = [...recentCenters, { x: centerX, y: centerY }].slice(-config.stableFramesRequired)
+  const stable = centers.length >= config.stableFramesRequired
+    && range(centers.map(({ x }) => x)) <= config.stableCenterJitter
+    && range(centers.map(({ y }) => y)) <= config.stableCenterJitter
+  const score = Math.max(0, 1 - horizontalError - verticalError)
+  return result(stable ? 'ready' : 'moving', stable ? '站位完成，可以拍照' : '請保持站立', score, [], person, {
+    heightRatio, horizontalError, verticalError, stableFrameCount: centers.length, stable,
+    center: { x: centerX, y: centerY },
+    roiSet,
+    roiQuality: roiSet.quality,
+  })
+}
+
+const importantLandmarkNames = Object.freeze([
+  'nose', 'leftShoulder', 'rightShoulder', 'leftWrist', 'rightWrist',
+  'leftAnkle', 'rightAnkle', 'leftHeel', 'rightHeel', 'leftFootIndex', 'rightFootIndex',
+])
+
+function insideExpandedBox(point, box, tolerance) {
+  if (!point || point.visibility < 0.5) return false
+  return point.x >= box.x - box.width * tolerance
+    && point.x <= box.x + box.width * (1 + tolerance)
+    && point.y >= box.y - box.height * tolerance
+    && point.y <= box.y + box.height * (1 + tolerance)
+}
+
+function result(status, message, alignmentScore, missingBodyParts, personBox, details = {}) {
+  return { status, message, alignmentScore, missingBodyParts, personBox, ...details }
+}
+
+function range(values) { return values.length ? Math.max(...values) - Math.min(...values) : Infinity }
+
+function intersectionOverUnion(a, b) {
+  const width = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+  const height = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+  const intersection = width * height
+  const union = a.width * a.height + b.width * b.height - intersection
+  return union > 0 ? intersection / union : 0
+}

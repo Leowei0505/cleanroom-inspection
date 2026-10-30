@@ -14,8 +14,8 @@ const FRAMES = [
 ]
 const TESTS = [
   { id: 'vendor-pass-front', source: '/reference/vendor_pass_front.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' }, excludeSelfReference: true },
-  { id: 'pass-001', source: '/pass_001.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' } },
-  { id: 'ng-no-ppe', source: '/evaluation-data/hand/ng_no_ppe.jpg', label: { leftFoot: 'NG', rightFoot: 'NG' } },
+  { id: 'pass-001', source: '/test-images/pass_001.jpg', label: { leftFoot: 'PASS', rightFoot: 'PASS' } },
+  { id: 'ng-no-ppe', source: '/dev-evaluation/ng_no_ppe.jpg', label: { leftFoot: 'NG', rightFoot: 'NG' } },
 ]
 const output = {
   schemaVersion: 1,
@@ -52,7 +52,7 @@ try {
   for (const source of vendorSources) {
     const pose = await detectPose(source.image)
     if (!pose.detected) throw new Error(`${source.id}: Pose 失敗 (${pose.reason})`)
-    const mainRois = createRoisFromPose(pose.landmarks)
+    const mainRois = createRoisFromPose(pose.landmarks, pose.sourceSize)
     const shoulderWidth = getShoulderWidth(pose.landmarks)
     for (const id of FOOT_IDS) {
       const mainRoi = mainRois.find((roi) => roi.id === id)
@@ -126,7 +126,7 @@ try {
     const excludedSourceHash = sample.excludeSelfReference ? vendorSources.find((source) => source.source === sample.source)?.sourceHash : null
     const pose = await detectPose(image)
     if (!pose.detected) throw new Error(`${sample.id}: Pose 失敗 (${pose.reason})`)
-    const mainRois = createRoisFromPose(pose.landmarks)
+    const mainRois = createRoisFromPose(pose.landmarks, pose.sourceSize)
     const shoulderWidth = getShoulderWidth(pose.landmarks)
     const testResult = { id: sample.id, source: sample.source, manualLabel: sample.label, sides: {} }
     for (const id of FOOT_IDS) {

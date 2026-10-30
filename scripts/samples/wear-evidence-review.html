@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>穿戴證據照片審核</title>
+    <link rel="stylesheet" href="/wear-review.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">CLEANROOM · MANUAL REVIEW</p>
+        <h1>逐張確認穿戴證據</h1>
+        <p class="intro">看照片後選答案，再按「保存這張」。AI 預測與 OK／NG 資料夾名稱不會代替人工標籤。</p>
+      </div>
+      <div class="progress-card"><strong id="progress">0 / 0</strong><span>已完成審核</span><div class="progress-track"><i id="progress-bar"></i></div></div>
+    </header>
+    <main>
+      <section class="toolbar">
+        <label>顯示 <select id="filter"><option value="ALL">全部照片</option><option value="UNREVIEWED">尚未審核</option><option value="REVIEWED">已審核</option></select></label>
+        <label>來源資料夾 <select id="folder"><option value="ALL">全部</option><option value="OK">OK（僅來源資訊）</option><option value="NG">NG（僅來源資訊）</option></select></label>
+        <label>審核者代號 <input id="annotator" type="text" placeholder="例如：user" /></label>
+        <span id="count" class="count">讀取中…</span>
+      </section>
+      <p class="safety"><b>請注意：</b>資料夾 OK／NG 只代表原始資料夾名稱。看不清楚請選「無法確認」；不適用也只在你能從照片確認衣服沒有該閉合結構時選擇。</p>
+      <div id="cards" class="cards" aria-live="polite"></div>
+      <p id="message" class="message" role="status"></p>
+    </main>
+    <script type="module" src="/wear-review.js"></script>
+  </body>
+</html>

@@ -54,11 +54,6 @@
         <strong class="statistics-summary-card__value">{{ summary.failed }}</strong>
         <span class="statistics-summary-card__note">需要留意的紀錄</span>
       </article>
-      <article class="statistics-summary-card statistics-summary-card--unknown">
-        <span class="statistics-summary-card__label">無法判定筆數</span>
-        <strong class="statistics-summary-card__value">{{ summary.unknown }}</strong>
-        <span class="statistics-summary-card__note">不計入通過率</span>
-      </article>
       <article class="statistics-summary-card">
         <span class="statistics-summary-card__label">通過率</span>
         <strong class="statistics-summary-card__value">{{ summary.passRate === null ? '—' : summary.passRate }}<small v-if="summary.passRate !== null">%</small></strong>
@@ -129,22 +124,29 @@
             <p class="section-kicker">DAILY INSPECTION TREND</p>
             <h2 id="daily-trend-title">每日檢查結果</h2>
           </div>
-          <span class="statistics-panel__caption">PASS · NG · UNKNOWN</span>
+          <span class="statistics-panel__caption">PASS · NG（點日期查看單日）</span>
         </header>
         <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ errorMessage }}</div>
         <div v-else-if="loading" class="statistics-empty" aria-live="polite">正在讀取統計資料…</div>
         <div v-else-if="dailyTrend.length === 0" class="statistics-empty">目前期間沒有檢查紀錄</div>
         <div v-else class="statistics-trend-list">
-          <div v-for="day in dailyTrendItems" :key="day.date" class="statistics-trend-row">
+          <button
+            v-for="day in dailyTrendItems"
+            :key="day.date"
+            class="statistics-trend-row"
+            :class="{ 'is-active': rangeStart === day.date && rangeEnd === day.date }"
+            type="button"
+            :aria-pressed="rangeStart === day.date && rangeEnd === day.date"
+            @click="selectTrendDay(day.date)"
+          >
             <time :datetime="day.date">{{ formatDate(day.date) }}</time>
-            <div class="statistics-trend-track" :aria-label="`PASS ${day.passed}、NG ${day.failed}、無法判定 ${day.unknown}`">
+            <div class="statistics-trend-track" :aria-label="`PASS ${day.passed}、NG ${day.failed}`">
               <span class="statistics-trend-track__passed" :style="{ width: `${day.passedWidth}%` }"></span>
               <span class="statistics-trend-track__failed" :style="{ width: `${day.failedWidth}%` }"></span>
-              <span class="statistics-trend-track__unknown" :style="{ width: `${day.unknownWidth}%` }"></span>
             </div>
             <strong>{{ day.total }}</strong>
-            <small>通過 {{ day.passed }} · 未通過 {{ day.failed }} · 無法判定 {{ day.unknown }}</small>
-          </div>
+            <small>通過 {{ day.passed }} · 未通過 {{ day.failed }}</small>
+          </button>
         </div>
       </section>
     </div>
@@ -172,12 +174,12 @@ const itemDefinitions = [
   { key: 'shoes', label: '無塵鞋' },
 ]
 
-const selectedPeriod = ref('today')
+const selectedPeriod = ref('7days')
 const customStartDate = ref('')
 const customEndDate = ref('')
 const rangeStart = ref('')
 const rangeEnd = ref('')
-const summary = ref({ total: 0, passed: 0, failed: 0, unknown: 0, passRate: null })
+const summary = ref({ total: 0, passed: 0, failed: 0, passRate: null })
 const ngStatistics = ref({ hood: 0, mask: 0, suit: 0, gloves: 0, shoes: 0 })
 const recentFailures = ref([])
 const dailyTrend = ref([])
@@ -204,7 +206,6 @@ const dailyTrendItems = computed(() => {
     ...day,
     passedWidth: maximum ? day.passed / maximum * 100 : 0,
     failedWidth: maximum ? day.failed / maximum * 100 : 0,
-    unknownWidth: maximum ? day.unknown / maximum * 100 : 0,
   }))
 })
 
@@ -284,8 +285,15 @@ function loadCustomPeriod() {
   refreshStatistics(customStartDate.value, customEndDate.value)
 }
 
+function selectTrendDay(date) {
+  selectedPeriod.value = 'custom'
+  customStartDate.value = date
+  customEndDate.value = date
+  refreshStatistics(date, date)
+}
+
 onMounted(() => {
-  const range = getPresetRange('today')
+  const range = getPresetRange('7days')
   refreshStatistics(range.startDate, range.endDate)
 })
 </script>

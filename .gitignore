@@ -27,6 +27,8 @@ android/capacitor-cordova-android-plugins/
 .idea/
 .vs/
 *.iml
+__pycache__/
+*.py[cod]
 .DS_Store
 Thumbs.db
 desktop.ini

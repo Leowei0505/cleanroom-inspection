@@ -1,0 +1,27 @@
+{
+  "version": "user-collar-targets-v1",
+  "status": "CALIBRATED_ON_PROVIDED_TARGETS_NEEDS_MORE_SAMPLES",
+  "purpose": "Developer ROI geometry only; no collar compliance decision or model training.",
+  "targetSource": "User purple rectangles, measured from the two supplied annotated screenshots.",
+  "cases": [
+    {
+      "style": "separate",
+      "label": "非一體式（圖一）",
+      "annotationScreenshotSha256": "d6e6d45cc853369ed8be6a80d9ddc9a5f200c25b25211f6b3be69493f1578859",
+      "screenshotSize": { "width": 880, "height": 655 },
+      "targetBoxPx": [438, 227, 68, 31],
+      "sourcePhotoSha256": "d8fa197607341c16ac791cbee8b7336f0eb4aa24674c220615ea89bd2029764b",
+      "fittedParameters": { "centerOffsetScale": 0.009, "widthScale": 0.632, "noseToShoulderRatio": 0.55, "heightScale": 0.29 }
+    },
+    {
+      "style": "integrated",
+      "label": "一體式（圖二）",
+      "annotationScreenshotSha256": "f3aa14a57103329fa6cc945665bd3157581f8b7a31b45045fb6ee6848c42e665",
+      "screenshotSize": { "width": 516, "height": 665 },
+      "targetBoxPx": [236, 212, 68, 31],
+      "sourcePhotoSha256": "d54e777eb22dca2e8efa67283e9bae949aa98d30b387529536f19f5ffbfe29ab",
+      "fittedParameters": { "centerOffsetScale": -0.034, "widthScale": 0.552, "noseToShoulderRatio": 0.459, "heightScale": 0.26 }
+    }
+  ],
+  "limitation": "One calibration photo per style. Style is selected by the developer UI; automatic collar-style classification is not implemented. IoU on these fitted targets is calibration fit, not independent validation."
+}

@@ -1,0 +1,25 @@
+{
+  "modelVersion": "pose-foot-roi-resnet18-v2",
+  "sha256": "0dbb5dd0b362d51874a14a4c25689f0dab88093bc0d344c9aca12a68166e07f1",
+  "architecture": "ResNet18 ImageNet-pretrained, fine-tuned on Pose foot ROI crops",
+  "classes": ["NG", "PASS"],
+  "input": {
+    "shape": [1, 3, 224, 224],
+    "layout": "NCHW",
+    "channelOrder": "RGB",
+    "normalization": "ImageNet mean/std",
+    "resize": "224x224"
+  },
+  "decision": {
+    "passAtOrAbove": 0.99,
+    "otherwise": "NG",
+    "calibrationStatus": "limited_data_binary_ng_fallback"
+  },
+  "training": {
+    "positiveExamples": 56,
+    "negativeExamples": 4,
+    "heldOutFootRois": 8,
+    "heldOutFalsePasses": 0,
+    "knownLimitation": "White ordinary shoes are included in training; the holdout contains one separate black-shoe image, so unseen shoe performance is not established."
+  }
+}

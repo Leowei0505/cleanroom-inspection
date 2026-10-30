@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "coordinateSpace": "normalized-0-1",
+  "purpose": "manual_roi_calibration_targets_only",
+  "appliesToInference": false,
+  "targetRegion": "mask",
+  "correctionDirection": "UP",
+  "annotationSource": "user",
+  "directionConfirmed": true,
+  "candidateShiftFractionsOfRoiHeight": [0.1, 0.2, 0.3],
+  "samples": [
+    {
+      "sourceId": "eddaae3ef015400906b142770a57d27efa67b6f98f4abcdbb0c1cd10dedc6362",
+      "relativePath": "Test1021/NG/b4a4b09d-c0ac-4de6-a87c-a45beddeb1f5.jpg",
+      "currentAnalysisRoi": { "x": 0.5019437766, "y": 0.1813815562, "width": 0.0854150462, "height": 0.0908316443 },
+      "manualTarget": "MOVE_UP",
+      "selectedShiftFraction": 0.1,
+      "selectedTargetRoi": { "x": 0.5019437766, "y": 0.1722983918, "width": 0.0854150462, "height": 0.0908316443 },
+      "status": "HUMAN_CONFIRMED_TARGET"
+    },
+    {
+      "sourceId": "90e2e8ef8909c37d2c00cd1e407e02dba599d950a2e3e2a2d77760cf5a697aa6",
+      "relativePath": "Test1021/NG/dd6b32d5-8f85-4e0f-a86a-5e884a251abf.jpg",
+      "currentAnalysisRoi": { "x": 0.4651700168, "y": 0.242490508, "width": 0.0769064012, "height": 0.091675126 },
+      "manualTarget": "MOVE_UP",
+      "selectedShiftFraction": 0.2,
+      "selectedTargetRoi": { "x": 0.4651700168, "y": 0.2241554828, "width": 0.0769064012, "height": 0.091675126 },
+      "status": "HUMAN_CONFIRMED_TARGET"
+    }
+  ]
+}

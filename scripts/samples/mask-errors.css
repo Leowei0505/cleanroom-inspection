@@ -1,0 +1,29 @@
+:root { color-scheme: light; font-family: "Segoe UI", "Noto Sans TC", sans-serif; color: #1d302c; background: #f1f2ec; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { padding: 30px max(22px, calc((100vw - 1200px)/2)); background: #173e38; color: #f7f5eb; }
+.eyebrow { margin: 0 0 8px; color: #add3bb; font-size: 11px; letter-spacing: .16em; font-weight: 700; }
+h1 { margin: 0; font-size: clamp(27px, 4vw, 38px); }
+header p:not(.eyebrow) { margin: 10px 0; color: #d3e1d8; line-height: 1.6; }
+#summary { display: inline-block; margin-top: 8px; padding: 9px 12px; border: 1px solid #5c7c71; font-weight: 700; }
+main { max-width: 1200px; margin: auto; padding: 20px 22px 50px; }
+nav { margin-bottom: 16px; } a { color: #17685b; }
+.case { display: grid; grid-template-columns: minmax(280px, 45%) 1fr; margin: 0 0 16px; border: 1px solid #d4dbd3; background: white; }
+.photo { display: grid; place-items: center; padding: 14px; min-height: 280px; background: #202a28; }
+.photo-stage { position: relative; max-width: 100%; max-height: 600px; }
+.photo-stage img { display: block; max-width: 100%; max-height: 600px; }
+.details { padding: 18px; }
+.details h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.result { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.pill { padding: 5px 8px; border: 1px solid #c7d0c8; font-size: 12px; }
+.false-pass { background: #fff1e8; color: #8d3d18; } .false-ng { background: #edf3ff; color: #234d88; }
+.evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 13px; line-height: 1.5; }
+.evidence span { color: #5b6d65; }
+.note { margin-top: 13px; padding: 10px; background: #f5f6f1; color: #53645c; font-size: 12px; line-height: 1.5; }
+.manual-target { margin: 8px 0; padding: 9px 11px; border-left: 3px solid #e65353; background: #fff0ef; color: #842b2b; font-size: 12px; line-height: 1.5; }
+.zoom-canvas { display: block; width: min(100%, 720px); height: auto; margin-top: 10px; border: 1px solid #cbd4cc; background: #202a28; }
+.candidate-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; color: #52635c; }
+.candidate-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.candidate-legend i { width: 18px; height: 4px; display: inline-block; }
+.empty { padding: 24px; background: white; }
+@media(max-width:760px) { header { padding: 22px; } main { padding: 14px; } .case { grid-template-columns: 1fr; } .photo { min-height: 220px; } }

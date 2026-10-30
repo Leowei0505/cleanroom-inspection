@@ -1,7 +1,7 @@
 <template>
   <svg
     class="roi-overlay"
-    :class="{ 'roi-overlay--interactive': interactive }"
+    :class="[`roi-overlay--${layer}`, { 'roi-overlay--interactive': interactive }]"
     viewBox="0 0 100 100"
     preserveAspectRatio="none"
     :role="interactive ? 'group' : 'img'"
@@ -22,7 +22,14 @@
       @keydown.space.stop.prevent="interactive && emit('select', roi)"
     >
       <title>{{ roi.label }}{{ roi.status ? ` · ${roi.status}` : '' }}</title>
+      <polygon
+        v-if="roi.quality?.displayPolygon?.length"
+        class="roi-overlay__rectangle"
+        :points="roi.quality.displayPolygon.map(({ x, y }) => `${x * 100},${y * 100}`).join(' ')"
+        vector-effect="non-scaling-stroke"
+      />
       <rect
+        v-else
         class="roi-overlay__rectangle"
         :x="roi.x * 100"
         :y="roi.y * 100"
@@ -53,6 +60,7 @@ const props = defineProps({
   showLabels: { type: Boolean, default: true },
   interactive: { type: Boolean, default: false },
   selectedRoiId: { type: String, default: null },
+  layer: { type: String, default: 'display' },
 })
 const emit = defineEmits(['select', 'clear'])
 
@@ -61,8 +69,8 @@ const safeRois = computed(() => props.rois
   .sort((first, second) => {
     if (first.id === 'fullSuit') return -1
     if (second.id === 'fullSuit') return 1
-    const firstIsSubRoi = ['hood', 'mask', 'zipper'].includes(first.id)
-    const secondIsSubRoi = ['hood', 'mask', 'zipper'].includes(second.id)
+    const firstIsSubRoi = ['hood', 'mask', 'collar', 'zipper'].includes(first.id)
+    const secondIsSubRoi = ['hood', 'mask', 'collar', 'zipper'].includes(second.id)
     if (firstIsSubRoi !== secondIsSubRoi) return firstIsSubRoi ? 1 : -1
     return second.width * second.height - first.width * first.height
   }))
@@ -73,9 +81,10 @@ function labelY(roi) {
 }
 
 function roiColor(id, status) {
+  if (props.layer === 'analysis') return '#d96cff'
   if (status === 'PASS') return '#16875d'
   if (status === 'NG') return '#dc4141'
-  if (status === 'UNKNOWN') return '#899791'
+  if (status === 'UNKNOWN') return '#e0a800'
   if (id === 'head') return '#58d4f0'
   if (id === 'chest') return '#ffd166'
   if (id.endsWith('Hand')) return '#76e0a2'

@@ -213,7 +213,7 @@ export async function buildDemoRegionFeatureManifest(sources, onProgress = () =>
 
     let roiSet
     try {
-      roiSet = createInspectionRoiSetFromPose(pose.landmarks)
+      roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize)
     } catch (error) {
       record.pose_status = 'failed_roi_generation'
       record.rejection_reason = error.message || 'Dynamic ROI 建立失敗。'
@@ -255,7 +255,8 @@ export async function buildDemoRegionFeatureManifest(sources, onProgress = () =>
 
   const manifest = {
     schema_version: DEMO_REGION_FEATURE_SCHEMA_VERSION,
-    manifest_version: 'vendor-pass-demo-regions-v1',
+    manifest_version: 'vendor-pass-demo-regions-v2-pixel-roi',
+    roi_geometry_version: 'source-pixel-geometry-v2',
     created_at: new Date().toISOString(),
     classifier_method: 'MobileNetV3-Small 576-d embedding max cosine similarity',
     model_version: MOBILENET_MODEL_VERSION,
@@ -389,7 +390,7 @@ export async function createReferenceManifest() {
   let rois
   const roiBuildStart = performance.now()
   try {
-    rois = createRoisFromPose(poseResult.landmarks)
+    rois = createRoisFromPose(poseResult.landmarks, poseResult.sourceSize)
   } catch (error) {
     throw new Error(`廠商正面照無法可靠定位完整身體 ROI：${error.message}`)
   }
@@ -544,7 +545,7 @@ export async function createVideoMultiReferenceManifest(metadata, frameFiles, ba
       record.pose_status = 'success'
       let rois
       try {
-        rois = createRoisFromPose(pose.landmarks)
+        rois = createRoisFromPose(pose.landmarks, pose.sourceSize)
       } catch (error) {
         record.rejection_reason = `Dynamic ROI 失敗：${error.message}`
         continue
@@ -721,7 +722,7 @@ export async function createHandPatchBank(baseManifest, multiReferenceManifest, 
       if (!pose.detected) throw new Error(pose.reason || 'Pose 未偵測到人體')
       const facing = validateFrontFacingPose(pose.landmarks)
       if (!facing.valid) throw new Error(`不是可靠正面姿勢：${facing.reason}`)
-      const rois = createRoisFromPose(pose.landmarks)
+      const rois = createRoisFromPose(pose.landmarks, pose.sourceSize)
 
       for (const roiType of ['leftHand', 'rightHand']) {
         if (!frame.included_rois.includes(roiType)) {
@@ -815,7 +816,7 @@ export async function compareReferenceSample(imageSource, manifest, multiReferen
   let currentRois
   let completeBody = true
   try {
-    currentRois = createRoisFromPose(pose.landmarks)
+    currentRois = createRoisFromPose(pose.landmarks, pose.sourceSize)
   } catch (error) {
     const shoulderWidth = getShoulderWidth(pose.landmarks)
     if (!Number.isFinite(shoulderWidth) || shoulderWidth <= 0) {
@@ -858,7 +859,7 @@ export async function compareHandSampleStrict(imageSource, handPatchBank) {
   let currentRois
   try {
     // createRoisFromPose retains the unchanged complete-body validation used by formal inspection.
-    currentRois = createRoisFromPose(pose.landmarks)
+    currentRois = createRoisFromPose(pose.landmarks, pose.sourceSize)
   } catch (error) {
     return {
       available: false,
@@ -1235,7 +1236,7 @@ export async function benchmarkHandPatchOverhead(manifest, multiReferenceManifes
   const facing = validateFrontFacingPose(pose.landmarks)
   if (!facing.valid) throw new Error(`配對效能測試停止：${facing.reason}`)
   const roiStart = performance.now()
-  const rois = createRoisFromPose(pose.landmarks)
+  const rois = createRoisFromPose(pose.landmarks, pose.sourceSize)
   const roiBuildMs = performance.now() - roiStart
   const runs = []
   const count = Math.max(1, Math.min(3, Math.floor(repetitions)))
@@ -1430,7 +1431,7 @@ export async function compareReferenceToItself(manifest, multiReferenceManifest 
   if (!referenceView.valid) throw new Error(`正面標準照片自身比對停止：${referenceView.reason}`)
 
   const roiStart = performance.now()
-  const currentRois = createRoisFromPose(pose.landmarks)
+  const currentRois = createRoisFromPose(pose.landmarks, pose.sourceSize)
   const roiBuildMs = performance.now() - roiStart
   const comparison = await compareDecodedImage(image, width, height, decodeMs, currentRois, manifest, totalStart, pose.landmarks, multiReferenceManifest, handPatchBank)
   return {

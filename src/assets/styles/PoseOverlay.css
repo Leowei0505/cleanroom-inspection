@@ -21,3 +21,8 @@
   stroke:#fff;
   stroke-width:1.5px;
 }
+
+.pose-overlay__landmark--low-confidence {
+  fill:#f87171 !important;
+  opacity:.55;
+}
