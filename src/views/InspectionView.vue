@@ -43,10 +43,10 @@
             <span>秒後拍攝</span>
           </div>
           <DetectionOverlay
-            v-if="cameraStream && yoloPoseExperimentEnabled"
+            v-if="cameraStream"
             :source-width="cameraVideo?.videoWidth || 1"
             :source-height="cameraVideo?.videoHeight || 1"
-            :position="livePositioning"
+            :position="cameraPersonOverlay"
             :pose="livePoseResult"
             :roi-set="livePositioning.roiSet"
             :mirrored="currentFacingMode === 'user'"
@@ -95,6 +95,9 @@
           </div>
           <p v-if="cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
             {{ livePositioning.message }}<small v-if="livePositioning.stableFrameCount"> · 穩定 {{ livePositioning.stableFrameCount }}/{{ positioningConfig.stableFramesRequired }} 幀</small>
+          </p>
+          <p v-if="cameraStream && !yoloPoseExperimentEnabled" class="camera-person-detection-status" :class="`camera-person-detection-status--${livePersonDetectionState}`" role="status" aria-live="polite">
+            {{ livePersonDetectionMessage }}
           </p>
           <p v-if="cameraStream && livePersonCount > 1" class="camera-multiple-people-warning" role="status" aria-live="assertive">
             偵測到 {{ livePersonCount }} 個人，請讓畫面中只留一人。
@@ -174,7 +177,7 @@
         </section>
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ poseMessage }}</strong>
-          <span v-if="poseState === 'failed'">請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內</span>
+          <span v-if="poseState === 'failed'">{{ poseResult?.reason === 'posture_ng' ? '雙手交叉，依規定判定手套 NG。' : poseResult?.reason === 'posture_invalid' ? '請面向鏡頭站好，雙手自然下垂並分開、雙腳自然站立，再拍攝。' : '請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內' }}</span>
           <small v-if="isDevelopmentBuild && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
@@ -256,7 +259,7 @@
           手動模擬結果，非 AI 判定；不會寫入正式檢查紀錄。
         </p>
         <p v-else-if="inspectionResult?.source === 'ai' && inspectionResult.overallStatus === 'UNKNOWN'" class="decision-source-note" role="note">
-          {{ poseState === 'failed' ? '照片品質或人體定位不足，請重新拍攝。' : inspectionResult.overallReason || '有項目缺少可分析的 ROI、模型特徵或有效分數。' }}
+          {{ poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : inspectionResult.overallReason || '有項目缺少可分析的 ROI、模型特徵或有效分數。' }}
         </p>
 
         <ol class="inspection-items">
@@ -264,7 +267,7 @@
             <span class="inspection-item__index">0{{ index + 1 }}</span>
             <span class="inspection-item__name">
               {{ item }}
-              <small v-if="itemKeys[index] === 'mask'" class="inspection-item__subresults">鼻部遮覆判定</small>
+              <small v-if="itemKeys[index] === 'mask'" class="inspection-item__subresults">口罩配戴與嘴部遮覆判定；鼻子露出可接受</small>
               <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
                 <b>✕ 未通過</b><span>{{ itemReason(itemKeys[index]) }}</span>
               </small>
@@ -342,7 +345,7 @@
           </button>
           <template v-else>
             <p class="decision-persistence-note" role="note">
-              {{ inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? '照片品質或人體定位不足，請重新拍攝。' : '辨識功能尚未完成，這張照片目前無法判定。' }}
+              {{ inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。' }}
             </p>
             <button v-if="inspectionResult?.source !== 'manual_simulation' && inspectionResult?.overallStatus === 'UNKNOWN' && poseState === 'failed'" class="action-button action-button--primary" type="button" :disabled="cameraStarting || isSaving" @click="retakePhoto">
               重新拍攝
@@ -370,12 +373,12 @@ import {
   switchCamera as switchCameraPreview,
 } from '../services/imageSourceService'
 import { runInspection } from '../services/inspectionService'
-import { isPersistableInspectionDecision } from '../services/ai/inspectionDecisionService'
+import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
 import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
 import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
-import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection } from '../services/ai/cameraPositioningService.js'
+import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
 import { associatePpeDetectionsToPose, comparePpePoseRoiMethods } from '../services/ai/ppePoseFusionService.js'
 import { isYoloPoseExperimentEnabled } from '../config/yoloPoseExperiment.js'
@@ -402,7 +405,7 @@ const classifierEvidenceRows = computed(() => {
   return Object.entries(inspectionResult.value?.regions || {}).flatMap(([regionId, region]) =>
     ['leftHand', 'rightHand'].includes(regionId) ? [] : Object.entries(region?.analysisEvidence || {}).flatMap(([evidenceId, result]) => result?.implementationStatus === 'IMPLEMENTED'
       && ['PASS', 'NG', 'UNKNOWN'].includes(result.status)
-      ? [{ id: `${regionId}-${evidenceId}`, title: evidenceId === 'noseCoverageClassifier' ? '口罩鼻部遮覆' : `${labels[regionId] || regionId}辨識`, result }]
+      ? [{ id: `${regionId}-${evidenceId}`, title: evidenceId === 'noseCoverageClassifier' ? '口罩配戴與嘴部遮覆' : `${labels[regionId] || regionId}辨識`, result }]
       : []))
 })
 const hasHeadwearClassifierEvidence = computed(() => classifierEvidenceRows.value.some(({ title }) => title === '頭套辨識'))
@@ -415,10 +418,11 @@ const cameraStarting = ref(false)
 const cameraSwitching = ref(false)
 const cameraCountdown = ref(null)
 const currentFacingMode = ref('environment')
-const isPhysicalPortrait = ref(window.innerHeight > window.innerWidth)
 const cameraMessage = ref('')
 let cameraCountdownTimer = null
 const livePersonCount = ref(null)
+const livePersonDetections = ref([])
+const livePersonDetectionState = ref('idle')
 const imageUnavailable = ref(false)
 const isSaving = ref(false)
 const saveError = ref('')
@@ -446,6 +450,15 @@ const isNativeApp = Capacitor.isNativePlatform()
 const yoloPoseExperimentEnabled = isDevelopmentBuild && isYoloPoseExperimentEnabled()
 const positioningConfig = CAMERA_POSITIONING_CONFIG
 const livePositioning = ref({ status: 'idle', message: '等待相機啟用', alignmentScore: null, stableFrameCount: 0, personBox: null })
+const cameraPersonOverlay = computed(() => yoloPoseExperimentEnabled
+  ? livePositioning.value
+  : { personDetections: livePersonDetections.value })
+const livePersonDetectionMessage = computed(() => {
+  if (livePersonDetectionState.value === 'loading' || livePersonDetectionState.value === 'idle') return 'YOLO 正在偵測人物…'
+  if (livePersonDetectionState.value === 'error') return 'YOLO 偵測器無法回應，請稍候或重新開啟相機。'
+  if (livePersonCount.value > 0) return `YOLO 已框到 ${livePersonCount.value} 人，請確認藍框包住你。`
+  return 'YOLO 尚未框到人物，請調整站位或光線。'
+})
 const livePoseResult = shallowRef(null)
 const livePpeDetection = shallowRef(null)
 const spatialComparison = shallowRef(null)
@@ -465,7 +478,7 @@ const shoeRoiModeDescription = computed(() => {
 const shoeRoiModeDetails = computed(() => JSON.stringify(shoeRoiAdaptation.value))
 const selectedRoiId = ref(null)
 const selectedRoiPreview = ref('')
-const canSaveResult = computed(() => isPersistableInspectionDecision(inspectionResult.value))
+const canSaveResult = computed(() => poseResult.value?.reason !== 'posture_invalid' && isPersistableInspectionDecision(inspectionResult.value))
 const manualRois = getManualRois()
 const rois = computed(() => roiSource.value === 'MANUAL'
   ? manualRois
@@ -540,7 +553,6 @@ const selectedRoiPositionLabel = computed(() => poseState.value === 'success'
       : '尚未完成')
 let saveSuccessTimer
 let cameraOperationId = 0
-let orientationTrackingActive = false
 let positioningTimer = null
 let positioningLoopActive = false
 let positioningInFlightGeneration = null
@@ -588,6 +600,8 @@ const poseMessage = computed(() => {
   if (poseResult.value?.reason === 'person_model_unavailable') return 'YOLO 人物定位模型無法執行'
   if (poseResult.value?.reason === 'person_not_found') return 'YOLO 尚未框到人物'
   if (poseResult.value?.reason === 'multiple_people') return 'YOLO 框到多個人物，請一次拍攝一人'
+  if (poseResult.value?.reason === 'posture_ng') return '雙手交叉，手套判定 NG'
+  if (poseResult.value?.reason === 'posture_invalid') return '站姿不符合檢查需求，請調整後重拍'
   if (poseResult.value?.reason === 'pose_person_mismatch') return '已找到人物，但骨架位置和人物框不符'
   if (poseResult.value?.reason === 'low_visibility') return '已找到人物，但部分必要骨架點不清楚'
   if (poseResult.value?.reason === 'landmark_out_of_frame') return '已找到人物，但必要骨架點超出照片範圍'
@@ -636,8 +650,6 @@ async function startCamera() {
   cameraMessage.value = ''
   cameraStarting.value = true
   try {
-    await startOrientationTracking()
-    if (operationId !== cameraOperationId) return
     const camera = await startCameraPreview('environment', cameraVideo.value)
     if (operationId !== cameraOperationId) {
       stopCameraPreview(camera.stream, cameraVideo.value)
@@ -668,7 +680,6 @@ function stopCamera() {
   cancelCameraCountdown()
   stopLivePersonCountLoop()
   stopLivePositioningLoop()
-  stopOrientationTracking()
   stopCameraPreview(cameraStream.value, cameraVideo.value)
   cameraStream.value = null
   cameraStarting.value = false
@@ -737,6 +748,7 @@ function startLivePersonCountLoop() {
   stopLivePersonCountLoop()
   const generation = ++personCountGeneration
   livePersonCount.value = null
+  livePersonDetectionState.value = 'loading'
   void runLivePersonCountCycle(generation)
 }
 
@@ -745,6 +757,8 @@ function stopLivePersonCountLoop() {
   if (personCountTimer !== null) window.clearTimeout(personCountTimer)
   personCountTimer = null
   livePersonCount.value = null
+  livePersonDetections.value = []
+  livePersonDetectionState.value = 'idle'
 }
 
 async function runLivePersonCountCycle(generation) {
@@ -756,9 +770,27 @@ async function runLivePersonCountCycle(generation) {
   try {
     const frame = snapshotVideoFrame(cameraVideo.value, ++positioningFrameId)
     const result = await detectPeople(frame.image)
-    if (generation === personCountGeneration) livePersonCount.value = result.available ? result.personCount : null
+    if (generation === personCountGeneration) {
+      livePersonCount.value = result.available ? result.personCount : null
+      livePersonDetections.value = result.available
+        ? result.personDetections.map((detection) => ({
+          ...detection,
+          x: detection.x / frame.width,
+          y: detection.y / frame.height,
+          width: detection.width / frame.width,
+          height: detection.height / frame.height,
+        }))
+        : []
+      livePersonDetectionState.value = result.available
+        ? (result.personCount ? 'detected' : 'not-detected')
+        : 'error'
+    }
   } catch {
-    if (generation === personCountGeneration) livePersonCount.value = null
+    if (generation === personCountGeneration) {
+      livePersonCount.value = null
+      livePersonDetections.value = []
+      livePersonDetectionState.value = 'error'
+    }
   } finally {
     if (generation === personCountGeneration && cameraStream.value) {
       personCountTimer = window.setTimeout(() => runLivePersonCountCycle(generation), 1000)
@@ -790,6 +822,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
     previewCycles = previewCycles.filter((at) => now - at <= 5000)
     if (!personResult.available) {
       livePersonCount.value = null
+      livePersonDetectionState.value = 'error'
       recentPersonCenters = []
       livePoseResult.value = null
       smoothedPersonDetection = null
@@ -811,6 +844,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
         height: detection.height / frame.height,
       }))
       livePersonCount.value = personDetections.length
+      livePersonDetectionState.value = personDetections.length ? 'detected' : 'not-detected'
       if (personDetections.length !== 1) {
         livePoseResult.value = null
         smoothedPersonDetection = null
@@ -969,7 +1003,6 @@ async function takeCameraPhoto() {
     capturedPositioningDiagnostics.value = yoloPoseExperimentEnabled ? structuredClone(livePositioning.value) : null
     const photo = await capturePhoto(cameraVideo.value, {
       mirror: currentFacingMode.value === 'user',
-      portrait: isPhysicalPortrait.value,
     })
     const activePositioningCycle = positioningCyclePromise
     stopCamera()
@@ -1022,61 +1055,6 @@ async function saveCurrentPhotoToGallery() {
       ? '照片未能存入相簿，請確認相簿權限後再試一次。'
       : '無法分享照片，請重新操作。'
   }
-}
-
-async function startOrientationTracking() {
-  if (orientationTrackingActive) return
-
-  const permissionApis = [window.DeviceOrientationEvent, window.DeviceMotionEvent]
-    .filter((api) => typeof api?.requestPermission === 'function')
-  if (permissionApis.length) {
-    const permissionRequests = permissionApis.map((api) => {
-      try {
-        return api.requestPermission()
-      } catch (error) {
-        return Promise.reject(error)
-      }
-    })
-    const permissions = await Promise.allSettled(permissionRequests)
-    if (!permissions.some((permission) => permission.status === 'fulfilled' && permission.value === 'granted')) return
-  }
-
-  window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true })
-  window.addEventListener('devicemotion', handleDeviceMotion, { passive: true })
-  window.addEventListener('orientationchange', handleWindowOrientationChange, { passive: true })
-  orientationTrackingActive = true
-}
-
-function handleDeviceOrientation(event) {
-  if (event.beta == null || event.gamma == null) return
-
-  const beta = Math.abs(event.beta)
-  const gamma = Math.abs(event.gamma)
-  if (beta > gamma + 20) isPhysicalPortrait.value = true
-  else if (gamma > beta + 20) isPhysicalPortrait.value = false
-}
-
-function handleDeviceMotion(event) {
-  const gravity = event.accelerationIncludingGravity
-  if (!gravity || gravity.x == null || gravity.y == null) return
-
-  const horizontalGravity = Math.abs(gravity.x)
-  const verticalGravity = Math.abs(gravity.y)
-  if (verticalGravity > horizontalGravity + 2) isPhysicalPortrait.value = true
-  else if (horizontalGravity > verticalGravity + 2) isPhysicalPortrait.value = false
-}
-
-function handleWindowOrientationChange() {
-  // Use the viewport as a fallback on devices where motion events are unavailable.
-  isPhysicalPortrait.value = window.innerHeight > window.innerWidth
-}
-
-function stopOrientationTracking() {
-  if (!orientationTrackingActive) return
-  window.removeEventListener('deviceorientation', handleDeviceOrientation)
-  window.removeEventListener('devicemotion', handleDeviceMotion)
-  window.removeEventListener('orientationchange', handleWindowOrientationChange)
-  orientationTrackingActive = false
 }
 
 async function handleImageSelected(event) {
@@ -1234,6 +1212,21 @@ async function runPoseDetection(image) {
     poseState.value = 'failed'
     refreshLatestDiagnosticReport()
     await runUnknownDemoDecision(validation.reason || '照片未完整包含人體。')
+    return
+  }
+
+  const posture = validateInspectionPosture(result.landmarks)
+  if (!posture.valid) {
+    const reason = posture.reason === 'arms_crossed' ? '雙手交叉，請自然下垂並分開。' : '雙腳張開過寬，請自然站立。'
+    const crossedArms = posture.reason === 'arms_crossed'
+    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: crossedArms ? 'posture_ng' : 'posture_invalid', postureReason: posture.reason }
+    poseState.value = 'failed'
+    refreshLatestDiagnosticReport()
+    await runUnknownDemoDecision(reason)
+    if (crossedArms && inspectionResult.value) {
+      inspectionResult.value = applyPostureNgToInspectionDecision(inspectionResult.value, reason)
+      recordDiagnosticDecision(inspectionResult.value, { totalProcessingMs: inspectionResult.value.timings.endToEndMs })
+    }
     return
   }
 

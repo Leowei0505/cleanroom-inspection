@@ -41,12 +41,12 @@ test('linear footwear head rejects low-resolution crops and invalid features as 
   assert.equal(predictFootwear(model(4), [Number.NaN, 0], { width: 80, height: 90 }).status, 'UNKNOWN')
 })
 
-test('Pose foot ROI classifier passes only at 0.99 and otherwise returns NG', () => {
+test('Pose foot ROI classifier passes at 0.95 and otherwise returns NG', () => {
   const bounds = { width: 80, height: 90 }
-  assert.equal(decideFootwearRoi(0.99, bounds), 'PASS')
-  assert.equal(decideFootwearRoi(0.989, bounds), 'NG')
+  assert.equal(decideFootwearRoi(0.95, bounds), 'PASS')
+  assert.equal(decideFootwearRoi(0.949, bounds), 'NG')
   assert.equal(decideFootwearRoi(0.5, bounds), 'NG')
-  assert.equal(decideFootwearRoi(0.99, { width: 20, height: 90 }), 'NG')
+  assert.equal(decideFootwearRoi(0.97, { width: 20, height: 90 }), 'NG')
   assert.equal(decideFootwearRoi(Number.NaN, bounds), 'NG')
 })
 

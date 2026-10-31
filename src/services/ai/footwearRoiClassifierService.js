@@ -1,8 +1,8 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { decideFootwearRoi, FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './footwearRoiClassifierMath.js'
 
-export const FOOTWEAR_ROI_CLASSIFIER_VERSION = 'pose-foot-roi-resnet18-v2'
-export const FOOTWEAR_ROI_CLASSIFIER_SHA256 = '0dbb5dd0b362d51874a14a4c25689f0dab88093bc0d344c9aca12a68166e07f1'
+export const FOOTWEAR_ROI_CLASSIFIER_VERSION = 'pose-foot-roi-resnet18-v5'
+export const FOOTWEAR_ROI_CLASSIFIER_SHA256 = '49ad445e96d905a24bc991af608aaf2635d31ffaab9976b8bfd4ba3f2190c4af'
 const MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/${FOOTWEAR_ROI_CLASSIFIER_VERSION}.onnx`
 const IMAGE_SIZE = 224
 const PIXELS = IMAGE_SIZE * IMAGE_SIZE
@@ -39,7 +39,7 @@ export async function classifyFootwearRoiImage(image, pixelBounds) {
       threshold: FOOTWEAR_ROI_PASS_THRESHOLD,
       rejectBelow: FOOTWEAR_ROI_NG_THRESHOLD,
       method: 'pose_foot_roi_resnet18_classifier',
-      classifierMethod: 'ResNet18 直接分類 Pose 腳部 ROI（PASS 門檻 0.99，其餘 NG）',
+      classifierMethod: `ResNet18 直接分類 Pose 腳部 ROI（PASS 門檻 ${FOOTWEAR_ROI_PASS_THRESHOLD}，其餘 NG）`,
       thresholdVersion: FOOTWEAR_ROI_CLASSIFIER_VERSION,
       calibrationStatus: 'limited_data_binary_ng_fallback',
       comparisonMethod: 'supervised_foot_roi_classification',

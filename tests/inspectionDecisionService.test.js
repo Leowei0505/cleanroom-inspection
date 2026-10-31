@@ -11,6 +11,7 @@ import {
   analyzeShoe,
   analyzeSuit,
   applyInspectionRuleEngine,
+  applyPostureNgToInspectionDecision,
   createManualInspectionSimulation,
   isPersistableInspectionDecision,
   runInspectionDecision,
@@ -232,6 +233,20 @@ test('rule engine returns PASS only when all five items pass, NG if any item fai
   assert.equal(applyInspectionRuleEngine({}).status, 'UNKNOWN')
 })
 
+test('crossed-arm posture forces a persistable glove NG result', () => {
+  const passItem = { status: 'PASS', passed: true, reason: '' }
+  const result = applyPostureNgToInspectionDecision({
+    status: 'PASS', overallStatus: 'PASS', passed: true,
+    items: { hood: passItem, mask: passItem, suit: passItem, gloves: { ...passItem, regions: {} }, shoes: passItem },
+    regions: { leftHand: { status: 'PASS' }, rightHand: { status: 'PASS' } },
+  }, '雙手交叉，請自然下垂並分開。')
+  assert.equal(result.overallStatus, 'NG')
+  assert.equal(result.items.gloves.status, 'NG')
+  assert.equal(result.regions.leftHand.status, 'NG')
+  assert.equal(result.regions.rightHand.status, 'NG')
+  assert.equal(isPersistableInspectionDecision(result), true)
+})
+
 test('all unconfigured model regions fail closed as NG', async () => {
   const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
   assert.equal(decision.status, 'NG')
@@ -256,6 +271,27 @@ test('left and right glove decisions remain independent', async () => {
   assert.equal(result.status, 'NG')
   assert.equal(result.regions.leftHand.status, 'PASS')
   assert.equal(result.regions.rightHand.status, 'NG')
+})
+
+test('uses sleeve ROI when pose has no wrist or finger landmarks, even if hand ROI exists', async () => {
+  const roiSet = createTestRoiSet()
+  let leftRoiId = null
+  const landmarks = { leftWrist: null, leftThumb: null, leftIndex: null, leftPinky: null }
+  const result = await analyzeGlove({
+    image: { width: 800, height: 1400 },
+    roiSet,
+    landmarks,
+    adapters: {
+      leftHand: async ({ roi }) => { leftRoiId = roi.id; return { status: 'PASS' } },
+      rightHand: async () => ({ status: 'PASS' }),
+    },
+    cropper: async (sourceImage, roi) => ({
+      image: {}, sourceSize: { width: sourceImage.width, height: sourceImage.height },
+      pixelBounds: getRoiPixelBounds(roi, sourceImage.width, sourceImage.height),
+    }),
+  })
+  assert.equal(leftRoiId, roiSet.subRois.leftSleeve.roi.id)
+  assert.equal(result.status, 'PASS')
 })
 
 test('left and right shoe decisions stay independent and NG remains NG alongside other PASS items', async () => {

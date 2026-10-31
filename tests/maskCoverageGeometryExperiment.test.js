@@ -11,31 +11,31 @@ const landmarks = {
 const imageWidth = 1000
 const imageHeight = 1000
 
-test('mask detector box containing nose and both mouth landmarks yields a PASS candidate only', () => {
+test('mask detector box containing nose and mouth yields an implemented PASS candidate', () => {
   const result = analyzeMaskCoverageGeometry({
     detections: [{ classId: 4, confidence: 0.9, x: 420, y: 320, width: 160, height: 130 }],
     landmarks, faceRoi, imageWidth, imageHeight,
   })
   assert.equal(result.status, 'PASS_CANDIDATE')
-  assert.equal(result.implementationStatus, 'EXPERIMENT_ONLY')
+  assert.equal(result.implementationStatus, 'IMPLEMENTED')
 })
 
-test('mask box clearly below nose while covering mouth yields a conservative NG candidate', () => {
+test('mouth coverage passes when the nose is exposed', () => {
   const result = analyzeMaskCoverageGeometry({
     detections: [{ classId: 4, confidence: 0.9, x: 420, y: 380, width: 160, height: 80 }],
     landmarks, faceRoi, imageWidth, imageHeight,
   })
-  assert.equal(result.status, 'NG_CANDIDATE')
-  assert.equal(result.reasonCode, 'mask_box_covers_mouth_but_is_clearly_below_nose')
+  assert.equal(result.status, 'PASS_CANDIDATE')
+  assert.equal(result.reasonCode, 'mask_box_covers_mouth_nose_exposure_accepted')
 })
 
-test('nose point on or outside the detector-box edge is not counted as covered', () => {
+test('nose exposure does not affect the mouth-coverage result', () => {
   const result = analyzeMaskCoverageGeometry({
     detections: [{ classId: 4, confidence: 0.9, x: 420, y: 340, width: 160, height: 110 }],
     landmarks, faceRoi, imageWidth, imageHeight,
   })
-  assert.equal(result.noseCovered, 'UNKNOWN')
-  assert.equal(result.status, 'UNKNOWN')
+  assert.equal(result.noseCovered, 'NG_CANDIDATE')
+  assert.equal(result.status, 'PASS_CANDIDATE')
 })
 
 test('missing or background-only mask detections remain UNKNOWN', () => {

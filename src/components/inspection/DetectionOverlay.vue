@@ -9,6 +9,12 @@
       <rect v-bind="personBox(position.personBox)" />
       <text :x="personBox(position.personBox).x + 4" :y="personBox(position.personBox).y + 16">人物 YOLO {{ confidence(position.personBox.confidence) }}</text>
     </g>
+    <g v-else-if="layers?.person !== false && position?.personDetections?.length" class="detection-overlay__person">
+      <g v-for="(person, index) in position.personDetections" :key="`live-person-${index}`">
+        <rect v-bind="personBox(person)" />
+        <text :x="personBox(person).x + 4" :y="personBox(person).y + 16">人物 YOLO {{ confidence(person.confidence) }}</text>
+      </g>
+    </g>
     <g v-if="layers?.person !== false && comparison?.personDetection?.detections?.length" class="detection-overlay__person">
       <g v-for="(person, index) in comparison.personDetection.detections" :key="`person-${index}`">
         <rect v-bind="box(person)" />

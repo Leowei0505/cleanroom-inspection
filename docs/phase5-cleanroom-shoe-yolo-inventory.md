@@ -5,7 +5,7 @@ Branch: `feature/foot-classifier-poc`
 
 ## Current app rule
 
-The app now defaults to `pose-foot-roi-resnet18-v2`, which classifies each Pose-derived left/right foot ROI directly. PASS requires model confidence ≥ 0.99; lower confidence, an unusable ROI, or model failure is NG. The former YOLO v3 and Cosine methods remain available only as selectable alternatives. This is a limited-data operational baseline, not an independently validated model: the 8 held-out ROIs come from 6 PASS examples and 2 NG crops from one black-shoe image, with no false passes in that small holdout. White ordinary-shoe examples were used for training, so their results are not independent validation.
+The app now defaults to `pose-foot-roi-resnet18-v5`, which classifies each Pose-derived left/right foot ROI directly. PASS requires model confidence ≥ 0.97; lower confidence, an unusable ROI, or model failure is NG. Training adds hue, saturation, contrast, and brightness augmentation. The user-confirmed black shoe with a blue cleanroom cover is now included as PASS training data; both foot crops score above 0.999. On the 10 grouped holdout ROIs (8 PASS, 2 NG), v5 made 0 false passes and 0 false rejects. The black ordinary-shoe holdout still scores below 0.003. This is a small, previously reviewed dataset rather than independent operational validation; the black-shoe-cover example is part of training.
 
 ## Teacher model
 

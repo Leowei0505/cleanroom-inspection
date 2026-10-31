@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { PERSON_CLASS_NAMES, PERSON_MODEL_CONFIG, PERSON_MODEL_SHA256, PERSON_MODEL_VERSION } from '../src/services/ai/personDetectionService.js'
 import { parseYoloV8Output } from '../src/services/ai/yoloPpeDetectionService.js'
-import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isPoseFreshForPerson, isSameTrackedPerson, smoothPersonDetection } from '../src/services/ai/cameraPositioningService.js'
+import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isPoseFreshForPerson, isSameTrackedPerson, smoothPersonDetection, validateInspectionPosture } from '../src/services/ai/cameraPositioningService.js'
 
 test('person ONNX asset is integrity pinned and its detector contract is COCO person class 0', async () => {
   const bytes = await readFile(new URL('../public/models/person.onnx', import.meta.url))
@@ -73,6 +73,28 @@ test('person overlay boxes smooth successive detections without changing the lat
   assert.ok(Math.abs(smoothed.x - 0.3) < 1e-12)
   assert.ok(Math.abs(smoothed.y - 0.15) < 1e-12)
   assert.equal(smoothPersonDetection(current, null).x, 0.4)
+})
+
+test('inspection posture rejects crossed arms and unusually wide stance but accepts a neutral pose', () => {
+  assert.deepEqual(validateInspectionPosture(landmarks), { valid: true })
+  const handsAcrossChest = {
+    ...landmarks,
+    leftWrist: { ...landmarks.leftWrist, x: 0.48, y: 0.4 },
+    rightWrist: { ...landmarks.rightWrist, x: 0.52, y: 0.4 },
+  }
+  assert.equal(validateInspectionPosture(handsAcrossChest).reason, 'arms_crossed')
+  const crossedArms = {
+    ...landmarks,
+    leftWrist: { ...landmarks.leftWrist, x: 0.52, y: 0.4 },
+    rightWrist: { ...landmarks.rightWrist, x: 0.48, y: 0.4 },
+  }
+  assert.equal(validateInspectionPosture(crossedArms).reason, 'arms_crossed')
+  const wideStance = {
+    ...landmarks,
+    leftAnkle: { ...landmarks.leftAnkle, x: 0.3 },
+    rightAnkle: { ...landmarks.rightAnkle, x: 0.7 },
+  }
+  assert.equal(validateInspectionPosture(wideStance).reason, 'stance_too_wide')
 })
 
 test('cached Pose is accepted only while fresh and associated with a continuous person box', () => {

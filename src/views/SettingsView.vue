@@ -57,10 +57,10 @@ const exporting = ref(false)
 const reportStatus = ref('')
 const activeDecisionMethods = [
   { id: 'hood', label: '頭套判定方法', value: 'MobileNet 特徵 + KNN（headwear-knn-v1）' },
-  { id: 'mask', label: '口罩判定方法', value: 'MobileNet 鼻部覆蓋分類 v2' },
+  { id: 'mask', label: '口罩判定方法', value: 'MobileNet 嘴部覆蓋分類 v1（鼻子露出可接受）' },
   { id: 'garment', label: '無塵衣判定方法', value: 'ResNet18 ROI 分類 v2' },
   { id: 'gloves', label: '手套判定方法', value: 'MobileNet 手部原型分類 v10' },
-  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18 v2' },
+  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18 v5' },
 ]
 const hasReport = computed(() => Boolean(latestReport.value))
 const reportDescription = computed(() => latestReport.value

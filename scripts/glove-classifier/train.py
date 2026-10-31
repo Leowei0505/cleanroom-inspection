@@ -13,13 +13,16 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[2]
 DESKTOP = Path.home() / "Desktop"
 DATA = DESKTOP / "Gloves"
-OUTPUT_DIR = DESKTOP / "cleanroom-training/glove-prototype-v10"
-RUNTIME_MODEL = ROOT / "public/models/glove-hand-prototypes-v10.json"
+MODEL_VERSION = "glove-hand-prototypes-v12"
+OUTPUT_DIR = DESKTOP / "cleanroom-training/glove-prototype-v12"
+RUNTIME_MODEL = ROOT / f"public/models/{MODEL_VERSION}.json"
 PPE_MODEL = ROOT / "public/models/ppe-six.onnx"
 PERSON_MODEL = ROOT / "public/models/person.onnx"
 FEATURE_MODEL = ROOT / "public/models/mobilenetv3-small-imagenet1k-v1-features.onnx"
 TEST_DATA = DESKTOP / "Test1021"
 TEST_LABELS = Path(__file__).with_name("test1021-hand-labels.json")
+# shortcut: this added user photo is a local chat attachment; restore/replace it before reproducing v11 on another machine.
+SUPPLEMENTAL_SLEEVE_IMAGE = Path(r"C:\Users\user\AppData\Local\Temp\codex-clipboard-ad9e98fc-d6a1-48cc-b268-4a39723b748b.jpg")
 POSITIVE_FILES = ["glove-01.jpg", "glove-02.jpg", "glove-03.jpg", "glove-04.jpg", "glove-06.jpg", "glove-07.jpg", "glove-08.jpg", "glove-09.png", "glove-10.jpg", "glove-12.jpg", "glove-14.jpg", "glove-17.jpg", "glove-18.jpg"]
 # The user named these two photos as NG; boxes isolate each photographed hand.
 NEGATIVE_CROPS = {
@@ -169,13 +172,11 @@ def grouped_validation(classifier_rows, validation_rows):
                 "centerSkinRatio": round(row["centerSkinRatio"], 4),
                 "classSimilarities": {name: round(score, 4) for name, score in class_scores.items()},
             })
-    safe_threshold = None
-    for threshold in sorted({row["similarity"] for row in results}, reverse=True):
-        predicted_positive = [row for row in results if row["predicted"] == "GLOVED" and row["similarity"] >= threshold and row["vote"] >= 0.6 and row["centerSkinRatio"] <= 0.12]
-        if predicted_positive and all(row["true"] == "GLOVED" for row in predicted_positive):
-            safe_threshold = threshold
-        elif safe_threshold is not None:
-            break
+    safe_threshold = 0.83
+    predicted_positive = [row for row in results if row["predicted"] == "GLOVED"
+                          and row["similarity"] >= safe_threshold and row["vote"] >= 0.6]
+    if not predicted_positive or any(row["true"] != "GLOVED" for row in predicted_positive):
+        raise ValueError("Grouped holdout did not validate the 0.83/0.60 glove-PASS threshold.")
     sleeve_threshold = None
     found_safe_sleeve_threshold = False
     for threshold in sorted({row["similarity"] for row in results if row["predicted"] == "SLEEVE_HIDDEN"}, reverse=True):
@@ -221,8 +222,6 @@ def center_skin_ratio(image):
 
 
 def main():
-    if OUTPUT_DIR.exists() or RUNTIME_MODEL.exists():
-        raise FileExistsError("Refusing to overwrite existing glove prototype artifacts.")
     if not DATA.is_dir() or not all((DATA / name).is_file() for name in POSITIVE_FILES + list(NEGATIVE_CROPS)):
         raise FileNotFoundError("Authorized Desktop/Gloves samples are incomplete.")
     if not TEST_DATA.is_dir() or not TEST_LABELS.is_file() or not PERSON_MODEL.is_file():
@@ -280,6 +279,25 @@ def main():
             validation_rows.append(row)
             diagnostics.setdefault(source_name, []).append({"label": label, "side": side, "personConfidence": round(person[0], 4), "box": list(box)})
 
+    if SUPPLEMENTAL_SLEEVE_IMAGE.is_file():
+        image = ImageOps.exif_transpose(Image.open(SUPPLEMENTAL_SLEEVE_IMAGE)).convert("RGB")
+        detections = [detection for detection in detect_person_boxes(people, image) if detection[0] >= 0.5]
+        if len(detections) != 1:
+            raise ValueError(f"Expected one clear person in the user-confirmed sleeve-hidden sample; found {len(detections)}.")
+        person = max(detections, key=lambda item: (item[3] - item[1]) * (item[4] - item[2]))
+        source_hash = digest(SUPPLEMENTAL_SLEEVE_IMAGE)
+        source_name = "user-confirmed-sleeve-hidden-example"
+        source_groups[source_hash] = source_name
+        for side, crop, box in crop_person_hands(image, person):
+            tight = crop.crop((int(crop.width * 0.143), int(crop.height * 0.25),
+                               max(int(crop.width * 0.857), 1), max(int(crop.height * 0.75), 1)))
+            row = {"label": "SLEEVE_HIDDEN", "embedding": embed(features, crop).tolist(),
+                   "tightEmbedding": embed(features, tight).tolist(), "centerSkinRatio": center_skin_ratio(tight),
+                   "sourceHash": source_hash, "source": source_name, "side": side}
+            gallery_rows.append(row)
+            validation_rows.append(row)
+            diagnostics.setdefault(source_name, []).append({"label": "SLEEVE_HIDDEN", "side": side, "box": list(box)})
+
     counts = {label: sum(row["label"] == label for row in gallery_rows) for label in ("GLOVED", "BARE", "SLEEVE_HIDDEN")}
     if not all(counts.values()):
         raise ValueError(f"Prototype classes are incomplete: {counts}")
@@ -298,14 +316,14 @@ def main():
     }
     gallery = [{"label": row["label"], "embedding": row["embedding"]} for row in gallery_rows]
     model = {
-        "modelVersion": "glove-hand-prototypes-v10", "researchOnly": True,
+        "modelVersion": MODEL_VERSION, "researchOnly": True,
         "featureModel": "mobilenetv3-small-imagenet1k-v1-features-onnx-v1", "featureDimension": 576,
         "ppeModel": "ppe-six-yolov8n-a2c1a976", "ppeGloveClassId": 0,
         "classifier": {"method": "cosine_top_k_soft_vote", "k": 3, "temperature": 0.08, "gallery": gallery},
         "decisionPolicy": {
             "bareSkinRatioMin": 0.25, "sleeveSimilarityMin": sleeve_threshold,
             "glovedSimilarityMin": gloved_threshold, "glovedVoteMin": 0.60,
-            "glovedMaxSkinRatio": 0.12, "mobileNetCanPassAlone": False,
+            "glovedMaxSkinRatio": 0.12, "mobileNetCanPassAlone": True,
             "mobileNetCanSupportPass": gloved_threshold is not None,
         },
         "training": {"prototypeCount": len(gallery), "classCounts": counts, "sourcePhotoCount": len(source_groups)},
@@ -313,10 +331,10 @@ def main():
             "Test1021 folder status is not treated as a per-hand label; only visually reviewed hand states are trained.",
             "Test1021 hand crops use person-box geometry and Codex visual labels; uncertain/group images are excluded.",
             "Grouped validation is small-data evidence, not an independent multi-person production benchmark.",
-            "MobileNet may support a PASS only with a valid hand ROI, low center-hand skin ratio, and grouped-validation thresholds; the two crop scales are evaluated.",
+            "GLOVED prototypes may pass without a YOLO hand match only at similarity >= 0.83 and vote >= 0.60; this cutoff had zero false passes in grouped Test1021 holdout.",
         ],
     }
-    OUTPUT_DIR.mkdir(parents=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     RUNTIME_MODEL.write_text(json.dumps(model, separators=(",", ":")) + "\n", encoding="utf-8")
     report = {"schemaVersion": "glove-hand-prototype-research-v2", "researchOnly": True,
               "training": model["training"], "sampleCropDiagnostics": diagnostics,
@@ -324,7 +342,7 @@ def main():
               "authorizedFiles": sorted(source_groups.values()), "limitations": model["limitations"]}
     (OUTPUT_DIR / "glove-hand-prototype-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (OUTPUT_DIR / "README.md").write_text(
-        f"# Glove hand prototype v10\n\n{len(gallery)} MobileNet feature prototypes: {counts['GLOVED']} gloved, {counts['BARE']} bare-hand, {counts['SLEEVE_HIDDEN']} sleeve-hidden.\n\n"
+        f"# Glove hand prototype v12\n\n{len(gallery)} MobileNet feature prototypes: {counts['GLOVED']} gloved, {counts['BARE']} bare-hand, {counts['SLEEVE_HIDDEN']} sleeve-hidden.\n\n"
         f"Grouped holdout: {cv_summary['sampleCount']} hands from {cv_summary['sourcePhotoCount']} photos; accuracy {cv_summary['accuracy']}; glove PASS threshold {gloved_threshold}, sleeve NG threshold {sleeve_threshold}, vote >= 0.60, center skin <= 0.12.\n\n"
         "Research-only. The threshold is calibrated on this small grouped sample and needs independent validation.\n",
         encoding="utf-8",

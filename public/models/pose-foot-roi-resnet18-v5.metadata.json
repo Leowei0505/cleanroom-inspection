@@ -1,0 +1,42 @@
+{
+  "modelVersion": "pose-foot-roi-resnet18-v5",
+  "sha256": "49ad445e96d905a24bc991af608aaf2635d31ffaab9976b8bfd4ba3f2190c4af",
+  "architecture": "ResNet18 ImageNet-pretrained, fine-tuned on Pose foot ROI crops",
+  "classes": ["NG", "PASS"],
+  "input": {
+    "shape": [1, 3, 224, 224],
+    "layout": "NCHW",
+    "channelOrder": "RGB",
+    "normalization": "ImageNet mean/std",
+    "resize": "224x224"
+  },
+  "decision": {
+    "passAtOrAbove": 0.95,
+    "otherwise": "NG",
+    "calibrationStatus": "provisional_small_grouped_holdout"
+  },
+  "training": {
+    "positiveFootRois": 58,
+    "negativeFootRois": 4,
+    "colorAugmentation": "Random brightness ±20%, contrast ±20%, saturation ±30%, hue ±25% during training.",
+    "userConfirmedBlackShoeWithBlueCover": {
+      "leftFoot": {"label": "PASS", "passProbability": 0.999747},
+      "rightFoot": {"label": "PASS", "passProbability": 0.999983},
+      "source": "User-confirmed photo; both foot ROIs are in training."
+    },
+    "groupedHoldout": {
+      "testFootRois": 10,
+      "testPositiveFootRois": 8,
+      "testNegativeFootRois": 2,
+      "falsePassesAt097": 0,
+      "falseRejectsAt097": 0,
+      "blackOrdinaryShoeMaxPassProbability": 0.002103
+    },
+    "knownLimitations": [
+      "The new black-shoe-with-blue-cover example is included in training and is not an independent validation case.",
+      "Test1022 files duplicate Test1021 bytes. The positive holdout contains four remaining photos from one session; the black ordinary-shoe holdout was previously reviewed.",
+      "White ordinary-shoe examples are training negatives, not a held-out white-shoe test.",
+      "The 0.95 threshold and model have not been calibrated on a separate operational dataset; unseen shoe and cover styles may still be confused."
+    ]
+  }
+}

@@ -48,21 +48,21 @@ export function analyzeMaskCoverageGeometry({ detections = [], detectionAvailabl
   const noseCovered = pointCoverage.nose
   let status = 'UNKNOWN'
   let reasonCode = 'mask_box_coverage_ambiguous'
-  if (noseCovered && mouthCovered) {
+  if (mouthCovered) {
     status = 'PASS_CANDIDATE'
-    reasonCode = 'mask_box_contains_nose_and_mouth_landmarks'
-  } else if (mouthCovered && points[0].y < detection.y - face.height * thresholds.clearNoseExposureFaceHeight) {
+    reasonCode = noseCovered ? 'mask_box_contains_nose_and_mouth_landmarks' : 'mask_box_covers_mouth_nose_exposure_accepted'
+  } else {
     status = 'NG_CANDIDATE'
-    reasonCode = 'mask_box_covers_mouth_but_is_clearly_below_nose'
+    reasonCode = 'mask_box_does_not_cover_mouth'
   }
 
   return {
     status,
     reasonCode,
-    implementationStatus: 'EXPERIMENT_ONLY',
+    implementationStatus: 'IMPLEMENTED',
     maskPresence: 'CANDIDATE',
-    noseCovered: noseCovered ? 'PASS_CANDIDATE' : status === 'NG_CANDIDATE' ? 'NG_CANDIDATE' : 'UNKNOWN',
-    mouthCovered: mouthCovered ? 'PASS_CANDIDATE' : 'UNKNOWN',
+    noseCovered: noseCovered ? 'PASS_CANDIDATE' : 'NG_CANDIDATE',
+    mouthCovered: mouthCovered ? 'PASS_CANDIDATE' : 'NG_CANDIDATE',
     detection: { ...detection },
     detectionAssociation: metrics,
     landmarks: points.map(({ name, x, y, confidence }) => ({ name, x, y, confidence })),
@@ -73,7 +73,7 @@ export function analyzeMaskCoverageGeometry({ detections = [], detectionAvailabl
 
 function unknown(reasonCode, extra = {}) {
   return {
-    status: 'UNKNOWN', reasonCode, implementationStatus: 'EXPERIMENT_ONLY',
+    status: 'UNKNOWN', reasonCode, implementationStatus: 'IMPLEMENTED',
     maskPresence: 'UNKNOWN', noseCovered: 'UNKNOWN', mouthCovered: 'UNKNOWN', ...extra,
   }
 }

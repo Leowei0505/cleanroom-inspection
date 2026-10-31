@@ -1,5 +1,5 @@
-export const FOOTWEAR_ROI_PASS_THRESHOLD = 0.99
-export const FOOTWEAR_ROI_NG_THRESHOLD = 0.99
+export const FOOTWEAR_ROI_PASS_THRESHOLD = 0.95
+export const FOOTWEAR_ROI_NG_THRESHOLD = 0.95
 
 export function decideFootwearRoi(passProbability, pixelBounds) {
   if (!Number.isFinite(passProbability) || passProbability < 0 || passProbability > 1

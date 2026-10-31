@@ -19,6 +19,7 @@ from torchvision import models, transforms
 IMAGE_SIZE = 224
 PASS = 1
 NG = 0
+PASS_THRESHOLD = 0.97
 
 
 def digest(path: Path) -> str:
@@ -53,19 +54,23 @@ def prepare_samples(test_root: Path, catalog_root: Path, output_root: Path):
                     continue
                 box = pixel_bounds(roi, width, height)
                 crop = image.crop(box)
-                name = f"test1021-{image_hash[:12]}-{side}.jpg"
+                name = f"{test_root.name.lower()}-{image_hash[:12]}-{side}.jpg"
                 crop.save(output_images / name, quality=95)
-                rows.append({
-                    "sampleId": f"test1021-{image_hash[:12]}-{side}",
+                row = {
+                    "sampleId": f"{test_root.name.lower()}-{image_hash[:12]}-{side}",
                     "image": f"crops/{name}",
                     "label": label,
-                    "sourceGroup": f"test1021-photo-{image_hash}",
+                    "sourceGroup": side_labels.get("sourceGroup") or f"{test_root.name}-photo-{image_hash}",
                     "sourceType": "reviewed_worn_foot_roi",
-                    "relativePath": sample["relativePath"],
+                    "relativePath": f"{test_root.name}/{sample['relativePath']}",
                     "side": side,
                     "roi": roi,
                     "sourceSha256": image_hash,
-                })
+                }
+                split = side_labels.get("split")
+                if split in {"train", "test"}:
+                    row["split"] = split
+                rows.append(row)
 
     # Keep known regression shoes in validation; the originals are retained in
     # the generated YOLO dataset because the source images are not in this checkout.
@@ -145,11 +150,11 @@ def normalized_bounds(roi, width, height):
 
 
 def assign_split(rows):
-    test1021_groups = sorted({row["sourceGroup"] for row in rows if row["sourceType"] == "reviewed_worn_foot_roi"})
-    pass_groups = [group for group in test1021_groups if any(row["sourceGroup"] == group and row["label"] == "PASS" for row in rows)]
+    reviewed_groups = sorted({row["sourceGroup"] for row in rows if row["sourceType"] == "reviewed_worn_foot_roi"})
+    pass_groups = [group for group in reviewed_groups if any(row["sourceGroup"] == group and row["label"] == "PASS" for row in rows)]
     pass_test_groups = {group for group in pass_groups if int(hashlib.sha256(group.encode()).hexdigest()[:8], 16) % 5 == 0}
     for row in rows:
-        if row["sourceType"] == "reviewed_worn_foot_roi":
+        if row["sourceType"] == "reviewed_worn_foot_roi" and row.get("split") not in {"train", "test"}:
             row["split"] = "test" if row["label"] == "PASS" and row["sourceGroup"] in pass_test_groups else "train"
         elif row["sourceType"] == "confirmed_cleanroom_shoe_catalog_roi":
             row["split"] = "train"
@@ -171,7 +176,7 @@ class FootRoiDataset(Dataset):
         self.transform = transforms.Compose([
             transforms.RandomResizedCrop(IMAGE_SIZE, scale=(0.82, 1.0)) if training else transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
             transforms.RandomHorizontalFlip() if training else transforms.Lambda(lambda image: image),
-            transforms.ColorJitter(brightness=0.15, contrast=0.15, saturation=0.12) if training else transforms.Lambda(lambda image: image),
+            transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.3, hue=0.25) if training else transforms.Lambda(lambda image: image),
             transforms.ToTensor(),
             transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
         ])
@@ -261,8 +266,9 @@ def main():
 
     for row in predictions:
         probability = row["passProbability"]
-        row["candidateAtTriage"] = "PASS" if probability >= 0.99 else "NG"
+        row["candidateAtTriage"] = "PASS" if probability >= PASS_THRESHOLD else "NG"
     false_passes = [row["sampleId"] for row in predictions if row["actual"] == "NG" and row["candidateAtTriage"] == "PASS"]
+    false_rejects = [row["sampleId"] for row in predictions if row["actual"] == "PASS" and row["candidateAtTriage"] == "NG"]
     (args.output / "manifest.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     checkpoint = args.output / "resnet18-footwear-roi.pt"
     torch.save({"state_dict": model.cpu().state_dict(), "classes": ["NG", "PASS"], "imageSize": IMAGE_SIZE}, checkpoint)
@@ -277,6 +283,7 @@ def main():
         "imageSize": IMAGE_SIZE,
         "trainingCounts": label_counts,
         "testCounts": {label: sum(row["label"] == label for row in test_rows) for label in ("NG", "PASS")},
+        "trainingAugmentations": {"colorJitter": {"brightness": 0.2, "contrast": 0.2, "saturation": 0.3, "hue": 0.25}},
         "trainingSourceGroups": sorted({row["sourceGroup"] for row in train_rows}),
         "testSourceGroups": sorted({row["sourceGroup"] for row in test_rows}),
         "knownLimitation": "White ordinary shoes are included in training; the holdout contains one separate black-shoe image, so unseen shoe performance is not established.",
@@ -285,12 +292,14 @@ def main():
         "trainingHistory": history,
         "heldOutPredictions": predictions,
         "triageThresholdResults": {
-            "passAtOrAbove": 0.99,
+            "passAtOrAbove": PASS_THRESHOLD,
             "otherwise": "NG",
             "falsePassCount": len(false_passes),
             "falsePassSampleIds": false_passes,
+            "falseRejectCount": len(false_rejects),
+            "falseRejectSampleIds": false_rejects,
         },
-        "thresholds": {"passAtOrAbove": 0.99, "otherwise": "NG", "status": "provisional_only; not calibrated for release"},
+        "thresholds": {"passAtOrAbove": PASS_THRESHOLD, "otherwise": "NG", "status": "provisional_only; not calibrated for release"},
         "artifacts": {"checkpoint": str(checkpoint), "onnx": str(onnx_path), "onnxBytes": onnx_path.stat().st_size},
     }
     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

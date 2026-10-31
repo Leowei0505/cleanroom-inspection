@@ -26,7 +26,7 @@
 
       <div class="detail-items panel">
         <h2>檢查項目</h2>
-        <p v-if="recordMetadata.maskNoseCoverage">口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。模型：{{ recordMetadata.maskNoseCoverage.modelVersion }}</p>
+        <p v-if="recordMetadata.maskNoseCoverage">{{ ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(recordMetadata.maskNoseCoverage.scope) ? '口罩項目確認口罩配戴與嘴部遮覆；鼻子露出可接受。' : '口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。' }} 模型／規則：{{ recordMetadata.maskNoseCoverage.modelVersion }}</p>
         <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
           <span class="detail-item__index">0{{ index + 1 }}</span>
           <strong>{{ item.label }}</strong>
@@ -99,7 +99,9 @@ const itemResults = computed(() => {
   if (!entry.value) return []
   const statuses = getInspectionItemStatuses(entry.value)
   const keys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
-  return inspectionItems.map((label, index) => ({ label: keys[index] === 'mask' && recordMetadata.value.maskNoseCoverage ? `${label}（鼻部遮覆）` : label, status: statuses[keys[index]] }))
+  const maskScope = recordMetadata.value.maskNoseCoverage?.scope
+  const maskLabel = ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(maskScope) ? '口罩配戴與嘴部遮覆' : '鼻部遮覆'
+  return inspectionItems.map((label, index) => ({ label: keys[index] === 'mask' && maskScope ? `${label}（${maskLabel}）` : label, status: statuses[keys[index]] }))
 })
 const overallStatus = computed(() => getOverallInspectionStatus(entry.value || {}))
 const recordMetadata = computed(() => decodeInspectionRecordMetadata(entry.value?.ng_reason))

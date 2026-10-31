@@ -1,12 +1,12 @@
 import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 import { associatePpeDetectionsToPose } from './ppePoseFusionService.js'
 
-export const GLOVE_CLASSIFIER_VERSION = 'glove-hand-prototypes-v10'
+export const GLOVE_CLASSIFIER_VERSION = 'glove-hand-prototypes-v12'
 const MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/${GLOVE_CLASSIFIER_VERSION}.json`
 const FEATURE_SIZE = 576
 let modelPromise = null
 
-export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatched, skinRatio, visibleFingerCount = 0, wristVisible = false, mobileNet = null, thresholds = {} } = {}) {
+export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatched, skinRatio, visibleFingerCount = 0, wristVisible = false, sleeveRoiFallback = false, mobileNet = null, thresholds = {} } = {}) {
   if (!roiAvailable) return { status: 'UNKNOWN', reasonCode: 'hand_roi_unavailable', reason: '手部位置不清楚，請人工覆核。' }
 
   const minBareSimilarity = thresholds.bareSimilarityMin ?? 0.78
@@ -14,21 +14,27 @@ export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatc
   const mobileBare = mobileNet?.label === 'BARE' && mobileNet.similarity >= minBareSimilarity
   const mobileSleeve = mobileNet?.label === 'SLEEVE_HIDDEN' && mobileNet.similarity >= minSleeveSimilarity
   const mobileGloved = mobileNet?.label === 'GLOVED'
-    && mobileNet.similarity >= (thresholds.glovedSimilarityMin ?? Number.POSITIVE_INFINITY)
-    && mobileNet.vote >= (thresholds.glovedVoteMin ?? 0.9)
+    && mobileNet.similarity >= Math.max(thresholds.glovedSimilarityMin ?? Number.POSITIVE_INFINITY, 0.83)
+    && mobileNet.vote >= Math.max(thresholds.glovedVoteMin ?? 0.6, 0.6)
   const handVisible = wristVisible && visibleFingerCount >= 1
+  const bareSkinRatioMin = thresholds.bareSkinRatioMin ?? 0.2
   const bareHandVisible = visibleFingerCount >= 2
-    && Number.isFinite(skinRatio) && skinRatio >= (thresholds.bareSkinRatioMin ?? 0.25)
+    && Number.isFinite(skinRatio) && skinRatio >= bareSkinRatioMin
+  const barePrototypeConfirmed = mobileBare && mobileNet.similarity >= (thresholds.bareSimilarityConfirm ?? 0.88)
+    && wristVisible && visibleFingerCount >= 2
+  const coveredVisibleHand = handVisible && Number.isFinite(skinRatio) && skinRatio < bareSkinRatioMin
+  const handCoveredBySleeve = sleeveRoiFallback && !wristVisible && visibleFingerCount === 0
+    && (!Number.isFinite(skinRatio) || skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.12))
   const sleeveHidesHand = mobileSleeve && Number.isFinite(skinRatio)
     && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.12)
 
-  if (sleeveHidesHand) return { status: 'NG', reasonCode: 'sleeve_hides_hand', reason: '手部 ROI 符合袖子遮住手部的特徵，且露膚比例低。' }
-  if (bareHandVisible) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '手掌或多根手指露膚明顯，判定未戴手套。' }
+  if (handCoveredBySleeve) return { status: 'PASS', reasonCode: 'sleeve_covers_hand_accepted', reason: '手部未露出且手臂 ROI 顯示為無塵衣袖，依廠商規則視為符合手套要求。' }
+  if (sleeveHidesHand) return { status: 'PASS', reasonCode: 'sleeve_covers_hand_accepted', reason: '手被無塵衣袖遮住且露膚比例低，依廠商規則視為符合手套要求。' }
   if (gloveMatched && handVisible) return { status: 'PASS', reasonCode: 'glove_matched_to_visible_hand', reason: '手套框已配對到可見手部；手腕露出皮膚可接受。' }
-  if (mobileGloved && roiAvailable && Number.isFinite(skinRatio)
-    && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.15)) {
-    return { status: 'PASS', reasonCode: 'glove_prototype_and_low_skin_ratio', reason: '手套原型高信心符合且掌指露膚比例低；手腕露出皮膚可接受。' }
-  }
+  if (barePrototypeConfirmed) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '裸手模型提供強烈佐證，判定未戴手套。' }
+  if (mobileGloved && handVisible) return { status: 'PASS', reasonCode: 'high_confidence_glove_prototype', reason: '高信心手套辨識已確認手部有戴手套；露膚估算不覆蓋手套判定。' }
+  if (bareHandVisible) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '手掌或手指露膚明顯，且沒有手套模型佐證。' }
+  if (coveredVisibleHand) return { status: 'PASS', reasonCode: 'visible_hand_has_no_distal_skin', reason: '手腕以外的手掌與手指未見明顯露膚，依手套穿戴規則判定通過。' }
   if (mobileBare) return { status: 'UNKNOWN', reasonCode: 'mobilenet_bare_unconfirmed', reason: '輔助模型懷疑是裸手，但沒有足夠掌指露膚證據，請人工覆核。' }
   if (!detectorAvailable && !mobileNet) return { status: 'UNKNOWN', reasonCode: 'glove_detector_unavailable', reason: '手套偵測模型無法執行，且輔助模型沒有結果，請人工覆核。' }
   if (gloveMatched && !handVisible) return { status: 'UNKNOWN', reasonCode: 'hand_visibility_insufficient', reason: '手套框有配到手部區域，但手指或手腕不夠清楚，請人工覆核。' }
@@ -83,10 +89,12 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
     skinRatio,
     visibleFingerCount: fingerCount,
     wristVisible,
+    sleeveRoiFallback: Boolean(roi?.id?.endsWith('Sleeve')),
     mobileNet,
     thresholds: {
-      bareSkinRatioMin: model?.decisionPolicy?.bareSkinRatioMin ?? 0.25,
+      bareSkinRatioMin: 0.2,
       bareSimilarityMin: 0.78,
+      bareSimilarityConfirm: 0.88,
       sleeveSimilarityMin: model?.decisionPolicy?.sleeveSimilarityMin ?? 0.9,
       glovedSimilarityMin: model?.decisionPolicy?.glovedSimilarityMin,
       glovedVoteMin: model?.decisionPolicy?.glovedVoteMin,
@@ -99,10 +107,10 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
     status: decision.status,
     reason,
     method: GLOVE_CLASSIFIER_VERSION,
-    classifierMethod: 'YOLOv8 PPE 手套框配對手部 ROI；MobileNet 與掌指露膚比例輔助辨識',
+    classifierMethod: 'YOLO 手套配對或高信心手套原型主判；露膚規則輔助辨識未戴手套',
     thresholdVersion: GLOVE_CLASSIFIER_VERSION,
     calibrationStatus: 'small_local_prototype_not_independently_validated',
-    comparisonMethod: 'ppe_glove_hand_association_with_mobilenet_auxiliary_and_palm_skin_ratio',
+    comparisonMethod: 'glove_detection_and_prototype_primary_with_skin_fallback',
     reviewRequired: decision.status === 'UNKNOWN',
     inferenceMs: elapsed,
     analysisEvidence: {
@@ -115,7 +123,11 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
         gloveDetection: association,
         mobileNet,
         palmFingerSkinRatio: skinRatio === null ? null : round(skinRatio, 4),
+        analysisRoiId: roi?.id || regionId,
+        sleeveRoiFallback: Boolean(roi?.id?.endsWith('Sleeve')),
         wristSkinUsedForDecision: false,
+        distalSkinPassThreshold: 0.2,
+        wristExclusionFraction: 0.38,
         visibleFingerCount: fingerCount,
         visibleHand: wristVisible && fingerCount >= 1,
         wristVisible,
@@ -194,7 +206,7 @@ function measurePalmSkinRatio(image, roi, wrist, fingers) {
     if (!insidePolygon(x + 0.5, y + 0.5, polygon)) continue
     const along = ((x + 0.5 - wristPoint.x) * (center.x - wristPoint.x) + (y + 0.5 - wristPoint.y) * (center.y - wristPoint.y))
       / Math.max(1, (center.x - wristPoint.x) ** 2 + (center.y - wristPoint.y) ** 2)
-    if (along < 0.18 || along > 1.08) continue
+    if (along < 0.38 || along > 1.08) continue
     const offset = (y * width + x) * 4
     sampled += 1
     if (isSkinColor(data[offset], data[offset + 1], data[offset + 2])) skin += 1

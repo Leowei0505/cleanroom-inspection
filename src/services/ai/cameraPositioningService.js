@@ -44,6 +44,35 @@ export function smoothPersonDetection(current, previous = null, alpha = CAMERA_P
   ]))
 }
 
+// shortcut: catches hands held across the chest and very wide stances; expand after reviewing more bad-pose photos.
+export function validateInspectionPosture(landmarks) {
+  const { leftShoulder, rightShoulder, leftWrist, rightWrist, leftHip, rightHip, leftAnkle, rightAnkle } = landmarks || {}
+  const points = [leftShoulder, rightShoulder, leftWrist, rightWrist, leftHip, rightHip, leftAnkle, rightAnkle]
+  if (points.some((point) => !Number.isFinite(point?.x) || !Number.isFinite(point?.y) || point.visibility < 0.5)) {
+    return { valid: true }
+  }
+
+  const shoulderDirection = leftShoulder.x - rightShoulder.x
+  const wristDirection = leftWrist.x - rightWrist.x
+  const hipY = (leftHip.y + rightHip.y) / 2
+  const shoulderLeft = Math.min(leftShoulder.x, rightShoulder.x)
+  const shoulderRight = Math.max(leftShoulder.x, rightShoulder.x)
+  const shoulderWidth = shoulderRight - shoulderLeft
+  const torsoMargin = shoulderWidth * 0.12
+  const handsAcrossTorso = [leftWrist, rightWrist].every((wrist) =>
+    wrist.x >= shoulderLeft - torsoMargin && wrist.x <= shoulderRight + torsoMargin && wrist.y < hipY - 0.04)
+  if ((shoulderDirection * wristDirection < 0 && Math.max(leftWrist.y, rightWrist.y) < hipY)
+    || handsAcrossTorso) {
+    return { valid: false, reason: 'arms_crossed' }
+  }
+
+  const ankleWidth = Math.abs(leftAnkle.x - rightAnkle.x)
+  if (shoulderWidth > 0 && ankleWidth / shoulderWidth > 1.7) {
+    return { valid: false, reason: 'stance_too_wide' }
+  }
+  return { valid: true }
+}
+
 export function evaluateCameraPosition({ detections = [], pose = null, guideBox, recentCenters = [], config = CAMERA_POSITIONING_CONFIG } = {}) {
   const people = detections.filter((detection) => detection.classId === 0 && detection.confidence >= config.minimumPersonConfidence)
   if (!people.length) return result('no_person', '請站入框內', 0, [], null)

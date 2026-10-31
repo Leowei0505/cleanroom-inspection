@@ -9,10 +9,11 @@ import { analyzeFootwearHybrid, fuseFootwearHybridEvidence } from './ai/footwear
 import { detectPpeShoes, associateSafetyShoesToFeet, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_VERSION, YOLO_PPE_MODEL_SHA256, YOLO_PPE_SHOE_CLASS_ID, YOLO_PPE_CONFIG } from './ai/yoloPpeDetectionService.js'
 import { detectCleanroomShoes, detectCleanroomShoesV3, classifyCleanroomShoeV3Foot, mapFootCropDetectionToSource, expandFootRoi, detectionCenterInRoi, CLEANROOM_SHOE_YOLO_CLASSES, CLEANROOM_SHOE_YOLO_VERSION, CLEANROOM_SHOE_YOLO_SHA256, CLEANROOM_SHOE_YOLO_CONFIG, CLEANROOM_SHOE_YOLO_V3_VERSION, CLEANROOM_SHOE_YOLO_V3_SHA256 } from './ai/cleanroomShoeYoloService.js'
 import { cropRoiImage, getRoiPixelBounds } from './ai/roiCropService.js'
-import { classifyMaskNoseCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
+import { classifyMaskMouthCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
 import { classifyHeadwearRoi } from './ai/headwearClassifierService.js'
 import { classifyGloveRoi } from './ai/gloveClassifierService.js'
 import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
+import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/footwearRoiClassifierMath.js'
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
@@ -82,14 +83,14 @@ export async function runInspection(image, roiSet, options = {}) {
   const gloveYoloPromise = footDecisionMethod === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
-  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskNoseCoverageRoi
+  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskMouthCoverageRoi
     : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage, personBox: footwearHybrid?.personBox })
       : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
         ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
       })
       : (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod, footwearHybrid, footwearYoloPromise)]))
-  const result = await runInspectionDecision({ image, roiSet, ...decisionOptions, adapters: { ...adapters, ...decisionOptions.adapters } })
+  const result = await runInspectionDecision({ image, roiSet, ...decisionOptions, landmarks: decisionOptions.landmarks || footwearHybrid?.landmarks, adapters: { ...adapters, ...decisionOptions.adapters } })
   result.timings.maskNoseClassifierMs = result.regions?.mask?.inferenceDetailMs ?? 0
   for (const regionId of regionIds) {
     const region = result.regions?.[regionId]
@@ -107,8 +108,8 @@ export async function runInspection(image, roiSet, options = {}) {
     footDecisionMethod,
     decisionMode: 'demo',
     classifierMethod: footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER
-      ? `${DEMO_CLASSIFIER_METHOD}; shoes: Pose ROI ResNet18 direct classifier; mask: nose coverage linear head v2`
-      : `${DEMO_CLASSIFIER_METHOD}; mask: nose coverage linear head v2`,
+      ? `${DEMO_CLASSIFIER_METHOD}; shoes: Pose ROI ResNet18 direct classifier; mask: YOLO mask detection + Pose mouth coverage`
+      : `${DEMO_CLASSIFIER_METHOD}; mask: YOLO mask detection + Pose mouth coverage`,
     thresholdVersion: DEMO_THRESHOLD_VERSION,
     referenceVersion: DEMO_REFERENCE_VERSION,
     thresholds: Object.fromEntries(Object.entries(thresholds).map(([id, config]) => [id, id === 'mask' ? {
@@ -116,15 +117,15 @@ export async function runInspection(image, roiSet, options = {}) {
       rejectBelow: result.regions?.mask?.rejectBelow ?? null,
       thresholdVersion: result.regions?.mask?.thresholdVersion || null,
       calibrationStatus: result.regions?.mask?.calibrationStatus || null,
-      comparisonMethod: 'nose_coverage_probability',
+      comparisonMethod: result.regions?.mask?.comparisonMethod || 'mask_presence_and_mouth_coverage',
     } : id === 'hood' ? {
       threshold: null,
       calibrationStatus: 'evidence_model_pending',
       comparisonMethod: 'headwear_type_and_hair_exposure',
       rejectBelow: null,
     } : ['leftFoot', 'rightFoot'].includes(id) && footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER ? {
-      threshold: result.regions?.[id]?.threshold ?? 0.99,
-      rejectBelow: result.regions?.[id]?.rejectBelow ?? 0.99,
+      threshold: result.regions?.[id]?.threshold ?? FOOTWEAR_ROI_PASS_THRESHOLD,
+      rejectBelow: result.regions?.[id]?.rejectBelow ?? FOOTWEAR_ROI_NG_THRESHOLD,
       calibrationStatus: result.regions?.[id]?.calibrationStatus || 'limited_data_binary_ng_fallback',
       comparisonMethod: 'supervised_foot_roi_classification',
     } : {

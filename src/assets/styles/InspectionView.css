@@ -237,6 +237,28 @@
 .camera-position-status--too_far,
 .camera-position-status--body_incomplete { border-color:#f0a34b; }
 
+.camera-person-detection-status {
+  position:absolute;
+  z-index:5;
+  top:12px;
+  left:50%;
+  max-width:calc(100% - 24px);
+  margin:0;
+  padding:7px 11px;
+  transform:translateX(-50%);
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:999px;
+  background:rgba(12,20,17,.82);
+  color:#fff;
+  font-size:13px;
+  line-height:1.3;
+  text-align:center;
+  pointer-events:none;
+}
+.camera-person-detection-status--detected { border-color:#31c48d; background:rgba(15,83,59,.9); }
+.camera-person-detection-status--not-detected,
+.camera-person-detection-status--error { border-color:#f0a34b; background:rgba(90,48,12,.9); }
+
 .camera-multiple-people-warning {
   position:absolute;
   z-index:6;

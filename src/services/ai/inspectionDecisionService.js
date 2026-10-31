@@ -99,6 +99,37 @@ export function applyInspectionRuleEngine(items) {
   return { status, reason }
 }
 
+export function applyPostureNgToInspectionDecision(result, reason) {
+  if (!result?.items?.gloves || !result?.regions) return result
+  const gloveReason = `雙手交叉，不符合檢查姿勢；手套項目判 NG。${reason ? ` ${reason}` : ''}`
+  const regions = { ...result.regions }
+  for (const id of ['leftHand', 'rightHand']) {
+    regions[id] = { ...regions[id], status: 'NG', reason: gloveReason, method: 'pose_posture_rule' }
+  }
+  const items = {
+    ...result.items,
+    gloves: {
+      ...result.items.gloves,
+      status: 'NG',
+      passed: false,
+      reason: gloveReason,
+      regions: { ...result.items.gloves.regions, leftHand: regions.leftHand, rightHand: regions.rightHand },
+    },
+  }
+  const overall = applyInspectionRuleEngine(items)
+  return {
+    ...result,
+    items,
+    regions,
+    status: overall.status,
+    overallStatus: overall.status,
+    overallReason: overall.reason,
+    passed: false,
+    ngReason: overall.reason,
+    postureRule: { status: 'NG', reason: gloveReason },
+  }
+}
+
 export async function analyzeHood({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
   return runRegionAdapter('hood', image, roiSet?.subRois?.hood, adapters, cropper)
 }
@@ -137,10 +168,10 @@ export async function analyzeSuit({ image, roiSet, adapters = {}, cropper = crop
   }
 }
 
-export async function analyzeGlove({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
+export async function analyzeGlove({ image, roiSet, landmarks, adapters = {}, cropper = cropRoiImage } = {}) {
   const [leftHand, rightHand] = await Promise.all([
-    runRegionAdapter('leftHand', image, findMainRoi(roiSet, 'leftHand'), adapters, cropper),
-    runRegionAdapter('rightHand', image, findMainRoi(roiSet, 'rightHand'), adapters, cropper),
+    runRegionAdapter('leftHand', image, findGloveRoi(roiSet, 'leftHand', landmarks), adapters, cropper),
+    runRegionAdapter('rightHand', image, findGloveRoi(roiSet, 'rightHand', landmarks), adapters, cropper),
   ])
   return {
     ...combineRelatedDecisions([leftHand, rightHand], '左右手套未能全部確認通過。'),
@@ -159,13 +190,13 @@ export async function analyzeShoe({ image, roiSet, adapters = {}, cropper = crop
   }
 }
 
-export async function runInspectionDecision({ image, roiSet, adapters = {}, upstreamTimings = {}, cropper = cropRoiImage } = {}) {
+export async function runInspectionDecision({ image, roiSet, landmarks, adapters = {}, upstreamTimings = {}, cropper = cropRoiImage } = {}) {
   const startedAt = now()
   const [hood, mask, suit, gloves, shoes] = await Promise.all([
     analyzeHood({ image, roiSet, adapters, cropper }),
     analyzeMask({ image, roiSet, adapters, cropper }),
     analyzeSuit({ image, roiSet, adapters, cropper }),
-    analyzeGlove({ image, roiSet, adapters, cropper }),
+    analyzeGlove({ image, roiSet, landmarks, adapters, cropper }),
     analyzeShoe({ image, roiSet, adapters, cropper }),
   ])
   const items = { hood, mask, suit, gloves, shoes }
@@ -367,6 +398,23 @@ function findMainRoi(roiSet, id) {
   return roi
     ? { status: 'available', roi }
     : { status: 'unavailable', reason: roiSet?.unavailableReason || `缺少 ${id} ROI。` }
+}
+
+function findGloveRoi(roiSet, id, landmarks) {
+  const hand = findMainRoi(roiSet, id)
+  const side = id === 'leftHand' ? 'left' : 'right'
+  const hasVisibleWrist = isPosePointVisible(landmarks?.[`${side}Wrist`])
+  const hasVisibleFingers = ['Thumb', 'Index', 'Pinky'].some((name) => isPosePointVisible(landmarks?.[`${side}${name}`]))
+  const sleeve = roiSet?.subRois?.[id === 'leftHand' ? 'leftSleeve' : 'rightSleeve']
+  const sleeveUsable = sleeve?.status === 'available' && sleeve.roi?.quality?.valid
+    && Number(sleeve.roi.quality.qualityScore) >= 0.25 && isUsableRoi(sleeve.roi)
+  if (landmarks && sleeveUsable && !hasVisibleWrist && !hasVisibleFingers) return sleeve
+  if (hand.roi?.quality?.valid && Number(hand.roi.quality.qualityScore) >= 0.25 && isUsableRoi(hand.roi)) return hand
+  return sleeveUsable ? sleeve : hand
+}
+
+function isPosePointVisible(point) {
+  return Number.isFinite(point?.x) && Number.isFinite(point?.y) && Number(point.visibility) >= 0.5
 }
 
 function getRegionRoiIds(id, roiSet) {
