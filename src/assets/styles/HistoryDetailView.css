@@ -160,9 +160,32 @@
   margin-bottom:16px;
 }
 
+.detail-evidence__heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+
 .detail-evidence__heading h2 {
   margin:7px 0 16px;
   font-size:20px;
+}
+
+.detail-evidence__toggle {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#526a62;
+  font-size:14px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+
+.detail-evidence__toggle input {
+  width:16px;
+  height:16px;
+  accent-color:#147967;
 }
 
 .detail-evidence__gallery {
@@ -252,6 +275,15 @@
 }
 
 @media(max-width:640px) {
+  .detail-evidence__heading {
+    align-items:flex-start;
+  }
+
+  .detail-evidence__toggle {
+    margin-top:6px;
+    font-size:12px;
+  }
+
   .detail-summary {
     padding:20px;
   }

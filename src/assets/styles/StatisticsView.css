@@ -447,3 +447,51 @@
     min-height: 100px;
   }
 }
+
+@media (orientation: portrait) and (max-width: 1100px) {
+  .statistics-view {
+    gap: 14px;
+    margin-top: 0;
+  }
+
+  .statistics-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .statistics-period {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .statistics-period__presets {
+    flex-wrap: wrap;
+  }
+
+  .statistics-period__button {
+    min-height: 40px;
+  }
+
+  .statistics-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .statistics-summary-card {
+    min-height: 96px;
+  }
+
+  .statistics-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .statistics-panel {
+    min-height: auto;
+    padding: 18px;
+  }
+
+  .statistics-panel--trend {
+    grid-column: auto;
+  }
+}

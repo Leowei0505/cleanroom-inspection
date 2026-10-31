@@ -40,13 +40,19 @@
       </div>
 
       <section class="detail-evidence panel" aria-labelledby="detail-evidence-title">
-        <div class="detail-evidence__heading"><span class="section-kicker">PHOTO EVIDENCE</span><h2 id="detail-evidence-title">檢查照片</h2></div>
+        <div class="detail-evidence__heading">
+          <div><span class="section-kicker">PHOTO EVIDENCE</span><h2 id="detail-evidence-title">檢查照片</h2></div>
+          <label v-if="evidenceRois.length" class="detail-evidence__toggle">
+            <input v-model="showEvidenceRois" type="checkbox">
+            顯示辨識框線
+          </label>
+        </div>
         <div v-if="entry.image_path && !imageUnavailable" class="detail-evidence__gallery">
           <div class="detail-evidence__photo-frame">
             <div class="detail-evidence__photo-stage" :style="{ aspectRatio: `${photoWidth} / ${photoHeight}` }">
               <img class="detail-evidence__photo" :src="entry.image_path" :alt="`${entry.inspection_code} 檢查照片`" @load="handlePhotoLoad" @error="imageUnavailable = true">
               <RoiOverlay
-                v-if="evidenceRois.length && photoWidth && photoHeight"
+                v-if="showEvidenceRois && evidenceRois.length && photoWidth && photoHeight"
                 :rois="evidenceRois"
                 :image-width="photoWidth"
                 :image-height="photoHeight"
@@ -54,7 +60,8 @@
               />
             </div>
           </div>
-          <p v-if="evidenceRois.length" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 黃框：無法判定</p>
+          <p v-if="evidenceRois.length && showEvidenceRois" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 黃框：無法判定</p>
+          <p v-else-if="evidenceRois.length" class="detail-evidence__legend">已隱藏辨識框線。</p>
           <p v-else class="detail-evidence__legend">此照片沒有可用的區域框線資料。</p>
         </div>
         <div v-else class="detail-evidence__empty">
@@ -91,6 +98,7 @@ const route = useRoute()
 const entry = ref(null)
 const isLoading = ref(true)
 const imageUnavailable = ref(false)
+const showEvidenceRois = ref(true)
 const loadError = ref('')
 const photoSize = ref({ width: 0, height: 0 })
 const recoveredRoiData = ref(null)
