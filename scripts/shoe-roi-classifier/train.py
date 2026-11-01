@@ -20,6 +20,7 @@ IMAGE_SIZE = 224
 PASS = 1
 NG = 0
 PASS_THRESHOLD = 0.97
+REVIEWED_HARD_NEGATIVES = Path(__file__).with_name("reviewed-hard-negatives-v1.json")
 
 
 def digest(path: Path) -> str:
@@ -71,6 +72,28 @@ def prepare_samples(test_root: Path, catalog_root: Path, output_root: Path):
                 if split in {"train", "test"}:
                     row["split"] = split
                 rows.append(row)
+
+    if REVIEWED_HARD_NEGATIVES.is_file():
+        reviewed = json.loads(REVIEWED_HARD_NEGATIVES.read_text(encoding="utf-8"))
+        for sample in reviewed.get("samples", []):
+            image_path = (Path.home() / "Desktop" / sample["desktopRelativePath"]).resolve()
+            if not image_path.is_file() or digest(image_path) != sample["sha256"]:
+                raise ValueError(f"Reviewed hard-negative image missing or changed: {sample['desktopRelativePath']}")
+            with Image.open(image_path) as source:
+                image = ImageOps.exif_transpose(source).convert("RGB")
+                width, height = image.size
+                for side in ("leftFoot", "rightFoot"):
+                    roi = sample["rois"][side]
+                    box = pixel_bounds(roi, width, height)
+                    name = f"reviewed-{sample['sha256'][:12]}-{side}.jpg"
+                    image.crop(box).save(output_images / name, quality=95)
+                    rows.append({
+                        "sampleId": f"reviewed-{sample['sha256'][:12]}-{side}",
+                        "image": f"crops/{name}", "label": "NG",
+                        "sourceGroup": sample["sourceGroup"], "sourceType": "user_confirmed_hard_negative_roi",
+                        "relativePath": sample["desktopRelativePath"], "side": side,
+                        "roi": roi, "sourceSha256": sample["sha256"], "split": "train",
+                    })
 
     # Keep known regression shoes in validation; the originals are retained in
     # the generated YOLO dataset because the source images are not in this checkout.
@@ -286,7 +309,7 @@ def main():
         "trainingAugmentations": {"colorJitter": {"brightness": 0.2, "contrast": 0.2, "saturation": 0.3, "hue": 0.25}},
         "trainingSourceGroups": sorted({row["sourceGroup"] for row in train_rows}),
         "testSourceGroups": sorted({row["sourceGroup"] for row in test_rows}),
-        "knownLimitation": "White ordinary shoes are included in training; the holdout contains one separate black-shoe image, so unseen shoe performance is not established.",
+        "knownLimitation": "White ordinary-shoe negatives now include this user-confirmed case, but it is training data; unseen white shoe styles and capture locations still need separate validation.",
         "releaseEligible": False,
         "releaseBlocker": "Training/holdout has a small, curated shoe set and known reviewed photos; it is not an independent operational validation set.",
         "trainingHistory": history,

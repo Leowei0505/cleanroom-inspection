@@ -1,0 +1,13 @@
+{
+  "samples": [
+    {
+      "desktopRelativePath": "無塵衣樣本測試照片/S__85237788_0.jpg",
+      "sha256": "ea4274d68b3ca46484c43afba16134aa35eebdd6f5076a7ad668107ca6e30df7",
+      "sourceGroup": "user-confirmed-ordinary-white-sneakers-2026-11-01",
+      "rois": {
+        "rightFoot": { "x": 0.32, "y": 0.80, "width": 0.13, "height": 0.11 },
+        "leftFoot": { "x": 0.49, "y": 0.80, "width": 0.13, "height": 0.11 }
+      }
+    }
+  ]
+}

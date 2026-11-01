@@ -1,8 +1,8 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { decideFootwearRoi, FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './footwearRoiClassifierMath.js'
 
-export const FOOTWEAR_ROI_CLASSIFIER_VERSION = 'pose-foot-roi-resnet18-v5'
-export const FOOTWEAR_ROI_CLASSIFIER_SHA256 = '49ad445e96d905a24bc991af608aaf2635d31ffaab9976b8bfd4ba3f2190c4af'
+export const FOOTWEAR_ROI_CLASSIFIER_VERSION = 'pose-foot-roi-resnet18-v6'
+export const FOOTWEAR_ROI_CLASSIFIER_SHA256 = '164c47451d283bdabd46f724f55c08391ce115ea7061ad38bdf491c3f4564d16'
 const MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/${FOOTWEAR_ROI_CLASSIFIER_VERSION}.onnx`
 const IMAGE_SIZE = 224
 const PIXELS = IMAGE_SIZE * IMAGE_SIZE
