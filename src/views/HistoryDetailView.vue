@@ -18,25 +18,14 @@
         <p>操作員編號</p>
       </div>
 
-      <div v-if="recordMetadata.isExperiment" class="detail-ng-reason panel">
-        <span class="section-kicker">實驗模式紀錄</span>
-        <strong>{{ recordMetadata.decisionMode }} · PPE {{ recordMetadata.modelVersion || '模型版本未知' }} · 人物 {{ recordMetadata.personModelVersion || '模型版本未知' }}</strong>
-        <p>正式基準結果：{{ statusLabel(recordMetadata.baselineStatus || 'UNKNOWN') }}；已保存實驗結果：{{ statusLabel(recordMetadata.experimentStatus || overallStatus) }}</p>
-      </div>
-
       <div class="detail-items panel">
         <h2>檢查項目</h2>
-        <p v-if="recordMetadata.maskNoseCoverage">{{ ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(recordMetadata.maskNoseCoverage.scope) ? '口罩項目確認口罩配戴與嘴部遮覆；鼻子露出可接受。' : '口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。' }} 模型／規則：{{ recordMetadata.maskNoseCoverage.modelVersion }}</p>
+        <p v-if="recordMetadata.maskNoseCoverage">{{ ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(recordMetadata.maskNoseCoverage.scope) ? '口罩項目確認口罩配戴與嘴部遮覆；鼻子露出可接受。' : '口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。' }}</p>
         <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
           <span class="detail-item__index">0{{ index + 1 }}</span>
           <strong>{{ item.label }}</strong>
           <span class="detail-status" :class="`detail-status--${item.status.toLowerCase()}`">{{ statusLabel(item.status) }}</span>
         </div>
-      </div>
-
-      <div v-if="recordMetadata.ngReason" class="detail-ng-reason panel">
-        <span class="section-kicker">NG REASON</span>
-        <strong>{{ recordMetadata.ngReason }}</strong>
       </div>
 
       <section class="detail-evidence panel" aria-labelledby="detail-evidence-title">
@@ -50,7 +39,7 @@
         <div v-if="entry.image_path && !imageUnavailable" class="detail-evidence__gallery">
           <div class="detail-evidence__photo-frame">
             <div class="detail-evidence__photo-stage" :style="{ aspectRatio: `${photoWidth} / ${photoHeight}` }">
-              <img class="detail-evidence__photo" :src="entry.image_path" :alt="`${entry.inspection_code} 檢查照片`" @load="handlePhotoLoad" @error="imageUnavailable = true">
+              <img class="detail-evidence__photo" :src="photoSource" :alt="`${entry.inspection_code} 檢查照片`" @load="handlePhotoLoad" @error="imageUnavailable = true">
               <RoiOverlay
                 v-if="showEvidenceRois && evidenceRois.length && photoWidth && photoHeight"
                 :rois="evidenceRois"
@@ -91,6 +80,7 @@ import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import { createLegacyInspectionRoiAnnotations, parseInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import { decodeInspectionRecordMetadata } from '../services/demoRecordMetadata'
+import { getInspectionPhotoSource } from '../services/inspectionPhotoStorage'
 import { getInspectionItemStatuses, getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
 import '../assets/styles/HistoryDetailView.css'
 
@@ -101,6 +91,7 @@ const imageUnavailable = ref(false)
 const showEvidenceRois = ref(true)
 const loadError = ref('')
 const photoSize = ref({ width: 0, height: 0 })
+const photoSource = ref('')
 const recoveredRoiData = ref(null)
 
 const itemResults = computed(() => {
@@ -124,6 +115,7 @@ watch(() => route.params.id, loadEntry, { immediate: true })
 
 async function loadEntry(id) {
   entry.value = null
+  photoSource.value = ''
   imageUnavailable.value = false
   photoSize.value = { width: 0, height: 0 }
   recoveredRoiData.value = null
@@ -131,6 +123,14 @@ async function loadEntry(id) {
   isLoading.value = true
   try {
     entry.value = await getInspectionById(id)
+    if (entry.value?.image_path) {
+      try {
+        photoSource.value = await getInspectionPhotoSource(entry.value.image_path)
+      } catch (error) {
+        console.warn('讀取檢查照片失敗：', error)
+        imageUnavailable.value = true
+      }
+    }
   } catch (error) {
     console.error('讀取單筆檢查紀錄失敗：', error)
     loadError.value = '無法讀取本機資料庫中的檢查紀錄。'

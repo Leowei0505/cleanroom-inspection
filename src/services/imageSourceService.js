@@ -5,9 +5,7 @@ const ngTestImage = '/test-images/ng_001.jpg'
 const captureTransforms = new WeakMap()
 
 /**
- * Convert a selected JPG/PNG into a local preview. This does not persist the image.
- * TODO: When Camera is enabled, copy captured photos to the app's permanent local
- * files directory and store only that permanent path in SQLite.
+ * Convert a selected JPG/PNG into a local preview; persistence happens after confirmation.
  */
 export async function selectImage(file) {
   if (!file) return null

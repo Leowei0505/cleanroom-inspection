@@ -141,7 +141,7 @@ def main():
     counts = {label.lower(): sum(row["label"] == label for row in final_training) for label in ("PASS", "NG")}
     report = {
         "schemaVersion": "headwear-outcome-research-v1", "researchOnly": True,
-        "rulePolicy": {"cleanroomHeadwearRequired": True, "ordinaryHat": "NG", "sideburnsOnlyAllowed": True, "otherVisibleHair": "NG"},
+        "rulePolicy": {"cleanroomHeadwearRequired": True, "ordinaryHat": "NG", "visibleHairAllowedWhenApprovedHeadwearWorn": True},
         "training": {"sampleCount": len(final_training), **counts, "l2Regularization": L2, "sourceGroups": sorted({row["sourceGroup"] for row in final_training})},
         "groupedValidation": validation,
         "labelConflicts": [{**item, **({"resolution": "user chose earlier confirmed NG for whole-photo outcome; detailed components remain uncertain"} if item.get("caseId") == UNCERTAIN_NG_CASE_ID else {})} for item in label_conflicts],

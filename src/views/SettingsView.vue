@@ -4,6 +4,29 @@
       <div><p class="eyebrow">DEVICE PREFERENCES</p><h1>系統設定</h1><p>管理此裝置的基本設定與分析資料。</p></div>
     </div>
 
+    <section class="settings-card panel settings-retention" aria-labelledby="retention-title">
+      <div class="settings-icon">▣</div>
+      <div class="settings-retention__content">
+        <span class="section-kicker">PHOTO STORAGE</span>
+        <h2 id="retention-title">照片與歷史紀錄</h2>
+        <label class="settings-control">
+          <span>保留期限</span>
+          <select v-model.number="retentionDays" @change="saveRetention">
+            <option :value="0">永久保留</option>
+            <option :value="30">30 天</option>
+            <option :value="90">90 天</option>
+            <option :value="180">180 天</option>
+          </select>
+        </label>
+        <label class="settings-toggle">
+          <span><strong>拍照後自動存入平板相簿</strong><small>只儲存相機拍攝的照片，預設關閉。</small></span>
+          <input v-model="autoSaveGallery" type="checkbox" @change="saveGallerySetting">
+        </label>
+        <p>到期時會一併刪除歷史紀錄與 App 內照片；相簿副本不受此期限影響。</p>
+        <p v-if="retentionStatus" class="settings-feedback" role="status">{{ retentionStatus }}</p>
+      </div>
+    </section>
+
     <section class="settings-card panel settings-diagnostics" aria-labelledby="diagnostics-title">
       <div class="settings-icon">↗</div>
       <div class="settings-diagnostics__copy">
@@ -49,25 +72,58 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
+import { cleanupExpiredInspections } from '../services/database'
+import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import '../assets/styles/SettingsView.css'
 
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const latestReport = ref(null)
 const exporting = ref(false)
 const reportStatus = ref('')
+const retentionDays = ref(0)
+const autoSaveGallery = ref(false)
+const retentionStatus = ref('')
 const activeDecisionMethods = [
-  { id: 'hood', label: '頭套判定方法', value: 'MobileNet 特徵 + KNN（headwear-knn-v1）' },
+  { id: 'hood', label: '頭套判定方法', value: 'MobileNet 特徵 + KNN（headwear-knn-v9）' },
   { id: 'mask', label: '口罩判定方法', value: 'MobileNet 嘴部覆蓋分類 v1（鼻子露出可接受）' },
   { id: 'garment', label: '無塵衣判定方法', value: 'ResNet18 ROI 分類 v2' },
   { id: 'gloves', label: '手套判定方法', value: 'MobileNet 手部原型分類 v10' },
-  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18 v5' },
+  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18 v6' },
 ]
 const hasReport = computed(() => Boolean(latestReport.value))
 const reportDescription = computed(() => latestReport.value
   ? `${latestReport.value.generatedAt || '最近一次分析'} · ${latestReport.value.system?.platform || 'unknown'} · 不包含原始照片`
   : '尚無可匯出的分析報告。完成照片分析後，診斷資料會暫存在本次 App 執行期間。')
 
-onMounted(() => { latestReport.value = getLatestDiagnosticReport() })
+onMounted(async () => {
+  latestReport.value = getLatestDiagnosticReport()
+  retentionDays.value = getHistoryRetentionDays()
+  autoSaveGallery.value = shouldAutoSaveCapturedPhoto()
+  try {
+    await configureHistoryRetention(retentionDays.value)
+    await cleanupExpiredInspections()
+  } catch (error) {
+    retentionStatus.value = `排程設定失敗：${error?.message || '請重新開啟 App 後再試。'}`
+  }
+})
+
+async function saveRetention() {
+  retentionStatus.value = ''
+  try {
+    await configureHistoryRetention(retentionDays.value)
+    const removed = await cleanupExpiredInspections()
+    retentionStatus.value = retentionDays.value
+      ? removed ? `已更新；已清除 ${removed} 筆到期紀錄。` : '已更新；到期紀錄會每日自動清除。'
+      : '已設定為永久保留。'
+  } catch (error) {
+    retentionStatus.value = `設定失敗：${error?.message || '請稍後再試。'}`
+  }
+}
+
+function saveGallerySetting() {
+  configureGalleryAutoSave(autoSaveGallery.value)
+  retentionStatus.value = autoSaveGallery.value ? '拍攝照片會在確認檢查結果時一併存入相簿。' : '相簿自動儲存已關閉。'
+}
 
 async function exportReport() {
   exporting.value = true

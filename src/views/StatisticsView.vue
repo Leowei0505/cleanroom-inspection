@@ -202,7 +202,7 @@ const ngItems = computed(() => {
 })
 const dailyTrendItems = computed(() => {
   const maximum = Math.max(0, ...dailyTrend.value.map(({ total }) => Number(total) || 0))
-  return dailyTrend.value.map((day) => ({
+  return [...dailyTrend.value].sort((a, b) => b.date.localeCompare(a.date)).map((day) => ({
     ...day,
     passedWidth: maximum ? day.passed / maximum * 100 : 0,
     failedWidth: maximum ? day.failed / maximum * 100 : 0,

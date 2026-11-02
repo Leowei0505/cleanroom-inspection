@@ -14,11 +14,11 @@ class HeadwearLabelTests(unittest.TestCase):
         sample = {"relativePath": "hat-01.jpg", "humanReview": {"status": "ACCEPTED", "basicEquipment": {"hood": "PRESENT"}, "wearCorrectness": {"hood": ["UNAPPROVED_HEADWEAR_TYPE"]}}}
         self.assertEqual(TRAIN.confirmed_label(sample), "NG")
 
-    def test_approved_hood_allows_sideburn_only_and_rejects_other_visible_hair(self):
+    def test_approved_hood_allows_visible_hair(self):
         base = {"relativePath": "hat-13.jpg", "humanReview": {"status": "ACCEPTED", "basicEquipment": {"hood": "PRESENT"}, "wearCorrectness": {"hood": []}}}
         self.assertEqual(TRAIN.confirmed_label(base), "PASS")
         exposed = {**base, "humanReview": {**base["humanReview"], "wearCorrectness": {"hood": ["HAIR_EXPOSED"]}}}
-        self.assertEqual(TRAIN.confirmed_label(exposed), "NG")
+        self.assertEqual(TRAIN.confirmed_label(exposed), "PASS")
 
     def test_missing_headwear_presence_cannot_be_assigned_a_provisional_label(self):
         with self.assertRaisesRegex(ValueError, "review is missing"):

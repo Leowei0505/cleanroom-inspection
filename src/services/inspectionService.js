@@ -84,7 +84,7 @@ export async function runInspection(image, roiSet, options = {}) {
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
   const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskMouthCoverageRoi
-    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage, personBox: footwearHybrid?.personBox })
+    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage, personBox: footwearHybrid?.personBox, sourceHash })
       : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
         ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,

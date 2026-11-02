@@ -47,7 +47,7 @@ def confirmed_label(sample):
         raise ValueError(f"Headwear label is uncertain: {sample.get('relativePath')}")
     if hood not in ("PRESENT", "ABSENT"):
         raise ValueError(f"Headwear presence is missing: {sample.get('relativePath')}")
-    return "NG" if hood != "PRESENT" or any(tag in tags for tag in ("UNAPPROVED_HEADWEAR_TYPE", "HAIR_EXPOSED")) else "PASS"
+    return "NG" if hood != "PRESENT" or "UNAPPROVED_HEADWEAR_TYPE" in tags else "PASS"
 
 
 def load_known_cases():
@@ -67,9 +67,9 @@ def load_known_cases():
 
 
 def headwear_rule(headwear_type, hair_exposure):
-    if headwear_type in ("ORDINARY_HAT", "NONE") or hair_exposure == "OTHER_HAIR":
+    if headwear_type in ("ORDINARY_HAT", "NONE"):
         return "NG"
-    if headwear_type == "CLEANROOM_HEADWEAR" and hair_exposure in ("NONE", "SIDEBURNS_ONLY"):
+    if headwear_type == "CLEANROOM_HEADWEAR" and hair_exposure in ("NONE", "SIDEBURNS_ONLY", "OTHER_HAIR"):
         return "PASS"
     return "UNKNOWN"
 
@@ -353,7 +353,7 @@ def main():
         "schemaVersion": "headwear-research-v5",
         "researchOnly": True,
         "productionIntegration": False,
-        "labelPolicy": {"ordinaryCap": "NG", "sideburnOnly": "allowed", "otherVisibleHair": "NG"},
+        "labelPolicy": {"approvedCleanroomHeadwear": "PASS even when hair is visible", "ordinaryCap": "NG"},
         "training": {"sampleCount": len(training), "finalModelSampleCount": len(final_training), "finalRulePass": sum(row["label"] == "PASS" for row in final_training), "finalRuleNg": sum(row["label"] == "NG" for row in final_training), "sourceGroups": sorted({row["sourceGroup"] for row in final_training}), "cleanroomHeadwear": int(final_type_labels.sum()), "ordinaryHeadwear": int(len(final_type_labels) - final_type_labels.sum()), "allowedHair": int(final_hair_labels.sum()), "otherHair": int(len(final_hair_labels) - final_hair_labels.sum()), "labelSource": "38 user-accepted detailed reviews plus all confirmed Test1021 evidence labels; one uncertain case excluded"},
         "labelConflicts": label_conflicts,
         "knownCaseRegression": {"sourceGroup": "Test1021-known-case-regression", "personGroups": "UNKNOWN", "captureSession": "UNKNOWN", "blindTest": False, **evaluate_hybrid(test_features, regression, (type_weights, type_bias), (hair_weights, hair_bias))},

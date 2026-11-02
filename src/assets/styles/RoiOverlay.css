@@ -50,6 +50,33 @@
   color:#e0a800;
 }
 
+.roi-overlay--formal .roi-overlay__rectangle {
+  fill-opacity:0;
+  stroke-width:2px;
+}
+
+.roi-overlay--formal .roi-overlay__region--status-unknown .roi-overlay__rectangle {
+  stroke-dasharray:4 3;
+}
+
+.roi-overlay--formal .roi-overlay__region--status-unknown {
+  color:#94a3b8;
+}
+
+.roi-overlay__compact-label rect {
+  fill:rgba(18,26,24,.82);
+  stroke:currentColor;
+  stroke-width:.5px;
+}
+
+.roi-overlay__compact-label text {
+  fill:#fff;
+  font-family:system-ui,sans-serif;
+  font-size:2.5px;
+  font-weight:650;
+  pointer-events:none;
+}
+
 .roi-overlay--interactive {
   pointer-events:auto;
   touch-action:manipulation;

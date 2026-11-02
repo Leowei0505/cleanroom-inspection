@@ -5,20 +5,24 @@
     preserveAspectRatio="xMidYMid meet"
     aria-hidden="true"
   >
-    <g v-if="layers?.person !== false && position?.personBox" class="detection-overlay__person">
+    <g v-if="layers?.person !== false && position?.personBox" class="detection-overlay__person" :class="personStatusClass">
       <rect v-bind="personBox(position.personBox)" />
-      <text :x="personBox(position.personBox).x + 4" :y="personBox(position.personBox).y + 16">人物 YOLO {{ confidence(position.personBox.confidence) }}</text>
+      <g v-if="customPersonLabelLayout" class="detection-overlay__person-label">
+        <rect :x="customPersonLabelLayout.x" :y="customPersonLabelLayout.y" :width="customPersonLabelLayout.width" :height="customPersonLabelLayout.height" :rx="customPersonLabelLayout.radius" />
+        <text :x="customPersonLabelLayout.textX" :y="customPersonLabelLayout.textY" :style="{ fontSize: `${customPersonLabelLayout.fontSize}px` }">{{ personLabel }}</text>
+      </g>
+      <text v-else-if="showPersonLabel" :x="personBox(position.personBox).x + 4" :y="personBox(position.personBox).y + 16">人物 YOLO {{ confidence(position.personBox.confidence) }}</text>
     </g>
-    <g v-else-if="layers?.person !== false && position?.personDetections?.length" class="detection-overlay__person">
+    <g v-else-if="layers?.person !== false && position?.personDetections?.length" class="detection-overlay__person" :class="personStatusClass">
       <g v-for="(person, index) in position.personDetections" :key="`live-person-${index}`">
         <rect v-bind="personBox(person)" />
-        <text :x="personBox(person).x + 4" :y="personBox(person).y + 16">人物 YOLO {{ confidence(person.confidence) }}</text>
+        <text v-if="showPersonLabel" :x="personBox(person).x + 4" :y="personBox(person).y + 16">人物 YOLO {{ confidence(person.confidence) }}</text>
       </g>
     </g>
-    <g v-if="layers?.person !== false && comparison?.personDetection?.detections?.length" class="detection-overlay__person">
+    <g v-if="layers?.person !== false && comparison?.personDetection?.detections?.length" class="detection-overlay__person" :class="personStatusClass">
       <g v-for="(person, index) in comparison.personDetection.detections" :key="`person-${index}`">
         <rect v-bind="box(person)" />
-        <text :x="box(person).x + 4" :y="box(person).y + 16">照片 Person {{ confidence(person.confidence) }}</text>
+        <text v-if="showPersonLabel" :x="box(person).x + 4" :y="box(person).y + 16">照片 Person {{ confidence(person.confidence) }}</text>
       </g>
     </g>
     <g v-if="layers?.baseline !== false" v-for="roi in baselineRois" :key="`baseline-${roi.id}`" class="detection-overlay__baseline">
@@ -91,7 +95,17 @@ const props = defineProps({
   manualTargets: { type: Array, default: () => [] },
   layers: { type: Object, default: null },
   mirrored: { type: Boolean, default: false },
+  personStatus: { type: String, default: 'debug' },
+  showPersonLabel: { type: Boolean, default: true },
+  personLabel: { type: String, default: '' },
 })
+
+const personStatusClass = computed(() => `detection-overlay__person--${props.personStatus.toLowerCase()}`)
+const customPersonLabelLayout = computed(() => (
+  props.personLabel && props.position?.personBox
+    ? personLabelLayout(props.position.personBox)
+    : null
+))
 
 const roiEntries = computed(() => [
   ...(props.roiSet?.mainRois || []),
@@ -122,6 +136,26 @@ function box(value) {
 }
 function personBox(value) {
   return box({ x: value.x * props.sourceWidth, y: value.y * props.sourceHeight, width: value.width * props.sourceWidth, height: value.height * props.sourceHeight })
+}
+function personLabelLayout(value) {
+  const bounds = personBox(value)
+  const fontSize = Math.min(props.sourceWidth * 0.018, bounds.width / 8)
+  const height = Math.min(bounds.height, fontSize * 1.7)
+  if (bounds.y < height) return null
+  const padding = fontSize * 0.45
+  const textWidth = props.personLabel.length * fontSize
+  const x = Math.max(0, Math.min(bounds.x, props.sourceWidth - bounds.width))
+  const y = bounds.y - height
+  return {
+    x,
+    y,
+    width: bounds.width,
+    height,
+    radius: Math.min(height * 0.15, bounds.width * 0.04),
+    fontSize,
+    textX: x + (bounds.width - textWidth) / 2,
+    textY: y + (height + fontSize * 0.7) / 2,
+  }
 }
 function point(value) { return { x: (props.mirrored ? 1 - value.x : value.x) * props.sourceWidth, y: value.y * props.sourceHeight } }
 function visible(value) { return Boolean(value && value.visibility >= 0.5) }

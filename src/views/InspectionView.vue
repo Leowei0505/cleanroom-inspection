@@ -4,9 +4,15 @@
       <section class="camera-section" aria-labelledby="camera-section-title">
         <div class="panel-heading">
           <h2 id="camera-section-title">拍攝區域</h2>
-          <span class="camera-state" :class="{ 'camera-state--active': cameraStream }" role="status">
-            <i aria-hidden="true"></i>{{ cameraStatus }}
-          </span>
+          <div class="camera-heading-tools">
+            <span class="camera-state" :class="{ 'camera-state--active': cameraStream }" role="status">
+              <i aria-hidden="true"></i>{{ cameraStatus }}
+            </span>
+            <div class="inspection-view-mode" role="group" aria-label="檢查畫面模式">
+              <button type="button" :aria-pressed="!debugViewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled }" @click="debugViewEnabled = false">正式</button>
+              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="debugViewEnabled = true">Debug</button>
+            </div>
+          </div>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -14,7 +20,7 @@
           'camera-stage--live': cameraStream,
           'camera-stage--photo': !cameraStream && selectedImage && !imageUnavailable,
           'camera-stage--portrait': !cameraStream && isPortraitPhoto,
-          'camera-stage--roi-selected': Boolean(selectedRoi),
+          'camera-stage--roi-selected': debugViewEnabled && Boolean(selectedRoi),
         }">
           <video
             v-show="cameraStream"
@@ -50,10 +56,14 @@
             :pose="livePoseResult"
             :roi-set="livePositioning.roiSet"
             :mirrored="currentFacingMode === 'user'"
+            :layers="debugViewEnabled ? undefined : productionPersonOverlayLayers"
+            :person-status="debugViewEnabled ? 'debug' : 'pending'"
+            :show-person-label="debugViewEnabled"
           />
           <div
           v-if="!cameraStream && displayedImage && !imageUnavailable && selectedImage?.width && selectedImage?.height"
             class="inspection-image-stage"
+            :style="inspectionImageTransformStyle"
           >
             <img
               class="inspection-preview-image"
@@ -61,8 +71,17 @@
               alt="穿戴檢查照片預覽"
               @error="imageUnavailable = true"
             >
+            <DetectionOverlay
+              v-if="showPassPersonOverlay"
+              :source-width="selectedImage.width"
+              :source-height="selectedImage.height"
+              :position="passPersonOverlayPosition"
+              :layers="productionPersonOverlayLayers"
+              person-status="pass"
+              person-label="穿戴檢查通過"
+            />
             <RoiOverlay
-              v-if="overlayViewMode === 'parts' && analysisOverlayRois.length"
+              v-if="debugViewEnabled && overlayViewMode === 'parts' && analysisOverlayRois.length"
               :rois="calibrationAnalysisOverlayRois"
               :image-width="selectedImage.width"
               :image-height="selectedImage.height"
@@ -74,13 +93,13 @@
               @clear="clearRoiSelection"
             />
             <PoseOverlay
-              v-if="overlayViewMode === 'skeleton' && poseResult?.landmarks"
+              v-if="debugViewEnabled && overlayViewMode === 'skeleton' && poseResult?.landmarks"
               :landmarks="poseResult.landmarks"
               :raw-landmarks="poseResult.rawLandmarks"
               :visibility-threshold="POSE_CONFIG.visibilityThreshold"
             />
             <DetectionOverlay
-              v-if="(yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length)"
+              v-if="debugViewEnabled && ((yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length))"
               :source-width="selectedImage.width"
               :source-height="selectedImage.height"
               :pose="poseResult"
@@ -92,11 +111,22 @@
               :manual-targets="calibrationTargetBoxes"
               :calibration-rois="calibrationOverlayRois"
             />
+            <RoiOverlay
+              v-if="!debugViewEnabled && officialBodyPartOverlayRois.length"
+              :rois="officialBodyPartOverlayRois"
+              :avoid-rois="displayOverlayRois.filter(({ id }) => ['head', 'hood', 'mask', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id))"
+              :image-width="selectedImage.width"
+              :image-height="selectedImage.height"
+              :visible-bounds="formalOverlayVisibleBounds"
+              :show-labels="true"
+              layer="formal"
+              :compact-labels="true"
+            />
           </div>
-          <p v-if="cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
+          <p v-if="debugViewEnabled && cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
             {{ livePositioning.message }}<small v-if="livePositioning.stableFrameCount"> · 穩定 {{ livePositioning.stableFrameCount }}/{{ positioningConfig.stableFramesRequired }} 幀</small>
           </p>
-          <p v-if="cameraStream && !yoloPoseExperimentEnabled" class="camera-person-detection-status" :class="`camera-person-detection-status--${livePersonDetectionState}`" role="status" aria-live="polite">
+          <p v-if="debugViewEnabled && cameraStream && !yoloPoseExperimentEnabled" class="camera-person-detection-status" :class="`camera-person-detection-status--${livePersonDetectionState}`" role="status" aria-live="polite">
             {{ livePersonDetectionMessage }}
           </p>
           <p v-if="cameraStream && livePersonCount > 1" class="camera-multiple-people-warning" role="status" aria-live="assertive">
@@ -129,7 +159,7 @@
           <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ cameraMessage }}</p>
           <div v-if="!cameraStream && displayedImage && !imageUnavailable" class="camera-overlay" aria-hidden="true"></div>
         </div>
-        <div v-if="isDevelopmentBuild && selectedImage && !cameraStream" class="inspection-overlay-controls" role="group" aria-label="開發影像檢視模式">
+        <div v-if="debugViewEnabled && selectedImage && !cameraStream" class="inspection-overlay-controls" role="group" aria-label="開發影像檢視模式">
           <button
             v-for="mode in overlayViewModes"
             :key="mode.id"
@@ -153,7 +183,7 @@
             <span><i class="inspection-roi-legend__analysis"></i>紫色虛線：實際 Analysis ROI</span>
           </div>
         </div>
-        <section v-if="selectedRoi" class="roi-info-panel" aria-live="polite" aria-label="ROI 區域資訊">
+        <section v-if="debugViewEnabled && selectedRoi" class="roi-info-panel" aria-live="polite" aria-label="ROI 區域資訊">
           <div class="roi-info-panel__heading">
             <div>
               <strong>{{ selectedRoi.label }}</strong>
@@ -165,7 +195,7 @@
             <span>人體定位：{{ selectedRoiPositionLabel }}</span>
             <span>穿戴判定：{{ statusLabel(selectedRoi.status) }}</span>
             <small v-if="selectedRoi.id === 'collar'">此框只定位領口；尚無專用扣合判定模型。</small>
-            <div v-if="isDevelopmentBuild && selectedRoi.id === 'collar'" class="collar-style-control" role="group" aria-label="領口 ROI 樣式">
+            <div v-if="debugViewEnabled && selectedRoi.id === 'collar'" class="collar-style-control" role="group" aria-label="領口 ROI 樣式">
               <span>領口框樣式</span>
               <button v-for="(style, id) in collarRoiStyles" :key="id" type="button"
                 :aria-pressed="collarRoiStyle === id" :class="{ 'collar-style-control__button--active': collarRoiStyle === id }"
@@ -177,8 +207,8 @@
         </section>
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ poseMessage }}</strong>
-          <span v-if="poseState === 'failed'">{{ poseResult?.reason === 'posture_ng' ? '雙手交叉，依規定判定手套 NG。' : poseResult?.reason === 'posture_invalid' ? '請面向鏡頭站好，雙手自然下垂並分開、雙腳自然站立，再拍攝。' : '請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內' }}</span>
-          <small v-if="isDevelopmentBuild && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
+          <span v-if="poseState === 'failed'">{{ poseFailureHint }}</span>
+          <small v-if="debugViewEnabled && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
           {{ gallerySaveMessage }}
@@ -207,7 +237,7 @@
         <template v-else-if="inspectionState === 'result'">
             <button class="action-button" type="button" :disabled="isSaving || cameraStarting" @click="retakePhoto">再檢查一張</button>
           <button
-            v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'failed')"
+            v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'available' || gallerySaveState === 'failed')"
             class="action-button action-button--compact"
             type="button"
             :disabled="gallerySaveState === 'saving'"
@@ -229,7 +259,7 @@
               @click="runFormalInspection"
             >執行穿戴判定</button>
             <button
-              v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'failed')"
+              v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'available' || gallerySaveState === 'failed')"
               class="action-button action-button--compact"
               type="button"
               :disabled="gallerySaveState === 'saving'"
@@ -267,14 +297,14 @@
             <span class="inspection-item__index">0{{ index + 1 }}</span>
             <span class="inspection-item__name">
               {{ item }}
-              <small v-if="itemKeys[index] === 'mask'" class="inspection-item__subresults">口罩配戴與嘴部遮覆判定；鼻子露出可接受</small>
+              <small v-if="debugViewEnabled && itemKeys[index] === 'mask'" class="inspection-item__subresults">口罩配戴與嘴部遮覆判定；鼻子露出可接受</small>
               <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
-                <b>✕ 未通過</b><span>{{ itemReason(itemKeys[index]) }}</span>
+                <span>{{ itemReason(itemKeys[index]) }}</span>
               </small>
               <small v-else class="inspection-item__state" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
                 {{ itemResult(itemKeys[index]) }}
               </small>
-              <small v-if="['suit', 'gloves', 'shoes'].includes(itemKeys[index])" class="inspection-item__subresults">
+              <small v-if="debugViewEnabled && ['suit', 'gloves', 'shoes'].includes(itemKeys[index])" class="inspection-item__subresults">
                 {{ itemRegionSummary(itemKeys[index]) }}
               </small>
             </span>
@@ -282,20 +312,20 @@
           </li>
         </ol>
 
-        <section v-if="isDevelopmentBuild && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" aria-label="頭套研究結果">
+        <section v-if="debugViewEnabled && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" aria-label="頭套研究結果">
           <h3>頭套辨識 <small>新辨識方式建置中</small></h3>
           <p>判定結果：<b>無法判定</b></p>
           <small>不再用外觀相似度判頭套；目前尚未能辨認無塵帽種類和頭髮是否露出。</small>
         </section>
 
-        <section v-for="evidence in classifierEvidenceRows" :key="evidence.id" class="classifier-result" :aria-label="`${evidence.title}辨識結果`">
+        <section v-for="evidence in debugViewEnabled ? classifierEvidenceRows : []" :key="evidence.id" class="classifier-result" :aria-label="`${evidence.title}辨識結果`">
             <h3>{{ evidence.title }} <small>{{ evidence.result.calibrationStatus === 'small_person_group_cross_validation' ? '小樣本回測；不確定時需覆核' : evidence.result.calibrationStatus === 'small_dataset_not_group_validated' ? '研究模型；不確定時需覆核' : evidence.result.calibrationStatus === 'small_local_prototype_not_independently_validated' ? '小樣本原型；不確定時需覆核' : '已納入本次檢查' }}</small></h3>
           <p>判定結果：<b>{{ statusLabel(evidence.result.status) }}</b></p>
-          <small v-if="isDevelopmentBuild">{{ evidence.result.modelVersion }} · 分數 {{ evidence.result.score ?? '—' }} · logit {{ evidence.result.logit ?? '—' }} · ROI {{ evidence.result.roi?.widthPx ?? '—' }} × {{ evidence.result.roi?.heightPx ?? '—' }} px · 分類頭 {{ evidence.result.inferenceMs }} ms</small>
+          <small>{{ evidence.result.modelVersion }} · 分數 {{ evidence.result.score ?? '—' }} · logit {{ evidence.result.logit ?? '—' }} · ROI {{ evidence.result.roi?.widthPx ?? '—' }} × {{ evidence.result.roi?.heightPx ?? '—' }} px · 分類頭 {{ evidence.result.inferenceMs }} ms</small>
           <small>{{ evidence.result.reason }}</small>
         </section>
 
-        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="無塵衣辨識結果">
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="無塵衣辨識結果">
           <h3>無塵衣辨識 <small>衣身／上衣、領口與左右袖（PASS 門檻 0.99）</small></h3>
           <p>判定結果：<b>{{ statusLabel(itemStatus('suit')) }}</b></p>
           <small>衣服型態：{{ garmentTypeLabel(inspectionResult.regions?.fullSuit?.garmentType) }}<template v-if="inspectionResult.regions?.fullSuit?.garmentTypeScore != null">（信心 {{ inspectionResult.regions.fullSuit.garmentTypeScore.toFixed(2) }}）</template></small>
@@ -312,26 +342,26 @@
           <small>領口：{{ statusLabel(inspectionResult.regions?.collar?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.collar?.reason"> · {{ inspectionResult.regions.collar.reason }}</template></small>
           <small>左袖：{{ statusLabel(inspectionResult.regions?.leftSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftSleeve?.reason"> · {{ inspectionResult.regions.leftSleeve.reason }}</template></small>
           <small>右袖：{{ statusLabel(inspectionResult.regions?.rightSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightSleeve?.reason"> · {{ inspectionResult.regions.rightSleeve.reason }}</template></small>
-          <small v-if="isDevelopmentBuild">衣身 {{ suitDebugText('fullSuit') }}；上衣 {{ suitDebugText('upperGarment') }}；領口 {{ suitDebugText('collar') }}；左袖 {{ suitDebugText('leftSleeve') }}；右袖 {{ suitDebugText('rightSleeve') }}</small>
+          <small>衣身 {{ suitDebugText('fullSuit') }}；上衣 {{ suitDebugText('upperGarment') }}；領口 {{ suitDebugText('collar') }}；左袖 {{ suitDebugText('leftSleeve') }}；右袖 {{ suitDebugText('rightSleeve') }}</small>
           <small>褲子與拉鍊／扣子不列入判定；非白色服裝依規則判 NG。</small>
         </section>
 
-        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="手套辨識結果">
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="手套辨識結果">
           <h3>手套辨識 <small>左右手分開判定</small></h3>
           <p>判定結果：<b>{{ statusLabel(itemStatus('gloves')) }}</b></p>
           <small>左手套：{{ statusLabel(inspectionResult.regions?.leftHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftHand?.reason"> · {{ inspectionResult.regions.leftHand.reason }}</template><template v-else-if="inspectionResult.regions?.leftHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
           <small>右手套：{{ statusLabel(inspectionResult.regions?.rightHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightHand?.reason"> · {{ inspectionResult.regions.rightHand.reason }}</template><template v-else-if="inspectionResult.regions?.rightHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
-          <small v-if="isDevelopmentBuild">辨識模型：{{ inspectionResult.regions?.leftHand?.method || '—' }}／{{ inspectionResult.regions?.rightHand?.method || '—' }}</small>
-          <small v-if="isDevelopmentBuild">診斷：左 {{ gloveDebugText('leftHand') }}；右 {{ gloveDebugText('rightHand') }}</small>
+          <small>辨識模型：{{ inspectionResult.regions?.leftHand?.method || '—' }}／{{ inspectionResult.regions?.rightHand?.method || '—' }}</small>
+          <small>診斷：左 {{ gloveDebugText('leftHand') }}；右 {{ gloveDebugText('rightHand') }}</small>
         </section>
 
-        <section v-if="inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="鞋子辨識結果">
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="鞋子辨識結果">
           <h3>鞋子辨識 <small>左右腳分開判定</small></h3>
           <p>判定結果：<b>{{ statusLabel(itemStatus('shoes')) }}</b></p>
           <small>左鞋：{{ statusLabel(inspectionResult.regions?.leftFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftFoot?.reason"> · {{ inspectionResult.regions.leftFoot.reason }}</template></small>
           <small>右鞋：{{ statusLabel(inspectionResult.regions?.rightFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightFoot?.reason"> · {{ inspectionResult.regions.rightFoot.reason }}</template></small>
-          <small v-if="isDevelopmentBuild">辨識模型：{{ inspectionResult.regions?.leftFoot?.method || '—' }}／{{ inspectionResult.regions?.rightFoot?.method || '—' }}</small>
-          <small v-if="isDevelopmentBuild">診斷：左 {{ shoeDebugText('leftFoot') }}；右 {{ shoeDebugText('rightFoot') }}</small>
+          <small>辨識模型：{{ inspectionResult.regions?.leftFoot?.method || '—' }}／{{ inspectionResult.regions?.rightFoot?.method || '—' }}</small>
+          <small>診斷：左 {{ shoeDebugText('leftFoot') }}；右 {{ shoeDebugText('rightFoot') }}</small>
         </section>
 
         <p v-if="saveError" class="inspection-save-error" role="alert">{{ saveError }}</p>
@@ -391,11 +421,17 @@ import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoi
 import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
+import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
+import { shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import { createDiagnosticReport, recordDiagnosticDecision, recordDiagnosticSpatialComparison, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
+import { getPersonDisplayTransform } from '../utils/personDisplayTransform.js'
+import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays.js'
 import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
+const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
+const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
@@ -520,6 +556,44 @@ const displayOverlayRois = computed(() => {
   }).filter(Boolean)
   return [...main, ...sub]
 })
+const officialBodyPartOverlayRois = computed(() => buildFormalInspectionOverlays(
+  inspectionResult.value,
+  displayOverlayRois.value,
+  inspectionState.value === 'result',
+))
+const passPersonOverlayPosition = computed(() => {
+  const personBox = poseResult.value?.personBox
+  if (poseState.value !== 'success'
+    || ![personBox?.x, personBox?.y, personBox?.width, personBox?.height].every(Number.isFinite)
+    || personBox.x < 0 || personBox.y < 0 || personBox.width <= 0 || personBox.height <= 0
+    || personBox.x + personBox.width > 1 || personBox.y + personBox.height > 1) return null
+  return { personBox }
+})
+const showPassPersonOverlay = computed(() => !debugViewEnabled.value
+  && inspectionState.value === 'result'
+  && (inspectionResult.value?.overallStatus || inspectionResult.value?.status) === 'PASS'
+  && Boolean(passPersonOverlayPosition.value))
+const inspectionImageTransformStyle = computed(() => {
+  if (poseState.value !== 'success' || !selectedImage.value?.width || !selectedImage.value?.height) return undefined
+  const transform = getPersonDisplayTransform(poseResult.value?.personBox, poseResult.value?.landmarks)
+  if (!transform) return undefined
+  return {
+    transform: `translate(${transform.translateX * 100}%, ${transform.translateY * 100}%) scale(${transform.scale})`,
+    transformOrigin: '0 0',
+  }
+})
+const formalOverlayVisibleBounds = computed(() => {
+  const transform = getPersonDisplayTransform(poseResult.value?.personBox, poseResult.value?.landmarks)
+  if (!transform) return { left: 0, top: 0, right: 100, bottom: 100 }
+  const visibleEdge = (translation) => Math.max(0, Math.min(100, -translation / transform.scale * 100))
+  const visibleFarEdge = (translation) => Math.max(0, Math.min(100, (1 - translation) / transform.scale * 100))
+  return {
+    left: visibleEdge(transform.translateX),
+    top: visibleEdge(transform.translateY),
+    right: visibleFarEdge(transform.translateX),
+    bottom: visibleFarEdge(transform.translateY),
+  }
+})
 const analysisOverlayRois = computed(() => overlayRois.value)
 const calibrationAnalysisOverlayRois = computed(() => analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
 const calibrationBaselineRois = computed(() => (spatialComparison.value?.poseCandidateRois || []).filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuit', 'fullSuitCalibration'].includes(id)))
@@ -568,6 +642,7 @@ let personCountTimer = null
 let personCountGeneration = 0
 
 if (isDevelopmentBuild) watch(roiSource, (source) => localStorage.setItem('cleanroom.debug.roiSource', source))
+watch(debugViewEnabled, (enabled) => localStorage.setItem('cleanroom.inspection.viewMode', enabled ? 'debug' : 'official'))
 watch(collarRoiStyle, () => {
   if (selectedRoiId.value === 'collar' && selectedRoi.value) selectRoi(selectedRoi.value)
 })
@@ -597,15 +672,32 @@ const poseMessage = computed(() => {
   if (poseState.value === 'manual') return '目前使用 MANUAL 固定 ROI'
   if (poseResult.value?.reason === 'model_error') return '人體定位模型載入失敗'
   if (poseResult.value?.reason === 'image_error') return '照片讀取失敗，無法執行人體定位'
-  if (poseResult.value?.reason === 'person_model_unavailable') return 'YOLO 人物定位模型無法執行'
-  if (poseResult.value?.reason === 'person_not_found') return 'YOLO 尚未框到人物'
-  if (poseResult.value?.reason === 'multiple_people') return 'YOLO 框到多個人物，請一次拍攝一人'
-  if (poseResult.value?.reason === 'posture_ng') return '雙手交叉，手套判定 NG'
+  if (poseResult.value?.reason === 'person_model_unavailable') return debugViewEnabled.value ? 'YOLO 人物定位模型無法執行' : '人物定位暫時無法使用，請稍後重試'
+  if (poseResult.value?.reason === 'person_not_found') return debugViewEnabled.value ? 'YOLO 尚未框到人物' : '請調整拍攝距離，讓全身完整入鏡後重新拍攝'
+  if (poseResult.value?.reason === 'multiple_people') return debugViewEnabled.value ? 'YOLO 框到多個人物，請一次拍攝一人' : '請一次拍攝一人，並讓全身完整入鏡'
+  if (poseResult.value?.reason === 'posture_ng') return debugViewEnabled.value ? '雙手交叉，手套判定 NG' : '檢查姿勢未符合要求，請調整後重新拍攝'
   if (poseResult.value?.reason === 'posture_invalid') return '站姿不符合檢查需求，請調整後重拍'
-  if (poseResult.value?.reason === 'pose_person_mismatch') return '已找到人物，但骨架位置和人物框不符'
-  if (poseResult.value?.reason === 'low_visibility') return '已找到人物，但部分必要骨架點不清楚'
-  if (poseResult.value?.reason === 'landmark_out_of_frame') return '已找到人物，但必要骨架點超出照片範圍'
-  return 'YOLO 或 Pose 尚未確認人物'
+  if (['pose_person_mismatch', 'low_visibility', 'landmark_out_of_frame', 'pose_insufficient', 'body_incomplete', 'roi_unavailable'].includes(poseResult.value?.reason)) {
+    if (debugViewEnabled.value) return ({
+      pose_person_mismatch: '已找到人物，但骨架位置和人物框不符',
+      low_visibility: '已找到人物，但部分必要骨架點不清楚',
+      landmark_out_of_frame: '已找到人物，但必要骨架點超出照片範圍',
+    })[poseResult.value.reason] || '定位範圍不足，請調整站位'
+    return '人物太靠近或未完整入鏡，請往後退一步'
+  }
+  return debugViewEnabled.value ? 'YOLO 或 Pose 尚未確認人物' : '請調整站位，讓全身完整入鏡後重新拍攝'
+})
+const poseFailureHint = computed(() => {
+  const reason = poseResult.value?.reason
+  if (reason === 'posture_ng') return debugViewEnabled.value ? '雙手交叉，依規定判定手套 NG。' : '請面向鏡頭，以自然站姿重新拍攝。'
+  if (reason === 'posture_invalid') return '請面向鏡頭站好，雙手自然下垂並分開、雙腳自然站立，再拍攝。'
+  if (['person_not_found', 'pose_person_mismatch', 'low_visibility', 'landmark_out_of_frame', 'pose_insufficient', 'body_incomplete', 'roi_unavailable'].includes(reason)) {
+    return debugViewEnabled.value
+      ? '請確認人物與必要 Pose 關鍵點位於畫面內且清楚可辨。'
+      : '請往後退一步，確認頭頂、雙手和鞋子都在畫面內，再重新拍攝。'
+  }
+  if (reason === 'multiple_people') return debugViewEnabled.value ? '請確認 YOLO 只框住一個人。' : '請讓其他人離開畫面後重新拍攝。'
+  return debugViewEnabled.value ? '請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內。' : '請調整距離與站位後重新拍攝。'
 })
 const resultBadgeClass = computed(() => {
   if (inspectionState.value === 'analyzing') return 'pending-badge--analyzing'
@@ -1010,7 +1102,6 @@ async function takeCameraPhoto() {
     const loaded = await loadImageFile(photo, true, captureStartedAt)
     if (!loaded) return
 
-    if (isNativeApp) await saveCurrentPhotoToGallery()
   } catch (error) {
     console.error('拍攝照片失敗：', error)
     cameraMessage.value = error.message || '拍攝照片失敗，請再試一次。'
@@ -1486,7 +1577,8 @@ function itemResult(key) {
 
 function itemReason(key) {
   if (inspectionState.value !== 'result' || itemStatus(key) !== 'NG') return ''
-  return inspectionResult.value?.items?.[key]?.reason || '已確認未通過。'
+  if (debugViewEnabled.value) return inspectionResult.value?.items?.[key]?.reason || '已確認未通過。'
+  return ({ hood: '頭套未符合規範', mask: '口罩未符合規範', suit: '無塵衣未符合規範', gloves: '手套未符合規範', shoes: '無塵鞋未符合規範' })[key] || '未符合穿戴規範'
 }
 
 function itemIndicator(key) {
@@ -1619,17 +1711,33 @@ async function confirmInspection() {
 
   isSaving.value = true
   saveError.value = ''
+  let storedPhotoPath = null
   try {
+    const image = selectedImage.value
+    storedPhotoPath = isNativeApp ? await saveInspectionPhoto(image?.sourceBlob) : null
     await insertInspection({
       ...inspectionResult.value,
+      imagePath: storedPhotoPath || image?.previewUrl || inspectionResult.value.imagePath,
       imageWidth: selectedImage.value?.width,
       imageHeight: selectedImage.value?.height,
       roiAnnotations: overlayRois.value,
     })
+    let gallerySaveFailed = false
+    if (isNativeApp && image?.source === 'camera-capture' && shouldAutoSaveCapturedPhoto() && capturedPhotoFile.value && gallerySaveState.value !== 'saved') {
+      try {
+        await savePhotoToNativeGallery(capturedPhotoFile.value)
+      } catch (error) {
+        console.error('拍攝照片存入相簿失敗；檢查照片仍已儲存在 App：', error)
+        gallerySaveFailed = true
+      }
+    }
     resetInspection()
-    saveSuccess.value = '檢查紀錄已儲存。'
+    saveSuccess.value = gallerySaveFailed
+      ? '檢查紀錄與照片已儲存；相簿存檔失敗。'
+      : '檢查紀錄與照片已儲存。'
     saveSuccessTimer = window.setTimeout(() => { saveSuccess.value = '' }, 3200)
   } catch (error) {
+    await deleteInspectionPhoto(storedPhotoPath)
     console.error('儲存檢查紀錄失敗：', error)
     saveError.value = error.message || '儲存失敗，請確認本機資料庫後再試一次。'
   } finally {

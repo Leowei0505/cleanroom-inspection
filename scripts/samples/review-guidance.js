@@ -59,7 +59,7 @@ export function getReviewSuggestion(sample) {
     groupLabel: review.category === 'clothes' ? '有人穿無塵衣 YES · ' + type : review.photoType === 'PRODUCT_ONLY' ? '裝備 YES · 商品單品（無人體穿戴證據）' : '裝備 YES · 局部穿戴',
     priority: review.visibleDefects.length ? 'DETAIL_CANDIDATE' : 'CANDIDATE',
     reason: unapprovedHeadwear
-      ? `${review.rationale} 使用者標準：一般帽不算合格頭套，鬢角可接受。`
+      ? `${review.rationale} 使用者標準：一般帽不合格；戴合格無塵帽／頭罩時，頭髮露出可接受。`
       : review.rationale,
     basicEquipment, wearCorrectness, primaryEquipment: primary,
     sourceSuggestion: review.sourceSuggestion.sourceName,

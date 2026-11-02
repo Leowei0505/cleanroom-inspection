@@ -38,7 +38,7 @@ test('suit presence, wearing, exposed skin and product appearance remain separat
   assert.equal(shoes.equipment.suit.present, 'UNCERTAIN')
   assert.equal(getCodexVisualReview(sample('hat-18.jpg')).equipment.mask.present, 'UNCERTAIN')
   assert.deepEqual(getReviewSuggestion(sample('hat-01.jpg')).wearCorrectness.hood, ['UNAPPROVED_HEADWEAR_TYPE'])
-  assert.match(getReviewSuggestion(sample('hat-01.jpg')).reason, /鬢角可接受/)
+  assert.match(getReviewSuggestion(sample('hat-01.jpg')).reason, /頭髮露出可接受/)
   assert.deepEqual(getReviewSuggestion(sample('clothes-18.jpg')).wearCorrectness.hood, ['UNAPPROVED_HEADWEAR_TYPE', 'HAIR_EXPOSED'])
   assert.equal(reviews.samples.filter((entry) => entry.detailQuestions.length).length, 17)
 })

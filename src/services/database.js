@@ -4,6 +4,8 @@ import { createInspectionCode, formatInspectionDate } from '../utils/inspectionC
 import { getInspectionItemStatuses, hasExplicitInspectionItemStatuses, hasOnlyKnownInspectionStatuses } from './inspectionPersistenceGuard.js'
 import { encodeInspectionRecordMetadata } from './demoRecordMetadata.js'
 import { serializeInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
+import { deleteInspectionPhoto } from './inspectionPhotoStorage.js'
+import { getHistoryRetentionDays } from './historyRetentionService.js'
 
 export const DATABASE_NAME = 'cleanroom_inspection'
 export const inspectionItems = ['無塵帽', '口罩', '無塵衣', '手套', '無塵鞋']
@@ -137,6 +139,11 @@ export function initializeDatabase() {
     await ensureInspectionStatusColumns(databaseConnection)
     await seedInitialDataOnce()
     await markLegacyRecordSources(databaseConnection)
+    try {
+      await cleanupExpiredInspections()
+    } catch (error) {
+      console.warn('清理到期檢查紀錄失敗，App 啟動時會再次嘗試：', error)
+    }
     await persistWebDatabase()
     return databaseConnection
   })().catch((error) => {
@@ -145,6 +152,22 @@ export function initializeDatabase() {
   })
 
   return initializationPromise
+}
+
+export async function cleanupExpiredInspections() {
+  const retentionDays = getHistoryRetentionDays()
+  if (!retentionDays) return 0
+
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - retentionDays)
+  const cutoffText = localDateTime(cutoff)
+  const db = databaseConnection || await requireDatabase()
+  const expired = await db.query('SELECT image_path FROM inspections WHERE inspect_time < ?', [cutoffText])
+  const deleted = await db.run('DELETE FROM inspections WHERE inspect_time < ?', [cutoffText])
+
+  for (const { image_path: path } of expired.values ?? []) await deleteInspectionPhoto(path)
+  await persistWebDatabase()
+  return Number(deleted.changes?.changes ?? deleted.changes ?? 0)
 }
 
 async function ensureInspectionStatusColumns(db) {
@@ -293,7 +316,6 @@ export async function insertInspection(record) {
       roiJson,
       sourceType,
       encodeInspectionRecordMetadata(record),
-      // TODO: Camera photos must be copied to permanent app-local storage; SQLite stores only the path.
       record.imagePath ?? null,
       Number(record.inferenceTime ?? 0),
     ],

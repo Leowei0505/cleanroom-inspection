@@ -9,6 +9,10 @@
 }
 .detection-overlay__person rect { fill:none; stroke:#60a5fa; stroke-width:3; vector-effect:non-scaling-stroke; }
 .detection-overlay__person text { fill:#93c5fd; font:700 15px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:3px; stroke-linejoin:round; }
+.detection-overlay__person--pending rect { stroke:#c5d4cf; stroke-width:3; }
+.detection-overlay__person--pass > rect { stroke:#087f5b; stroke-width:2.5; }
+.detection-overlay__person-label rect { fill:#087f5b; stroke:none; }
+.detection-overlay__person-label text { fill:#fff; font-family:inherit; font-weight:700; paint-order:normal; stroke:none; }
 .detection-overlay__legacy rect { fill:rgba(255,209,102,.03); stroke:#ffd166; stroke-width:2; stroke-dasharray:7 4; vector-effect:non-scaling-stroke; }
 .detection-overlay__legacy text { fill:#ffe0a0; font:600 11px sans-serif; paint-order:stroke; stroke:#101513; stroke-width:2px; }
 .detection-overlay__baseline rect { fill:rgba(255,209,102,.02); stroke:#ffd166; stroke-width:2; stroke-dasharray:7 4; vector-effect:non-scaling-stroke; }
