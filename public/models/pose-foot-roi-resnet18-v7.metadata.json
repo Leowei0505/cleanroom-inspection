@@ -1,0 +1,38 @@
+{
+  "modelVersion": "pose-foot-roi-resnet18-v7",
+  "sha256": "a6b4e7ca2cc84dba5c7ef65e6a98a624626466eaacac044d44c6c0f1ac3b0700",
+  "architecture": "ResNet18 ImageNet-pretrained, fine-tuned on Pose foot ROI crops",
+  "classes": [
+    "NG",
+    "PASS"
+  ],
+  "decision": {
+    "passAtOrAbove": 0.95,
+    "otherwise": "NG",
+    "calibrationStatus": "provisional_small_grouped_holdout"
+  },
+  "training": {
+    "trainingPositiveFootRois": 60,
+    "trainingNegativeFootRois": 8,
+    "addedUserConfirmedHardNegative": {
+      "relativePath": "Test1022/Test1022/NG/dd6b32d5-8f85-4e0f-a86a-5e884a251abf.jpg",
+      "sha256": "90e2e8ef8909c37d2c00cd1e407e02dba599d950a2e3e2a2d77760cf5a697aa6",
+      "leftFootPassProbability": 1.3e-05,
+      "rightFootPassProbability": 0.000565,
+      "label": "NG",
+      "description": "Red ordinary sneakers without cleanroom shoe covers; both Pose foot ROIs reviewed and labeled NG."
+    },
+    "groupedHoldout": {
+      "testFootRois": 4,
+      "testPositiveFootRois": 2,
+      "testNegativeFootRois": 2,
+      "falsePassesAt097": 0,
+      "falseRejectsAt097": 0
+    },
+    "knownLimitations": [
+      "The red ordinary-shoe case is part of training, not independent validation.",
+      "Only four grouped holdout foot crops were evaluated; this is targeted regression evidence, not production accuracy certification.",
+      "The model remains susceptible to unseen footwear styles, colors, and capture locations."
+    ]
+  }
+}

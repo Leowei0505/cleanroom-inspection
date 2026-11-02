@@ -8,6 +8,25 @@
         "rightFoot": { "x": 0.32, "y": 0.80, "width": 0.13, "height": 0.11 },
         "leftFoot": { "x": 0.49, "y": 0.80, "width": 0.13, "height": 0.11 }
       }
+    },
+    {
+      "desktopRelativePath": "Test1022/Test1022/NG/dd6b32d5-8f85-4e0f-a86a-5e884a251abf.jpg",
+      "sha256": "90e2e8ef8909c37d2c00cd1e407e02dba599d950a2e3e2a2d77760cf5a697aa6",
+      "sourceGroup": "user-confirmed-red-ordinary-shoes-Test1022-2026-11-02",
+      "rois": {
+        "leftFoot": {
+          "x": 0.5007716049382716,
+          "y": 0.8472222222222222,
+          "width": 0.053626543209876545,
+          "height": 0.11574074074074074
+        },
+        "rightFoot": {
+          "x": 0.44637345679012347,
+          "y": 0.8436213991769548,
+          "width": 0.062114197530864196,
+          "height": 0.12088477366255145
+        }
+      }
     }
   ]
 }

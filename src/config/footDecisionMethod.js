@@ -8,7 +8,7 @@ export const FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT = 'cleanroom_yolo_ex
 export const FOOT_DECISION_METHOD_CLEANROOM_YOLO_V3_EXPERIMENT = 'cleanroom_yolo_v3_experiment'
 export const FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER = 'pose_roi_classifier'
 const FOOT_DECISION_METHOD_DEFAULT_VERSION_KEY = 'cleanroom.foot-decision-method.default-version'
-const FOOT_DECISION_METHOD_DEFAULT_VERSION = 'pose-foot-roi-resnet18-v6'
+const FOOT_DECISION_METHOD_DEFAULT_VERSION = 'pose-foot-roi-resnet18-v7'
 
 export function getFootDecisionMethod(storage = globalThis.localStorage) {
   try {
