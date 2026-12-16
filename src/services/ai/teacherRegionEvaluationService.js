@@ -2,6 +2,8 @@ import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 import { cropRoiImage } from './roiCropService.js'
 import { getTeacherMaskRoi } from './teacherMaskCropService.js'
 import { getTeacherGarmentFrontRoi } from './teacherGarmentFrontCrop.js'
+import { getTeacherHoodRoi } from './teacherHoodCropService.js'
+import { evaluateMaskReview } from './regionReviewCandidateService.js'
 
 const files = import.meta.glob('../../assets/models/teacher-regions-v1/*-candidate.json', { eager: true, import: 'default' })
 const models = Object.fromEntries(Object.values(files).map(model => [model.region, model]))
@@ -17,7 +19,7 @@ export function scoreTeacherRegion(model, embedding) {
   return { status: score >= model.passThreshold ? 'PASS' : 'NG', score, threshold: model.passThreshold }
 }
 
-export async function classifyCurrentPptRegion(id, image, sourceImage, roi, landmarks) {
+export async function classifyCurrentPptRegion(id, image, sourceImage, roi, landmarks, displayRoi = null) {
   const model = models[id]
   if (!['hood', 'mask', 'garmentFront'].includes(id) || !model) throw new Error('缺少部位模型。')
   if (id === 'garmentFront') {
@@ -27,25 +29,32 @@ export async function classifyCurrentPptRegion(id, image, sourceImage, roi, land
     if (!front) return { status: 'UNKNOWN', reason: '肩膀定位不足，無法裁切衣襟。' }
     image = cropRoiImage(sourceImage, front).image
   }
-  if (id === 'hood' && sourceImage && roi) {
-    const x = Math.max(0, roi.x - roi.width * 0.22)
-    const y = Math.max(0, roi.y - roi.height * 0.32)
-    const right = Math.min(1, roi.x + roi.width * 1.22)
-    const bottom = Math.min(1, roi.y + roi.height * 1.27)
-    image = cropRoiImage(sourceImage, { x, y, width: right - x, height: bottom - y }).image
+  let cropKind = null
+  let cropPixelBounds = null
+  if (id === 'hood') {
+    const width = sourceImage?.naturalWidth || sourceImage?.videoWidth || sourceImage?.width
+    const height = sourceImage?.naturalHeight || sourceImage?.videoHeight || sourceImage?.height
+    const hood = getTeacherHoodRoi(displayRoi || roi, landmarks, width, height)
+    if (!hood) return { status: 'UNKNOWN', reason: '頭頂或雙眼定位不足，無法確認帽緣。' }
+    const crop = cropRoiImage(sourceImage, hood)
+    image = crop.image
+    cropPixelBounds = crop.pixelBounds
+    cropKind = 'expanded_display_head'
   }
   let maskCrop = 'provided_roi'
   if (id === 'mask' && sourceImage) {
     const width = sourceImage.naturalWidth || sourceImage.videoWidth || sourceImage.width
     const height = sourceImage.naturalHeight || sourceImage.videoHeight || sourceImage.height
     const tightRoi = getTeacherMaskRoi(landmarks, width, height)
-    if (tightRoi) {
-      image = cropRoiImage(sourceImage, tightRoi).image
-      maskCrop = 'pose_eye_nose_geometry'
-    }
+    if (!tightRoi) return { status: 'UNKNOWN', reason: '雙眼或鼻子定位不足，無法可靠裁切口罩。' }
+    const crop = cropRoiImage(sourceImage, tightRoi)
+    image = crop.image
+    cropPixelBounds = crop.pixelBounds
+    maskCrop = 'pose_eye_nose_geometry'
   }
   const feature = await inferMobileNetEmbeddingFromImage(image, { includeLocalFeatures: false })
   const decision = scoreTeacherRegion(model, feature.embedding)
+  const maskReview = id === 'mask' ? await evaluateMaskReview(image, feature.embedding) : null
   return {
     ...decision,
     method: 'current_ppt_mobilenet_linear',
@@ -53,7 +62,8 @@ export async function classifyCurrentPptRegion(id, image, sourceImage, roi, land
     calibrationStatus: 'small_dataset_not_independently_validated',
     classifierMethod: 'MobileNetV3 特徵與本批照片線性分類器',
     reason: decision.status === 'PASS' ? '符合本批照片模型合格門檻。' : '未達本批照片模型合格門檻。',
-    analysisEvidence: { currentPptClassifier: { region: id, ...decision, version: TEACHER_REGION_VERSION, crop: id === 'mask' ? maskCrop : undefined } },
+    analysisEvidence: { currentPptClassifier: { region: id, ...decision, version: TEACHER_REGION_VERSION,
+      crop: id === 'mask' ? maskCrop : cropKind, cropPixelBounds }, ...(maskReview ? { maskReview } : {}) },
   }
 }
 

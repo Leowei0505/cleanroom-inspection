@@ -2,9 +2,11 @@ import front from '../../assets/models/garment-parts-v1/front-model.json'
 import collar from '../../assets/models/garment-parts-v1/collar-model.json'
 import body from '../../assets/models/garment-parts-v1/body-model.json'
 import waist from '../../assets/models/garment-parts-v1/waist-model.json'
+import placketStyle from '../../assets/models/garment-parts-v1/placket-style-candidate-v1.json'
 import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 import { cropRoiImage } from './roiCropService.js'
 import { getTeacherGarmentFrontRoi } from './teacherGarmentFrontCrop.js'
+import { evaluateShirtReview } from './regionReviewCandidateService.js'
 
 export function getGarmentPartRois(landmarks, width, height) {
   const result = { front: getTeacherGarmentFrontRoi(landmarks, width, height) }
@@ -49,5 +51,21 @@ export async function evaluateGarmentParts(image, landmarks) {
       results[part] = { status: 'UNKNOWN', reason: String(error?.message || error) }
     }
   }
+  try {
+    if (!rois.front) throw new Error('雙肩定位不足。')
+    const frontCrop = cropRoiImage(image, rois.front).image
+    const necklineCrop = cropRoiImage(frontCrop, { x: .17, y: 0, width: .66, height: .46 }).image
+    const { embedding } = await inferMobileNetEmbeddingFromImage(necklineCrop, { includeLocalFeatures: false })
+    const logit = placketStyle.weights.reduce((sum, weight, i) => sum + weight * embedding[i], placketStyle.bias)
+    const score = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))))
+    const styleCandidate = Math.abs(score - placketStyle.shirtThreshold) < .06
+      ? null : score >= placketStyle.shirtThreshold ? 'SHIRT' : 'ADHESIVE'
+    results.style = { status: 'UNKNOWN', styleCandidate,
+      score, threshold: placketStyle.shirtThreshold, modelVersion: placketStyle.version,
+      reason: styleCandidate ? '樣式候選，尚未有足夠衣襟閉合樣本供正式判定。' : '樣式分數接近門檻，請人工覆核。' }
+  } catch (error) {
+    results.style = { status: 'UNKNOWN', reason: String(error?.message || error) }
+  }
+  results.shirtReview = await evaluateShirtReview(image, rois.front, rois.body)
   return results
 }

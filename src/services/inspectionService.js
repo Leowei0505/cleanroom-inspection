@@ -96,10 +96,10 @@ export async function runInspection(image, roiSet, options = {}) {
         detection?.safetyShoeDetections?.filter(d => d.classId === YOLO_PPE_SHOE_CLASS_ID), width, height)
     } catch { /* Keep unavailable feet for review when detection fails. */ }
   }
-  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, ['hood', 'mask'].includes(regionId) ? (input) => classifyCurrentPptRegion(regionId, input.image, input.sourceImage, input.roi, decisionOptions.landmarks || footwearHybrid?.landmarks)
+  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, ['hood', 'mask'].includes(regionId) ? (input) => classifyCurrentPptRegion(regionId, input.image, input.sourceImage, input.roi, decisionOptions.landmarks || footwearHybrid?.landmarks, effectiveRoiSet?.displaySubRois?.[regionId]?.displayRoi)
       : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
-        ...input, roiSet: effectiveRoiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
+        ...input, roiSet: effectiveRoiSet, landmarks: decisionOptions.landmarks || footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
       })
       : (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod, footwearHybrid, footwearYoloPromise)]))
   const result = await runInspectionDecision({ image, ...decisionOptions, roiSet: effectiveRoiSet, landmarks: decisionOptions.landmarks || footwearHybrid?.landmarks, adapters: { ...adapters, ...decisionOptions.adapters } })

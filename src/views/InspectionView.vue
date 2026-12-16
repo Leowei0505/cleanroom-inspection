@@ -317,12 +317,20 @@
 
         <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" aria-label="無塵衣部位比對">
           <h3>無塵衣部位 <small>新版比對</small></h3>
-          <small>衣襟與領口顯示候選判讀。衣身與腰胯顯示合格照片相似度。結果供核對，不影響上方正式判定。</small>
+          <small>衣襟樣式、衣襟與領口顯示候選結果。結果供核對，不影響上方正式判定。</small>
           <small v-for="(part, id) in inspectionResult.garmentPartsPreview" :key="id">
-            {{ garmentPartNames[id] }} · {{ part.referenceOnly ? '合格參考' : statusLabel(part.status) }}
+            {{ garmentPartNames[id] }} · {{ part.styleCandidate ? part.styleCandidate === 'SHIRT' ? '襯衫式候選' : '黏貼式候選' : part.referenceOnly ? '合格參考' : statusLabel(part.status) }}
             <template v-if="Number.isFinite(part.score)"> · {{ part.referenceOnly ? '相似度' : '分數' }} {{ part.score.toFixed(3) }} / 門檻 {{ part.threshold.toFixed(3) }}</template>
             <template v-else-if="part.reason"> · {{ part.reason }}</template>
+            <template v-if="id === 'style' && part.reason"> · {{ part.reason }}</template>
+            <template v-if="id === 'shirtReview' && part.reason"> · {{ part.reason }}</template>
           </small>
+        </section>
+
+        <section v-if="debugViewEnabled && inspectionResult?.regions?.mask?.analysisEvidence?.maskReview" class="classifier-result">
+          <h3>口罩重訓比對 <small>候選模型</small></h3>
+          <small>分數 {{ inspectionResult.regions.mask.analysisEvidence.maskReview.score?.toFixed(4) ?? '—' }} · 門檻 {{ inspectionResult.regions.mask.analysisEvidence.maskReview.threshold?.toFixed(4) ?? '—' }}</small>
+          <small>{{ inspectionResult.regions.mask.analysisEvidence.maskReview.reason }}</small>
         </section>
 
         <section v-if="inspectionState === 'result' && inspectionResult?.teacherRegionEvaluation" class="classifier-result" aria-label="新版區域模型結果">
@@ -348,8 +356,20 @@
           <small>{{ evidence.result.reason }}</small>
         </section>
 
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="頭套與領口裁切比對">
+          <h3>頭套與領口裁切比對</h3>
+          <div class="region-crop-review">
+            <div v-for="entry in regionCropReviews" :key="entry.id">
+              <strong>{{ entry.label }} · {{ statusLabel(entry.status) }}</strong>
+              <img v-if="entry.preview" :src="entry.preview" :alt="entry.label + '模型輸入裁切'" />
+              <small>分數 {{ entry.score }} · 門檻 {{ entry.threshold }}</small>
+              <small v-if="entry.reason">{{ entry.reason }}</small>
+            </div>
+          </div>
+        </section>
+
         <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="無塵衣辨識結果">
-          <h3>無塵衣辨識 <small>衣身／上衣、領口與左右袖（PASS 門檻 0.99）</small></h3>
+          <h3>無塵衣辨識 <small>衣身、上衣與領口</small></h3>
           <p>判定結果：<b>{{ statusLabel(itemStatus('suit')) }}</b></p>
           <small>衣服型態：{{ garmentTypeLabel(inspectionResult.regions?.fullSuit?.garmentType) }}<template v-if="inspectionResult.regions?.fullSuit?.garmentTypeScore != null">（信心 {{ inspectionResult.regions.fullSuit.garmentTypeScore.toFixed(2) }}）</template></small>
           <template v-if="inspectionResult.regions?.fullSuit?.garmentType === 'TWO_PIECE'">
@@ -452,7 +472,7 @@ import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays
 import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
-const garmentPartNames = { front: '衣襟', collar: '領口', body: '衣身', waist: '腰胯' }
+const garmentPartNames = { front: '衣襟', collar: '領口', body: '衣身', waist: '腰胯', style: '衣襟樣式', shirtReview: '襯衫式重訓' }
 const teacherRegionNames = {
     garmentFront: '衣襟候選',
   head: '頭部', hood: '頭套', mask: '口罩', chest: '胸部', fullSuit: '無塵衣',
@@ -467,6 +487,30 @@ const inspectionState = ref('idle')
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
+const regionCropReviews = computed(() => {
+  if (!debugViewEnabled.value || inspectionState.value !== 'result') return []
+  const source = selectedImage.value?.drawable
+  return [['hood', '無塵帽'], ['collar', '領口']].map(([id, label]) => {
+    const region = inspectionResult.value?.regions?.[id]
+    const bounds = region?.analysisEvidence?.currentPptClassifier?.cropPixelBounds
+      || region?.analysisEvidence?.garmentRegion?.cropPixelBounds
+    let preview = null
+    if (source && bounds?.width > 0 && bounds?.height > 0) {
+      const canvas = document.createElement('canvas')
+      const scale = Math.min(1, 240 / Math.max(bounds.width, bounds.height))
+      canvas.width = Math.max(1, Math.round(bounds.width * scale))
+      canvas.height = Math.max(1, Math.round(bounds.height * scale))
+      const context = canvas.getContext('2d')
+      if (context) {
+        context.drawImage(source, bounds.x, bounds.y, bounds.width, bounds.height, 0, 0, canvas.width, canvas.height)
+        preview = canvas.toDataURL('image/jpeg', .85)
+      }
+    }
+    return { id, label, status: region?.status || 'UNKNOWN', preview, reason: region?.reason || '',
+      score: Number.isFinite(region?.score) ? region.score.toFixed(6) : '—',
+      threshold: Number.isFinite(region?.threshold) ? region.threshold.toFixed(6) : '—' }
+  })
+})
 const classifierEvidenceRows = computed(() => {
   const labels = { hood: '頭套', mask: '口罩', suit: '無塵衣', fullSuit: '無塵衣', zipper: '拉鍊／衣襟', gloves: '手套', shoes: '鞋子', leftHand: '左手套', rightHand: '右手套', leftFoot: '左鞋', rightFoot: '右鞋' }
   return Object.entries(inspectionResult.value?.regions || {}).flatMap(([regionId, region]) =>
@@ -1782,3 +1826,22 @@ onBeforeUnmount(() => {
   window.clearTimeout(saveSuccessTimer)
 })
 </script>
+
+<style scoped>
+.region-crop-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.region-crop-review img {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  margin: 8px 0;
+}
+.region-crop-review small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+</style>

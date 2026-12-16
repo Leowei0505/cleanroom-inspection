@@ -290,6 +290,12 @@ export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}, optio
           : expandPixelRoi(entry.displayRoi, size, shoulderWidthPx * 0.025, shoulderWidthPx * 0.025) }
       : entry,
   ]))
+  // The collar classifier was trained with this nose/shoulder geometry.
+  // Keep the display box independent and avoid expanding the inference crop.
+  const trainedCollar = createTrainedCollarRoi(pixelLandmarks, shoulderWidthPx, size)
+  subRois.collar = trainedCollar
+    ? { ...subRois.collar, status: 'available', reason: null, roi: trainedCollar }
+    : { status: 'unavailable', reason: '領口定位點不足。', displayRoi: null }
   const subRoiMs = elapsedSince(subRoiStartedAt)
 
   const mainRoisById = Object.fromEntries(calibratedAnalysisRois.map((roi) => [roi.id, roi]))
@@ -345,7 +351,10 @@ function createPartialInspectionRois(landmarks, sourceSize) {
   add('chest', '胸口', torso, sw * .16, sw * .08, true)
   add('upperGarment', '上衣', torso, sw * .16, sw * .05)
   add('zipper', '前襟', torso, sw * .09, sw * .04)
-  add('collar', '領口', ['nose', 'leftShoulder', 'rightShoulder'], sw * .10, sw * .06)
+  const collar = createTrainedCollarRoi(points, sw, size)
+  subRois.collar = collar
+    ? { status: 'available', reason: null, displayRoi: collar, roi: collar }
+    : { status: 'unavailable', reason: '領口定位點不足。', displayRoi: null }
   add('fullSuit', '無塵衣主體', [...torso, 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'], sw * .14, sw * .12)
   add('lowerGarment', '下衣', ['leftHip', 'rightHip', 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'], sw * .12, sw * .08)
   for (const side of ['left', 'right']) {
@@ -362,6 +371,20 @@ function createPartialInspectionRois(landmarks, sourceSize) {
   return { coordinateSystem: 'normalized-0-1', sourceSize: size, shoulderWidth: getShoulderWidth(landmarks),
     ...byId, mainRois, analysisRois: mainRois, displayRois: mainRois, subRois, displaySubRois: subRois,
     quality: inspectInspectionRoiQuality(mainRois, subRois), partial: true }
+}
+
+function createTrainedCollarRoi(points, shoulderWidth, size) {
+  const names = ['nose', 'leftShoulder', 'rightShoulder']
+  if (!names.every(name => isVisible(points[name]) && Number.isFinite(points[name].x) && Number.isFinite(points[name].y))) return null
+  const [nose, left, right] = names.map(name => points[name])
+  const center = (left.x + right.x) / 2
+  const shoulderY = (left.y + right.y) / 2
+  const top = Math.max(nose.y + shoulderWidth * .035, shoulderY - shoulderWidth * .06)
+  const bottom = shoulderY + shoulderWidth * .1
+  if (bottom - top < 8) return null
+  return makePixelRoi('collar', '領口／扣合區', center - shoulderWidth * .32, top,
+    center + shoulderWidth * .32, bottom, size, names, [nose, left, right],
+    { source: 'garment-resnet18-training-geometry' })
 }
 
 export function createMultiPointPoseCandidateRois(landmarks, sourceSize = {}, existingRoiSet = null) {

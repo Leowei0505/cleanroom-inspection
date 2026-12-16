@@ -293,7 +293,8 @@ async function runRegionAdapterWithUnknown(regionId, sourceImage, roiEntry, adap
   const roi = roiEntry?.roi || roiEntry
   const roiId = roi?.id || regionId
   if (!sourceImage) return createDecision({ reason: '缺少檢查照片。', roiIds: [roiId] })
-  if (!roi || roiEntry?.status === 'unavailable' || roi.quality?.valid === false || !isUsableRoi(roi)) {
+  const recoverableFacePadding = ['hood', 'mask'].includes(regionId) && roi?.quality?.reasonCode === 'roi_clipped'
+  if (!roi || roiEntry?.status === 'unavailable' || (roi.quality?.valid === false && !recoverableFacePadding) || !isUsableRoi(roi)) {
     return createDecision({ reason: roiEntry?.reason || 'ROI 無法可靠建立。', roiIds: [roiId] })
   }
   const adapter = adapters?.[regionId]

@@ -1,12 +1,13 @@
 import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 import { associatePpeDetectionsToPose } from './ppePoseFusionService.js'
+import { isSkinColor, measureWristEvidence } from './wristEvidenceService.js'
 
 export const GLOVE_CLASSIFIER_VERSION = 'glove-hand-prototypes-v12'
 const MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/${GLOVE_CLASSIFIER_VERSION}.json`
 const FEATURE_SIZE = 576
 let modelPromise = null
 
-export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatched, skinRatio, visibleFingerCount = 0, wristVisible = false, sleeveRoiFallback = false, mobileNet = null, thresholds = {} } = {}) {
+export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatched, skinRatio, wristEvidence = null, wristEvidenceRequired = false, visibleFingerCount = 0, wristVisible = false, sleeveRoiFallback = false, mobileNet = null, thresholds = {} } = {}) {
   if (!roiAvailable) return { status: 'UNKNOWN', reasonCode: 'hand_roi_unavailable', reason: '手部位置不清楚，請人工覆核。' }
 
   const minBareSimilarity = thresholds.bareSimilarityMin ?? 0.78
@@ -28,9 +29,13 @@ export function decideGloveEvidence({ roiAvailable, detectorAvailable, gloveMatc
   const sleeveHidesHand = mobileSleeve && Number.isFinite(skinRatio)
     && skinRatio <= (thresholds.glovedMaxSkinRatio ?? 0.12)
 
+  if (wristEvidence?.coherentSkin) return { status: 'NG', reasonCode: 'wrist_skin_gap', reason: '手腕與袖口區域出現連續疑似皮膚，依露膚規則判 NG。' }
+  if (wristEvidence?.accessoryCandidate) return { status: 'UNKNOWN', reasonCode: 'wrist_accessory_review', reason: '手腕區域有疑似錶面或飾物輪廓，請人工覆核。' }
   if (handCoveredBySleeve) return { status: 'PASS', reasonCode: 'sleeve_covers_hand_accepted', reason: '手部未露出且手臂 ROI 顯示為無塵衣袖，依廠商規則視為符合手套要求。' }
   if (sleeveHidesHand) return { status: 'PASS', reasonCode: 'sleeve_covers_hand_accepted', reason: '手被無塵衣袖遮住且露膚比例低，依廠商規則視為符合手套要求。' }
-  if (gloveMatched && handVisible) return { status: 'PASS', reasonCode: 'glove_matched_to_visible_hand', reason: '手套框已配對到可見手部；手腕露出皮膚可接受。' }
+  if (wristEvidenceRequired && handVisible && !wristEvidence) return { status: 'UNKNOWN', reasonCode: 'wrist_crop_unavailable', reason: '袖口區域無法可靠裁切，請人工覆核露膚與飾物。' }
+  if (gloveMatched && handVisible && bareHandVisible) return { status: 'UNKNOWN', reasonCode: 'conflicting_hand_evidence', reason: '手套框與掌指露膚證據衝突，請人工覆核。' }
+  if (gloveMatched && handVisible) return { status: 'PASS', reasonCode: 'glove_matched_to_visible_hand', reason: '手套框已配對到可見手部。' }
   if (barePrototypeConfirmed) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '裸手模型提供強烈佐證，判定未戴手套。' }
   if (mobileGloved && handVisible) return { status: 'PASS', reasonCode: 'high_confidence_glove_prototype', reason: '高信心手套辨識已確認手部有戴手套；露膚估算不覆蓋手套判定。' }
   if (bareHandVisible) return { status: 'NG', reasonCode: 'bare_hand_without_glove', reason: '手掌或手指露膚明顯，且沒有手套模型佐證。' }
@@ -60,6 +65,10 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
     .filter((point) => isVisible(point))
   fingerCount = fingers.length
   const wristVisible = isVisible(wrist)
+  let wristEvidence = null
+  try {
+    wristEvidence = measureWristEvidence(sourceImage, wrist, landmarks?.[`${side}Elbow`])
+  } catch { /* An unreadable wrist crop is unavailable evidence. */ }
 
   if (image && roiValid) {
     const classifierImage = expandHandCrop(sourceImage, roi) || image
@@ -87,6 +96,8 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
     detectorAvailable: Boolean(detector?.available),
     gloveMatched: Boolean(association),
     skinRatio,
+    wristEvidence,
+    wristEvidenceRequired: true,
     visibleFingerCount: fingerCount,
     wristVisible,
     sleeveRoiFallback: Boolean(roi?.id?.endsWith('Sleeve')),
@@ -107,7 +118,7 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
     status: decision.status,
     reason,
     method: GLOVE_CLASSIFIER_VERSION,
-    classifierMethod: 'YOLO 手套配對或高信心手套原型主判；露膚規則輔助辨識未戴手套',
+    classifierMethod: '手套配對、掌指辨識與袖口露膚檢查；疑似飾物需覆核',
     thresholdVersion: GLOVE_CLASSIFIER_VERSION,
     calibrationStatus: 'small_local_prototype_not_independently_validated',
     comparisonMethod: 'glove_detection_and_prototype_primary_with_skin_fallback',
@@ -125,7 +136,9 @@ export async function classifyGloveRoi({ image, sourceImage, roi, roiSet, region
         palmFingerSkinRatio: skinRatio === null ? null : round(skinRatio, 4),
         analysisRoiId: roi?.id || regionId,
         sleeveRoiFallback: Boolean(roi?.id?.endsWith('Sleeve')),
-        wristSkinUsedForDecision: false,
+        wristSkinUsedForDecision: Boolean(wristEvidence),
+        wristEvidence,
+        accessoryDetection: 'unvalidated_rectangular_candidate_review_only',
         distalSkinPassThreshold: 0.2,
         wristExclusionFraction: 0.38,
         visibleFingerCount: fingerCount,
@@ -245,13 +258,6 @@ function measureCenterSkinRatio(image) {
     if (isSkinColor(pixels[index], pixels[index + 1], pixels[index + 2])) skin += 1
   }
   return skin / (pixels.length / 4)
-}
-
-function isSkinColor(red8, green8, blue8) {
-  const red = red8 / 255, green = green8 / 255, blue = blue8 / 255
-  const cb = 128 - 43.53 * red - 84.42 * green + 127.95 * blue
-  const cr = 128 + 127.5 * red - 106.77 * green - 20.73 * blue
-  return cr >= 133 && cr <= 180 && cb >= 77 && cb <= 135 && (red8 + green8 + blue8) / 3 > 35
 }
 
 function convexHull(points) {

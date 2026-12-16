@@ -44,6 +44,21 @@ const itemStatuses = (status) => Object.fromEntries(
 )
 const createTestRoiSet = (landmarks = fullBodyLandmarks()) => createInspectionRoiSetFromPose(landmarks, { width: 800, height: 1400 })
 
+test('collar inference uses the training geometry without extra expansion', () => {
+  const landmarks = fullBodyLandmarks()
+  const roi = createTestRoiSet(landmarks).subRois.collar.roi
+  const span = Math.hypot((landmarks.leftShoulder.x - landmarks.rightShoulder.x) * 800,
+    (landmarks.leftShoulder.y - landmarks.rightShoulder.y) * 1400)
+  const top = Math.max(landmarks.nose.y * 1400 + span * .035,
+    landmarks.leftShoulder.y * 1400 - span * .06)
+  assert.ok(Math.abs(roi.y * 1400 - top) < 1e-6)
+  assert.ok(Math.abs(roi.width * 800 - span * .64) < 1e-6)
+  assert.equal(roi.quality.geometrySource, 'garment-resnet18-training-geometry')
+  landmarks.leftHeel.visibility = .1
+  assert.equal(createTestRoiSet(landmarks).subRois.collar.roi.quality.geometrySource,
+    'garment-resnet18-training-geometry')
+})
+
 test('a low visibility heel does not block torso ROIs and the foot can use ankle and toe', () => {
   const landmarks = fullBodyLandmarks()
   landmarks.leftHeel.visibility = .2

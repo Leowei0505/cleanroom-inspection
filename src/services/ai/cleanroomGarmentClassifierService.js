@@ -62,6 +62,8 @@ export async function classifyCleanroomGarmentRoi(image, regionId, pixelBounds) 
       inferenceMs: Math.round((performance.now() - startedAt) * 10) / 10,
       reviewRequired: false,
       scoreDetails: { ngProbability: ngScore / (passScore + ngScore), passProbability },
+      analysisEvidence: { garmentRegion: { region: regionId, modelVersion: CLEANROOM_GARMENT_MODEL_VERSION,
+        score: passProbability, threshold: CLEANROOM_GARMENT_PASS_THRESHOLD, cropPixelBounds: pixelBounds } },
       garmentType,
       garmentTypeScore,
       reason: status === 'NG' ? `PASS 信心未達 ${CLEANROOM_GARMENT_PASS_THRESHOLD}，依無塵衣規則列為 NG。` : '',
