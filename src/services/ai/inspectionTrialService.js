@@ -3,9 +3,7 @@ export function createInspectionTrial(result) {
   const regions = result?.regions
   const items = result?.items
   if (!regions || !items) return null
-  const type = items.suit?.garmentType
-  const suitKeys = type === 'ONE_PIECE' ? ['fullSuit', 'collar']
-    : type === 'TWO_PIECE' ? ['upperGarment', 'collar'] : ['fullSuit', 'upperGarment', 'collar']
+  const suitKeys = ['upperGarment', 'collar']
   const suitParts = Object.fromEntries(suitKeys.map(key => {
     const score = regions[key]?.score
     const status = !Number.isFinite(score) ? 'UNKNOWN' : score >= .99 ? 'PASS' : score < .8 ? 'NG' : 'UNKNOWN'

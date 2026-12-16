@@ -405,18 +405,21 @@ test('an UNKNOWN shoe classifier result remains available for review', async () 
   assert.equal(result.status, 'UNKNOWN')
 })
 
-test('zipper is not applicable and stays PASS when FullSuit fails', async () => {
+test('FullSuit failure remains diagnostic when upper garment and collar pass', async () => {
   const roiSet = createTestRoiSet()
   const result = await analyzeSuit({
-    image: { width: 200, height: 100 },
+    image: { width: 800, height: 1400 },
     roiSet,
     adapters: {
       fullSuit: async () => ({ status: 'NG', score: 0.583668, threshold: 0.65, bestReference: { source: 'vendor-pass-front.jpg' } }),
+      upperGarment: async () => ({ status: 'PASS' }),
+      collar: async () => ({ status: 'PASS' }),
       zipper: async () => ({ status: 'PASS', score: 0.758375, threshold: 0.70 }),
     },
-    cropper: async (sourceImage, roi) => ({ image: {}, sourceSize: { width: 200, height: 100 }, pixelBounds: getRoiPixelBounds(roi, 200, 100) }),
+    cropper: async (sourceImage, roi) => ({ image: {}, sourceSize: { width: 800, height: 1400 }, pixelBounds: getRoiPixelBounds(roi, 800, 1400) }),
   })
-  assert.equal(result.status, 'NG')
+  assert.equal(result.status, 'PASS')
+  assert.equal(result.regions.fullSuit.status, 'NG')
   assert.equal(result.regions.zipper.status, 'PASS')
   assert.equal(result.regions.zipper.method, 'not_applicable')
 })
@@ -492,6 +495,7 @@ test('sleeves do not affect garment decisions or invoke sleeve classifiers', asy
     image: { width: 800, height: 1400 }, roiSet,
     adapters: {
       fullSuit: async () => ({ status: 'PASS', garmentType: 'ONE_PIECE' }),
+      upperGarment: async () => ({ status: 'PASS' }),
       collar: async () => ({ status: 'PASS' }),
       leftSleeve: async () => { throw new Error('Sleeve classifier must not run') },
       rightSleeve: async () => { throw new Error('Sleeve classifier must not run') },

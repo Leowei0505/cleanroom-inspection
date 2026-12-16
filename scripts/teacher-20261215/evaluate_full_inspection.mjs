@@ -7,8 +7,10 @@ import os from 'node:os'
 
 const home = os.homedir()
 const manifest = JSON.parse(await readFile(path.join(home, 'Downloads/cleanroom-2026-12-15-labeled-split/manifest.json'), 'utf8'))
-const photos = manifest.photos.filter(p => p.personCount === 1).sort((a, b) => Number(b.split === 'test') - Number(a.split === 'test'))
-const output = path.join(home, 'Desktop/無塵一新版本/全域誤判率評估-v2')
+const captureDeck = process.argv.includes('--capture-deck')
+const photos = captureDeck ? [...manifest.photos].sort((a,b) => a.timestamp.localeCompare(b.timestamp))
+  : manifest.photos.filter(p => p.personCount === 1).sort((a, b) => Number(b.split === 'test') - Number(a.split === 'test'))
+const output = path.join(home, 'Desktop/無塵一新版本', captureDeck ? '系統簡報分析素材' : '全域誤判率評估-v2')
 await mkdir(output, { recursive: true })
 const results = []
 let finish
@@ -29,6 +31,13 @@ for (let i = 0; i < photos.length; i++) {
     if (!response.ok) throw Error('image ' + response.status)
     const file = new File([await response.blob()], photos[i].photo, {type: 'image/jpeg'})
     bitmap = await createImageBitmap(file)
+    if (photos[i].capture) {
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width; canvas.height = bitmap.height
+      document.body.replaceChildren(canvas)
+      canvas.getContext('2d').drawImage(bitmap, 0, 0)
+      record.capture = canvas.toDataURL('image/jpeg', .92).split(',')[1]
+    }
     const [pose, people] = await Promise.all([detectPose(bitmap, { includeSegmentationMasks: true }), detectPeople(bitmap)])
     const anchor = pose.detected && validatePoseAnchor(pose.landmarks)
     const size = people.sourceSize || pose.sourceSize
@@ -72,7 +81,7 @@ const server = await createServer({
       try {
         if (url.pathname === '/__eval') { res.setHeader('content-type', 'text/html'); res.end('<!doctype html><script type="module" src="/__eval/client"></script>'); return }
         if (url.pathname === '/__eval/client') { res.setHeader('content-type', 'application/javascript'); res.end(client); return }
-        if (url.pathname === '/__eval/list') { json(photos.map(({photo}) => ({photo}))); return }
+        if (url.pathname === '/__eval/list') { json(photos.map(({photo}) => ({photo,capture:captureDeck}))); return }
         if (url.pathname.startsWith('/__eval/image/')) {
           const p = photos[Number(url.pathname.split('/').at(-1))]
           if (!p || path.basename(p.photo) !== p.photo) throw Error('Invalid photo')
@@ -81,7 +90,12 @@ const server = await createServer({
         }
         if (url.pathname === '/__eval/result' && req.method === 'POST') {
           let body = ''; for await (const chunk of req) body += chunk
-          const r = JSON.parse(body); results.push({...r, photo: photos[r.index].photo, split: photos[r.index].split, labels: photos[r.index].manualLabels})
+          const r = JSON.parse(body)
+          if (r.capture) {
+            await writeFile(path.join(output, photos[r.index].photo), Buffer.from(r.capture, 'base64'))
+            delete r.capture
+          }
+          results.push({...r, photo: photos[r.index].photo, personCount:photos[r.index].personCount, timestamp:photos[r.index].timestamp, split: photos[r.index].split, labels: photos[r.index].manualLabels})
           await writeFile(path.join(output, 'results.json'), JSON.stringify(results, null, 2))
           console.log(`已評估 ${results.length}/${photos.length}`)
           json({ok:true}); return

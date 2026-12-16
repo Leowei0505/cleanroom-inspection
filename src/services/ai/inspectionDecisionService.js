@@ -146,18 +146,15 @@ export async function analyzeSuit({ image, roiSet, adapters = {}, cropper = crop
   const leftSleeve = createDecision({ status: 'PASS', method: 'not_applicable', reason: '左袖不列入無塵衣判定。', roiIds: ['leftSleeve'] })
   const rightSleeve = createDecision({ status: 'PASS', method: 'not_applicable', reason: '右袖不列入無塵衣判定。', roiIds: ['rightSleeve'] })
   const type = fullSuit.garmentType
-  const upperGarment = type === 'ONE_PIECE'
-    ? createDecision({ status: 'PASS', method: 'not_applicable', reason: '連身式無塵衣以整件衣身判斷。', roiIds: ['upperGarment'] })
-    : await runRegionAdapter('upperGarment', image, roiSet?.subRois?.upperGarment, adapters, cropper)
+  const upperGarment = await runRegionAdapter('upperGarment', image, roiSet?.subRois?.upperGarment, adapters, cropper)
   const lowerGarment = createDecision({
     status: 'PASS',
     method: 'not_applicable',
     reason: '褲子不列入無塵衣判定。',
     roiIds: ['lowerGarment'],
   })
-  const garmentBodyDecisions = type === 'ONE_PIECE'
-    ? [fullSuit]
-    : type === 'TWO_PIECE' ? [upperGarment] : [fullSuit, upperGarment]
+  // Whole-garment evidence remains available for garment type and diagnostics.
+  const garmentBodyDecisions = [upperGarment]
   const zipper = createDecision({ status: 'PASS', method: 'not_applicable', reason: '拉鍊／扣子不列入無塵衣判定。', roiIds: ['zipper'] })
   const combined = combineRelatedDecisions([...garmentBodyDecisions, collar], '無塵衣型態、衣身或領口未能全部確認通過。')
   return {
