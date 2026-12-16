@@ -111,10 +111,28 @@ export function validateCompleteBody(landmarks, { personBox = null } = {}) {
   return { valid: true, reason: null, missing: [] }
 }
 
+// Associate a pose with a person using the torso. Limb visibility is checked per ROI.
+export function validatePoseAnchor(landmarks, { personBox = null } = {}) {
+  const names = ['leftShoulder', 'rightShoulder', 'leftHip', 'rightHip']
+  const missing = names.filter(name => !isVisible(landmarks?.[name])
+    || !Number.isFinite(landmarks[name].x) || !Number.isFinite(landmarks[name].y)
+    || landmarks[name].x < 0 || landmarks[name].x > 1 || landmarks[name].y < 0 || landmarks[name].y > 1)
+  if (missing.length) return { valid: false, reason: 'torso_visibility', missing }
+  if (personBox) {
+    const outside = names.filter(name => {
+      const { x, y } = landmarks[name]
+      return x < personBox.x - personBox.width * .08 || x > personBox.x + personBox.width * 1.08
+        || y < personBox.y - personBox.height * .08 || y > personBox.y + personBox.height * 1.08
+    })
+    if (outside.length) return { valid: false, reason: 'pose_person_mismatch', missing: outside }
+  }
+  return { valid: true, reason: null, missing: [] }
+}
+
 export function filterPersonDetectionsForPose(detections, landmarks, sourceSize = {}) {
   if (!Array.isArray(detections) || !Number.isFinite(sourceSize.width) || !Number.isFinite(sourceSize.height)
-    || sourceSize.width < 1 || sourceSize.height < 1 || !validateCompleteBody(landmarks).valid) return []
-  return detections.filter((box) => validateCompleteBody(landmarks, {
+    || sourceSize.width < 1 || sourceSize.height < 1 || !validatePoseAnchor(landmarks).valid) return []
+  return detections.filter((box) => validatePoseAnchor(landmarks, {
     personBox: {
       x: box.x / sourceSize.width,
       y: box.y / sourceSize.height,
@@ -213,9 +231,11 @@ export function createFootRoisFromPose(landmarks, shoulderWidth = getShoulderWid
 export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}, options = {}) {
   const validation = validateCompleteBody(landmarks, options)
   if (!validation.valid) {
-    const error = new Error('未偵測到完整人體')
-    error.reason = validation.reason
-    error.missing = validation.missing
+    const anchor = validatePoseAnchor(landmarks, options)
+    if (anchor.valid) return createPartialInspectionRois(landmarks, sourceSize)
+    const error = new Error('無法可靠定位人物軀幹')
+    error.reason = anchor.reason
+    error.missing = anchor.missing
     throw error
   }
 
@@ -293,6 +313,55 @@ export function createInspectionRoiSetFromPose(landmarks, sourceSize = {}, optio
       totalRoiMs: elapsedSince(roiStartedAt),
     },
   }
+}
+
+function createPartialInspectionRois(landmarks, sourceSize) {
+  const size = { width: positiveSize(sourceSize.width), height: positiveSize(sourceSize.height) }
+  const points = Object.fromEntries(Object.entries(landmarks).map(([name, p]) => [name,
+    p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
+      && isVisible(p) ? { ...p, x: p.x * size.width, y: p.y * size.height } : null]))
+  const sw = getShoulderWidth(points)
+  if (!Number.isFinite(sw) || sw < 2) throw new Error('肩寬不足。')
+  const mainRois = [], subRois = {}
+  const add = (id, label, names, padX, padY, main = false) => {
+    const used = names.filter(name => points[name])
+    if (used.length !== names.length) {
+      if (!main) subRois[id] = { status: 'unavailable', reason: `${label}定位點不足。`, displayRoi: null }
+      return
+    }
+    const p = used.map(name => points[name])
+    const x = extent(p, 'x'), y = extent(p, 'y')
+    const roi = makePixelRoi(id, label, x.min - padX, y.min - padY, x.max + padX, y.max + padY, size, used, p)
+    if (main) mainRois.push(roi)
+    else subRois[id] = { status: 'available', reason: null, displayRoi: roi, roi }
+  }
+  const face = ['nose', 'leftEye', 'rightEye', 'leftEar', 'rightEar'].filter(name => points[name])
+  if (points.nose && face.length >= 3) {
+    add('head', '頭部', face, sw * .22, sw * .44, true)
+    add('hood', '帽子', face, sw * .22, sw * .44)
+    add('mask', '口罩', face, sw * .1, sw * .18)
+  }
+  const torso = ['leftShoulder', 'rightShoulder', 'leftHip', 'rightHip']
+  add('chest', '胸口', torso, sw * .16, sw * .08, true)
+  add('upperGarment', '上衣', torso, sw * .16, sw * .05)
+  add('zipper', '前襟', torso, sw * .09, sw * .04)
+  add('collar', '領口', ['nose', 'leftShoulder', 'rightShoulder'], sw * .10, sw * .06)
+  add('fullSuit', '無塵衣主體', [...torso, 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'], sw * .14, sw * .12)
+  add('lowerGarment', '下衣', ['leftHip', 'rightHip', 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'], sw * .12, sw * .08)
+  for (const side of ['left', 'right']) {
+    const label = side === 'left' ? '左' : '右'
+    const wrist = `${side}Wrist`
+    const fingers = ['Index', 'Pinky', 'Thumb'].map(n => `${side}${n}`).filter(n => points[n])
+    if (points[wrist]) add(`${side}Hand`, `${label}手`, [wrist, ...fingers], sw * .17, sw * .17, true)
+    add(`${side}Sleeve`, `${label}袖`, [`${side}Shoulder`, `${side}Elbow`, wrist], sw * .16, sw * .08)
+    const ankle = `${side}Ankle`, heel = `${side}Heel`, toe = `${side}FootIndex`
+    const footPoints = [ankle, ...(points[heel] ? [heel] : []), ...(points[toe] ? [toe] : [])]
+    if (footPoints.length >= 2) add(`${side}Foot`, `${label}腳`, footPoints, sw * .12, sw * .12, true)
+  }
+  const byId = Object.fromEntries(mainRois.map(roi => [roi.id, roi]))
+  return { coordinateSystem: 'normalized-0-1', sourceSize: size, shoulderWidth: getShoulderWidth(landmarks),
+    ...byId, mainRois, analysisRois: mainRois, displayRois: mainRois, subRois, displaySubRois: subRois,
+    quality: inspectInspectionRoiQuality(mainRois, subRois), partial: true }
 }
 
 export function createMultiPointPoseCandidateRois(landmarks, sourceSize = {}, existingRoiSet = null) {

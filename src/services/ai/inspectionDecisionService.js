@@ -277,7 +277,7 @@ export function createManualInspectionSimulation(regionStatuses = MANUAL_SIMULAT
 export function isPersistableInspectionDecision(result) {
   if (result?.source === 'manual_simulation' || result?.method === 'manual_simulation') return false
   const itemStatuses = Object.keys(ITEM_REGION_IDS).map((key) => result?.items?.[key]?.status)
-  if (!itemStatuses.every((status) => ['PASS', 'NG', 'UNKNOWN'].includes(status))) return false
+  if (!itemStatuses.every((status) => ['PASS', 'NG'].includes(status))) return false
   const expectedOverall = itemStatuses.includes('NG')
     ? 'NG'
     : itemStatuses.every((status) => status === 'PASS') ? 'PASS' : 'UNKNOWN'
@@ -286,20 +286,14 @@ export function isPersistableInspectionDecision(result) {
 
 async function runRegionAdapter(regionId, sourceImage, roiEntry, adapters, cropper) {
   const decision = await runRegionAdapterWithUnknown(regionId, sourceImage, roiEntry, adapters, cropper)
-  if (decision.status !== 'UNKNOWN') return decision
-  const reason = `${decision.reason || '辨識證據不足。'} 未達 PASS 條件，依二分規則列為 NG。`
-  const analysisEvidence = decision.analysisEvidence
-    ? Object.fromEntries(Object.entries(decision.analysisEvidence).map(([key, evidence]) => [key,
-        evidence?.status === 'UNKNOWN' ? { ...evidence, status: 'NG', reason, reasonCode: 'binary_ng_fallback', reviewRequired: false } : evidence]))
-    : decision.analysisEvidence
-  return createDecision({ ...decision, status: 'NG', reviewRequired: false, reason, analysisEvidence })
+  return decision.status === 'UNKNOWN' ? { ...decision, reviewRequired: true } : decision
 }
 
 async function runRegionAdapterWithUnknown(regionId, sourceImage, roiEntry, adapters, cropper) {
   const roi = roiEntry?.roi || roiEntry
   const roiId = roi?.id || regionId
   if (!sourceImage) return createDecision({ reason: '缺少檢查照片。', roiIds: [roiId] })
-  if (!roi || roiEntry?.status === 'unavailable' || !isUsableRoi(roi)) {
+  if (!roi || roiEntry?.status === 'unavailable' || roi.quality?.valid === false || !isUsableRoi(roi)) {
     return createDecision({ reason: roiEntry?.reason || 'ROI 無法可靠建立。', roiIds: [roiId] })
   }
   const adapter = adapters?.[regionId]

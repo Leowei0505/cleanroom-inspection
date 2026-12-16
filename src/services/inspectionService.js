@@ -17,6 +17,7 @@ import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/foo
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
 import { classifyCurrentPptRegion, evaluateTeacherRegions } from './ai/teacherRegionEvaluationService.js'
 import { evaluateGarmentParts } from './ai/garmentPartsPreviewService.js'
+import { addDetectedFootRois } from './ai/footRoiFallbackService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -85,13 +86,23 @@ export async function runInspection(image, roiSet, options = {}) {
   const gloveYoloPromise = footDecisionMethod === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
+  let effectiveRoiSet = roiSet
+  if (roiSet?.partial && ['leftFoot', 'rightFoot'].some(id => !roiSet.mainRois?.some(roi => roi.id === id))) {
+    try {
+      const detection = await gloveYoloPromise
+      const width = image?.naturalWidth || image?.videoWidth || image?.width
+      const height = image?.naturalHeight || image?.videoHeight || image?.height
+      effectiveRoiSet = addDetectedFootRois(roiSet, decisionOptions.landmarks || footwearHybrid?.landmarks,
+        detection?.safetyShoeDetections?.filter(d => d.classId === YOLO_PPE_SHOE_CLASS_ID), width, height)
+    } catch { /* Keep unavailable feet for review when detection fails. */ }
+  }
   const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, ['hood', 'mask'].includes(regionId) ? (input) => classifyCurrentPptRegion(regionId, input.image, input.sourceImage, input.roi, decisionOptions.landmarks || footwearHybrid?.landmarks)
       : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
-        ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
+        ...input, roiSet: effectiveRoiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
       })
       : (input) => classifyDemoRegion(regionId, input, sourceHash, includeFootPatchDiagnostics, footDecisionMethod, footwearHybrid, footwearYoloPromise)]))
-  const result = await runInspectionDecision({ image, roiSet, ...decisionOptions, landmarks: decisionOptions.landmarks || footwearHybrid?.landmarks, adapters: { ...adapters, ...decisionOptions.adapters } })
+  const result = await runInspectionDecision({ image, ...decisionOptions, roiSet: effectiveRoiSet, landmarks: decisionOptions.landmarks || footwearHybrid?.landmarks, adapters: { ...adapters, ...decisionOptions.adapters } })
   result.timings.maskNoseClassifierMs = result.regions?.mask?.inferenceDetailMs ?? 0
   for (const regionId of regionIds) {
     const region = result.regions?.[regionId]

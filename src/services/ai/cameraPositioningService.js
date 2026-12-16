@@ -1,4 +1,4 @@
-import { createInspectionRoiSetFromPose, validateCompleteBody } from './roiService.js'
+import { createInspectionRoiSetFromPose, validatePoseAnchor } from './roiService.js'
 
 export const CAMERA_POSITIONING_CONFIG = Object.freeze({
   detectionIntervalMs: 250,
@@ -101,7 +101,7 @@ export function evaluateCameraPosition({ detections = [], pose = null, guideBox,
       poseAgeMs: Math.max(0, performance.now() - pose.timestamp),
     })
   }
-  const body = validateCompleteBody(pose.landmarks, { personBox: person })
+  const body = validatePoseAnchor(pose.landmarks, { personBox: person })
   if (!body.valid) return result('body_incomplete', '請讓全身進入畫面', 0, body.missing, person, { heightRatio, poseReason: body.reason })
   let roiSet
   try {
@@ -109,8 +109,8 @@ export function evaluateCameraPosition({ detections = [], pose = null, guideBox,
   } catch (error) {
     return result('roi_unavailable', '必要檢查區域無法建立，請調整站位', 0, error.missing || [], person, { heightRatio, roiError: error.reason || error.message })
   }
-  if (!roiSet.quality?.valid) return result('roi_unavailable', '必要檢查區域不完整，請調整站位', 0, [], person, { heightRatio, roiSet, roiQuality: roiSet.quality })
-  const landmarkOutside = importantLandmarkNames.some((name) => !insideExpandedBox(pose.landmarks[name], person, config.landmarkBoxTolerance))
+  const landmarkOutside = ['nose', 'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip'].some((name) =>
+    pose.landmarks[name]?.visibility >= .5 && !insideExpandedBox(pose.landmarks[name], person, config.landmarkBoxTolerance))
   if (landmarkOutside) return result('pose_person_mismatch', '無法確認站位，請重新調整', 0, [], person, { heightRatio })
 
   const centers = [...recentCenters, { x: centerX, y: centerY }].slice(-config.stableFramesRequired)

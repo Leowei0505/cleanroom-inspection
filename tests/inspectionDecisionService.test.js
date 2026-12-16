@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createFootRoisFromPose, createInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, inspectInspectionRoiQuality, ROI_CONFIG, validateCompleteBody } from '../src/services/ai/roiService.js'
+import { createFootRoisFromPose, createInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, inspectInspectionRoiQuality, ROI_CONFIG, validateCompleteBody, validatePoseAnchor } from '../src/services/ai/roiService.js'
 import { applyRoiCalibration } from '../src/services/ai/roiCalibrationService.js'
 import { ROI_CALIBRATION_EXPERIMENT_PARAMETERS, ROI_CALIBRATION_EXPERIMENT_VERSION } from '../src/config/roiCalibrationExperiment.js'
 import { COLLAR_ROI_CALIBRATION_VERSION, COLLAR_ROI_STYLES } from '../src/config/collarRoiCalibration.js'
 import { cropRoiImage, getRoiPixelBounds } from '../src/services/ai/roiCropService.js'
+import { addDetectedFootRois } from '../src/services/ai/footRoiFallbackService.js'
 import { getInspectionItemStatuses, getOverallInspectionStatus, hasExplicitInspectionItemStatuses, hasOnlyKnownInspectionStatuses } from '../src/services/inspectionPersistenceGuard.js'
 import {
   analyzeGlove,
@@ -42,6 +43,34 @@ const itemStatuses = (status) => Object.fromEntries(
   ['hood', 'mask', 'suit', 'gloves', 'shoes'].map((key) => [key, { status }]),
 )
 const createTestRoiSet = (landmarks = fullBodyLandmarks()) => createInspectionRoiSetFromPose(landmarks, { width: 800, height: 1400 })
+
+test('a low visibility heel does not block torso ROIs and the foot can use ankle and toe', () => {
+  const landmarks = fullBodyLandmarks()
+  landmarks.leftHeel.visibility = .2
+  assert.equal(validateCompleteBody(landmarks).valid, false)
+  assert.equal(validatePoseAnchor(landmarks).valid, true)
+  const rois = createTestRoiSet(landmarks)
+  assert.equal(rois.partial, true)
+  assert.equal(rois.subRois.collar.status, 'available')
+  assert.equal(rois.subRois.hood.status, 'available')
+  assert.ok(rois.mainRois.some(roi => roi.id === 'leftFoot'))
+
+  landmarks.leftFootIndex.visibility = .2
+  const withoutFoot = createTestRoiSet(landmarks)
+  assert.equal(withoutFoot.mainRois.some(roi => roi.id === 'leftFoot'), false)
+  assert.equal(withoutFoot.subRois.collar.status, 'available')
+})
+
+test('shoe detections can locate a foot near its visible ankle without assigning it twice', () => {
+  const landmarks = fullBodyLandmarks()
+  landmarks.leftHeel.visibility = .1
+  landmarks.leftFootIndex.visibility = .1
+  const rois = createTestRoiSet(landmarks)
+  const detection = { x: 360, y: 1220, width: 20, height: 60, confidence: .9 }
+  const updated = addDetectedFootRois(rois, landmarks, [detection], 800, 1400)
+  assert.equal(updated.mainRois.find(roi => roi.id === 'leftFoot')?.quality.reasonCode, 'shoe_detection_fallback')
+  assert.equal(updated.mainRois.filter(roi => roi.id === 'rightFoot').length, 1)
+})
 
  test('keeps six main dynamic ROIs and creates normalized, person-relative sub-ROIs', () => {
   const roiSet = createTestRoiSet()
@@ -247,13 +276,12 @@ test('crossed-arm posture forces a persistable glove NG result', () => {
   assert.equal(isPersistableInspectionDecision(result), true)
 })
 
-test('all unconfigured model regions fail closed as NG', async () => {
+test('unconfigured regions require review and cannot pass', async () => {
   const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
-  assert.equal(decision.status, 'NG')
+  assert.equal(decision.status, 'UNKNOWN')
   assert.equal(decision.timings.aiModelsConfigured, false)
-  assert.ok(Object.values(decision.items).every((item) => item.status === 'NG' && item.passed === false))
-  assert.ok(Object.values(decision.regions).every((region) => region.status !== 'UNKNOWN'))
-  assert.equal(isPersistableInspectionDecision(decision), true)
+  assert.ok(Object.values(decision.items).every((item) => item.status === 'UNKNOWN'))
+  assert.equal(isPersistableInspectionDecision(decision), false)
   assert.equal(isPersistableInspectionDecision({ status: 'UNKNOWN', items: {} }), false)
 })
 
@@ -318,7 +346,7 @@ test('left and right shoe decisions stay independent and NG remains NG alongside
   assert.equal(result.regions.rightFoot.classifierMethod, 'test-classifier')
 })
 
-test('missing or invalid foot ROI is treated as NG under the shoe fail-closed rule', async () => {
+test('missing or invalid foot ROI requires review', async () => {
   let rightAdapterCalls = 0
   const result = await analyzeShoe({
     image: { width: 200, height: 100 },
@@ -337,12 +365,12 @@ test('missing or invalid foot ROI is treated as NG under the shoe fail-closed ru
 
   assert.equal(rightAdapterCalls, 0)
   assert.equal(result.regions.leftFoot.status, 'PASS')
-  assert.equal(result.regions.rightFoot.status, 'NG')
-  assert.match(result.regions.rightFoot.reason, /依二分規則列為 NG/)
-  assert.equal(result.status, 'NG')
+  assert.equal(result.regions.rightFoot.status, 'UNKNOWN')
+  assert.equal(result.regions.rightFoot.reviewRequired, true)
+  assert.equal(result.status, 'UNKNOWN')
 })
 
-test('an UNKNOWN shoe classifier result is converted to NG for both feet', async () => {
+test('an UNKNOWN shoe classifier result remains available for review', async () => {
   const result = await analyzeShoe({
     image: { width: 200, height: 100 },
     roiSet: createTestRoiSet(),
@@ -356,10 +384,10 @@ test('an UNKNOWN shoe classifier result is converted to NG for both feet', async
     }),
   })
 
-  assert.equal(result.regions.leftFoot.status, 'NG')
-  assert.match(result.regions.leftFoot.reason, /信心不足.*依二分規則列為 NG/)
+  assert.equal(result.regions.leftFoot.status, 'UNKNOWN')
+  assert.match(result.regions.leftFoot.reason, /信心不足/)
   assert.equal(result.regions.rightFoot.status, 'PASS')
-  assert.equal(result.status, 'NG')
+  assert.equal(result.status, 'UNKNOWN')
 })
 
 test('zipper is not applicable and stays PASS when FullSuit fails', async () => {
@@ -387,8 +415,8 @@ test('manual simulations are never persistable; a complete real decision can be'
   assert.equal(isPersistableInspectionDecision(manual), false)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'PASS', items: itemStatuses('PASS') }), true)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', decisionMode: 'demo', overallStatus: 'PASS', items: itemStatuses('PASS') }), true)
-  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'NG', items: { ...itemStatuses('NG'), shoes: { status: 'UNKNOWN' } } }), true)
-  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'UNKNOWN', items: itemStatuses('UNKNOWN') }), true)
+  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'NG', items: { ...itemStatuses('NG'), shoes: { status: 'UNKNOWN' } } }), false)
+  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'UNKNOWN', items: itemStatuses('UNKNOWN') }), false)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'PASS', items: { ...itemStatuses('PASS'), gloves: { status: 'NG' } } }), false)
 })
 

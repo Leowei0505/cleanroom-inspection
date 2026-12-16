@@ -208,6 +208,9 @@
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ poseMessage }}</strong>
           <span v-if="poseState === 'failed'">{{ poseFailureHint }}</span>
+          <small v-if="debugViewEnabled && inspectionRoiSet?.partial && poseResult?.landmarks">
+            部分定位點可見度不足 · {{ validateCompleteBody(poseResult.landmarks).missing.map(name => `${name} ${Number(poseResult.landmarks[name]?.visibility || 0).toFixed(2)}`).join('、') }}
+          </small>
           <small v-if="debugViewEnabled && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
@@ -425,7 +428,7 @@ import {
 import { runInspection } from '../services/inspectionService'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
-import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validateCompleteBody } from '../services/ai/roiService'
+import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
 import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
 import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
@@ -705,6 +708,7 @@ const poseMessage = computed(() => {
   if (poseResult.value?.reason === 'multiple_people') return debugViewEnabled.value ? 'YOLO 框到多個人物，請一次拍攝一人' : '請一次拍攝一人，並讓全身完整入鏡'
   if (poseResult.value?.reason === 'posture_ng') return debugViewEnabled.value ? '雙手交叉，手套判定 NG' : '檢查姿勢未符合要求，請調整後重新拍攝'
   if (poseResult.value?.reason === 'posture_invalid') return '站姿不符合檢查需求，請調整後重拍'
+  if (poseResult.value?.reason === 'torso_visibility') return '肩膀或髖部定位不足，請調整站位'
   if (['pose_person_mismatch', 'low_visibility', 'landmark_out_of_frame', 'pose_insufficient', 'body_incomplete', 'roi_unavailable'].includes(poseResult.value?.reason)) {
     if (debugViewEnabled.value) return ({
       pose_person_mismatch: '已找到人物，但骨架位置和人物框不符',
@@ -1005,7 +1009,7 @@ async function runLivePositioningCycle(generation = positioningGeneration) {
       if (position.center) recentPersonCenters.push(position.center)
       else recentPersonCenters = []
       recentPersonCenters = recentPersonCenters.slice(-CAMERA_POSITIONING_CONFIG.stableFramesRequired)
-      const liveBodyValidation = livePoseResult.value?.detected ? validateCompleteBody(livePoseResult.value.landmarks, { personBox: smoothedPersonDetection }) : { valid: false, reason: 'pose_unavailable', missing: [] }
+      const liveBodyValidation = livePoseResult.value?.detected ? validatePoseAnchor(livePoseResult.value.landmarks, { personBox: smoothedPersonDetection }) : { valid: false, reason: 'pose_unavailable', missing: [] }
       livePositioning.value = {
         ...position,
         personCount: personDetections.length,
@@ -1270,7 +1274,7 @@ async function runPoseDetection(image) {
   const { personSegmentationMask, ...poseOutput } = result
   const personSourceSize = personDetection.sourceSize || result.sourceSize
   const rawPersonDetections = personDetection.personDetections || []
-  const poseBodyValidation = result.detected ? validateCompleteBody(result.landmarks) : null
+  const poseBodyValidation = result.detected ? validatePoseAnchor(result.landmarks) : null
   const alignedPersonDetections = poseBodyValidation?.valid
     ? filterPersonDetectionsForPose(rawPersonDetections, result.landmarks, personSourceSize)
     : rawPersonDetections
@@ -1325,7 +1329,7 @@ async function runPoseDetection(image) {
     return
   }
 
-  const validation = validateCompleteBody(result.landmarks, { personBox })
+  const validation = validatePoseAnchor(result.landmarks, { personBox })
   if (!validation.valid) {
     poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: validation.reason, validation }
     poseState.value = 'failed'
