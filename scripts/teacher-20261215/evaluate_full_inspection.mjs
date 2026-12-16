@@ -8,7 +8,7 @@ import os from 'node:os'
 const home = os.homedir()
 const manifest = JSON.parse(await readFile(path.join(home, 'Downloads/cleanroom-2026-12-15-labeled-split/manifest.json'), 'utf8'))
 const photos = manifest.photos.filter(p => p.personCount === 1).sort((a, b) => Number(b.split === 'test') - Number(a.split === 'test'))
-const output = path.join(home, 'Desktop/無塵一新版本/全域誤判率評估-v1')
+const output = path.join(home, 'Desktop/無塵一新版本/全域誤判率評估-v2')
 await mkdir(output, { recursive: true })
 const results = []
 let finish
@@ -46,6 +46,14 @@ for (let i = 0; i < photos.length; i++) {
       const roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize, {personBox: box})
       const result = await runInspection(bitmap, roiSet, {sourceBlob: file, footwearHybrid: {landmarks: pose.landmarks, personMask: pose.personSegmentationMask, personBox: box}})
       record.items = Object.fromEntries(Object.entries(result.items).map(([k,v]) => [k, {status:v.status, reason:v.reason}]))
+      record.regions = Object.fromEntries(Object.entries(result.regions).map(([k,v]) => [k, {
+        status:v.status, score:v.score, method:v.method, reason:v.reason,
+        garmentType:v.garmentType,
+        reasonCode:v.analysisEvidence?.gloveClassifier?.reasonCode,
+        wristEvidence:v.analysisEvidence?.gloveClassifier?.wristEvidence,
+        palmFingerSkinRatio:v.analysisEvidence?.gloveClassifier?.palmFingerSkinRatio,
+      }]))
+      record.garmentType = result.items.suit.garmentType
       record.overall = result.overallStatus || result.status
     }
   } catch (error) { record.reason = String(error?.message || error) }

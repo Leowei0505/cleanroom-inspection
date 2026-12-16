@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 
-const dir = path.join(os.homedir(), 'Desktop/無塵一新版本/全域誤判率評估-v1')
+const dir = path.join(os.homedir(), 'Desktop/無塵一新版本', process.argv[2] || '全域誤判率評估-v1')
 const rows = JSON.parse(await readFile(path.join(dir, 'results.json'), 'utf8'))
 // Apply the same crossed-arms override used by InspectionView to earlier raw records.
 for (const row of rows) {

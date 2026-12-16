@@ -315,6 +315,17 @@
           </li>
         </ol>
 
+        <section v-if="inspectionState === 'result' && inspectionTrial" class="classifier-result" aria-label="改善方案試用">
+          <h3>改善方案 <small>試用比對</small></h3>
+          <small>整體 · {{ statusLabel(inspectionTrial.overall) }}</small>
+          <small>無塵衣 · {{ statusLabel(inspectionTrial.suit) }}　手套 · {{ statusLabel(inspectionTrial.gloves) }}</small>
+          <small v-for="(part, id) in inspectionTrial.suitParts" :key="id">
+            {{ garmentPartNames[id] || id }} · {{ statusLabel(part.status) }} · {{ Number.isFinite(part.score) ? part.score.toFixed(3) : '—' }}
+          </small>
+          <small>衣物分數 0.8 至 0.99 待覆核，掌指僅有膚色疑慮時待覆核。袖口連續疑似露膚仍判 NG。</small>
+          <small>試用結果供比較，正式檢查與儲存沿用上方結果。</small>
+        </section>
+
         <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" aria-label="無塵衣部位比對">
           <h3>無塵衣部位 <small>新版比對</small></h3>
           <small>衣襟樣式、衣襟與領口顯示候選結果。結果供核對，不影響上方正式判定。</small>
@@ -446,6 +457,7 @@ import {
   switchCamera as switchCameraPreview,
 } from '../services/imageSourceService'
 import { runInspection } from '../services/inspectionService'
+import { createInspectionTrial } from '../services/ai/inspectionTrialService.js'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
@@ -487,6 +499,7 @@ const inspectionState = ref('idle')
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
+const inspectionTrial = computed(() => createInspectionTrial(inspectionResult.value))
 const regionCropReviews = computed(() => {
   if (!debugViewEnabled.value || inspectionState.value !== 'result') return []
   const source = selectedImage.value?.drawable
