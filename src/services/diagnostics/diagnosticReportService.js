@@ -286,6 +286,7 @@ function serializeDecision(decision) {
     method: decision?.source === 'manual_simulation' ? 'manual_simulation' : decision?.method || null,
     decisionMode: decision?.decisionMode || null,
     baselineDecision: decision?.baselineDecision || null,
+    teacherRegionEvaluation: decision?.teacherRegionEvaluation || null,
     yoloPoseFusion: decision?.yoloPoseFusion || null,
     classifierMethod: decision?.classifierMethod || null,
     thresholdVersion: decision?.thresholdVersion || null,

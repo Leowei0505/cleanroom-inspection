@@ -312,6 +312,16 @@
           </li>
         </ol>
 
+        <section v-if="inspectionState === 'result' && inspectionResult?.teacherRegionEvaluation" class="classifier-result" aria-label="新版區域模型結果">
+          <h3>新版區域模型 <small>比對結果</small></h3>
+          <small>以下為原始 PPT 訓練模型的判讀。正式檢查結果顯示於上方。</small>
+          <small v-for="(region, id) in inspectionResult.teacherRegionEvaluation.regions" :key="id">
+            {{ teacherRegionNames[id] || id }} · {{ statusLabel(region.status) }}
+            <template v-if="Number.isFinite(region.score)"> · 分數 {{ region.score.toFixed(3) }} / 門檻 {{ region.threshold.toFixed(3) }}</template>
+            <template v-else-if="region.reason"> · {{ region.reason }}</template>
+          </small>
+        </section>
+
         <section v-if="debugViewEnabled && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" aria-label="頭套研究結果">
           <h3>頭套辨識 <small>新辨識方式建置中</small></h3>
           <p>判定結果：<b>無法判定</b></p>
@@ -429,6 +439,12 @@ import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays
 import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+const teacherRegionNames = {
+  head: '頭部', hood: '頭套', mask: '口罩', chest: '胸部', fullSuit: '無塵衣',
+  upperGarment: '上身', lowerGarment: '下身', collar: '領口', zipper: '前襟',
+  leftSleeve: '左袖', rightSleeve: '右袖', leftHand: '左手套', rightHand: '右手套',
+  leftFoot: '左鞋套', rightFoot: '右鞋套',
+}
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })

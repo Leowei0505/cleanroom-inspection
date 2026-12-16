@@ -15,6 +15,7 @@ import { classifyGloveRoi } from './ai/gloveClassifierService.js'
 import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
 import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/footwearRoiClassifierMath.js'
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
+import { classifyCurrentPptRegion, evaluateTeacherRegions } from './ai/teacherRegionEvaluationService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -83,8 +84,7 @@ export async function runInspection(image, roiSet, options = {}) {
   const gloveYoloPromise = footDecisionMethod === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
-  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, regionId === 'mask' ? classifyMaskMouthCoverageRoi
-    : regionId === 'hood' ? (input) => classifyHeadwearRoi({ ...input, sourceImage: input.sourceImage, personBox: footwearHybrid?.personBox, sourceHash })
+  const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, ['hood', 'mask'].includes(regionId) ? (input) => classifyCurrentPptRegion(regionId, input.image, input.sourceImage, input.roi, decisionOptions.landmarks || footwearHybrid?.landmarks)
       : ['fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve'].includes(regionId) ? (input) => classifyCleanroomGarmentRoi(input.image, regionId, input.pixelBounds)
       : regionId === 'leftHand' || regionId === 'rightHand' ? (input) => classifyGloveRoi({
         ...input, roiSet, landmarks: footwearHybrid?.landmarks, detectionPromise: gloveYoloPromise,
@@ -105,11 +105,12 @@ export async function runInspection(image, roiSet, options = {}) {
   }
   return {
     ...result,
+    teacherRegionEvaluation: await evaluateTeacherRegions(image, roiSet, decisionOptions.landmarks || footwearHybrid?.landmarks),
     footDecisionMethod,
     decisionMode: 'demo',
     classifierMethod: footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER
-      ? `${DEMO_CLASSIFIER_METHOD}; shoes: Pose ROI ResNet18 direct classifier; mask: YOLO mask detection + Pose mouth coverage`
-      : `${DEMO_CLASSIFIER_METHOD}; mask: YOLO mask detection + Pose mouth coverage`,
+      ? `${DEMO_CLASSIFIER_METHOD}; shoes: Pose ROI ResNet18 direct classifier; mask: current PPT MobileNetV3 linear classifier`
+      : `${DEMO_CLASSIFIER_METHOD}; mask: current PPT MobileNetV3 linear classifier`,
     thresholdVersion: DEMO_THRESHOLD_VERSION,
     referenceVersion: DEMO_REFERENCE_VERSION,
     thresholds: Object.fromEntries(Object.entries(thresholds).map(([id, config]) => [id, id === 'mask' ? {

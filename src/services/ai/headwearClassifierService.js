@@ -165,11 +165,8 @@ export function predictHeadwearPassProbability(classifier, embedding) {
   const similarities = classifier.gallery.map((item) => {
     let dot = 0
     for (let index = 0; index < FEATURE_SIZE; index += 1) dot += embedding[index] / norm * item.embedding[index]
-    if (item.label === 'PASS' && Number.isFinite(item.confirmedPassOverrideSimilarity)
-      && dot >= item.confirmedPassOverrideSimilarity) return { similarity: dot, pass: 1, confirmedOverride: true }
     return { similarity: dot, pass: item.label === 'PASS' ? 1 : 0 }
   }).sort((a, b) => b.similarity - a.similarity).slice(0, classifier.k)
-  if (similarities.some((item) => item.confirmedOverride)) return 1
   const max = similarities[0].similarity
   let passWeight = 0
   let totalWeight = 0
