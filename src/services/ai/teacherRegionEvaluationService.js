@@ -1,10 +1,11 @@
 import { inferMobileNetEmbeddingFromImage } from './mobilenetFeatureService.js'
 import { cropRoiImage } from './roiCropService.js'
 import { getTeacherMaskRoi } from './teacherMaskCropService.js'
+import { getTeacherGarmentFrontRoi } from './teacherGarmentFrontCrop.js'
 
 const files = import.meta.glob('../../assets/models/teacher-regions-v1/*-candidate.json', { eager: true, import: 'default' })
 const models = Object.fromEntries(Object.values(files).map(model => [model.region, model]))
-export const TEACHER_REGION_VERSION = 'teacher-20261215-original-ppt-regions-v4-mask-tight-crop'
+export const TEACHER_REGION_VERSION = 'teacher-20261215-v5-garment-front'
 
 export function scoreTeacherRegion(model, embedding) {
   if (model?.featureDimension !== 576 || !Array.isArray(model.weights) || model.weights.length !== 576
@@ -18,7 +19,14 @@ export function scoreTeacherRegion(model, embedding) {
 
 export async function classifyCurrentPptRegion(id, image, sourceImage, roi, landmarks) {
   const model = models[id]
-  if (!['hood', 'mask'].includes(id) || !model) throw new Error('缺少頭套或口罩模型。')
+  if (!['hood', 'mask', 'garmentFront'].includes(id) || !model) throw new Error('缺少部位模型。')
+  if (id === 'garmentFront') {
+    const width = sourceImage?.naturalWidth || sourceImage?.videoWidth || sourceImage?.width
+    const height = sourceImage?.naturalHeight || sourceImage?.videoHeight || sourceImage?.height
+    const front = getTeacherGarmentFrontRoi(landmarks, width, height)
+    if (!front) return { status: 'UNKNOWN', reason: '肩膀定位不足，無法裁切衣襟。' }
+    image = cropRoiImage(sourceImage, front).image
+  }
   if (id === 'hood' && sourceImage && roi) {
     const x = Math.max(0, roi.x - roi.width * 0.22)
     const y = Math.max(0, roi.y - roi.height * 0.32)
@@ -57,6 +65,19 @@ export async function evaluateTeacherRegions(image, roiSet, landmarks) {
   }
   // Run in sequence to avoid competing for the shared MobileNet inference session.
   for (const [id, model] of Object.entries(models)) {
+    if (id === 'garmentFront') {
+      try {
+        const width = image.naturalWidth || image.videoWidth || image.width
+        const height = image.naturalHeight || image.videoHeight || image.height
+        const roi = getTeacherGarmentFrontRoi(landmarks, width, height)
+        if (!roi) throw new Error('肩膀定位不足。')
+        const feature = await inferMobileNetEmbeddingFromImage(cropRoiImage(image, roi).image, { includeLocalFeatures: false })
+        results[id] = scoreTeacherRegion(model, feature.embedding)
+      } catch (error) {
+        results[id] = { status: 'UNKNOWN', reason: String(error?.message || error) }
+      }
+      continue
+    }
     const roi = entries.get(id)
     if (!roi || roi.quality?.valid === false) {
       results[id] = { status: 'UNKNOWN', reason: '區域定位不足。' }

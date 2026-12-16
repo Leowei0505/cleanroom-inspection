@@ -139,12 +139,12 @@ export async function analyzeMask({ image, roiSet, adapters = {}, cropper = crop
 }
 
 export async function analyzeSuit({ image, roiSet, adapters = {}, cropper = cropRoiImage } = {}) {
-  const [fullSuit, collar, leftSleeve, rightSleeve] = await Promise.all([
+  const [fullSuit, collar] = await Promise.all([
     runRegionAdapter('fullSuit', image, roiSet?.subRois?.fullSuit, adapters, cropper),
     runRegionAdapter('collar', image, roiSet?.subRois?.collar, adapters, cropper),
-    runRegionAdapter('leftSleeve', image, roiSet?.subRois?.leftSleeve, adapters, cropper),
-    runRegionAdapter('rightSleeve', image, roiSet?.subRois?.rightSleeve, adapters, cropper),
   ])
+  const leftSleeve = createDecision({ status: 'PASS', method: 'not_applicable', reason: '左袖不列入無塵衣判定。', roiIds: ['leftSleeve'] })
+  const rightSleeve = createDecision({ status: 'PASS', method: 'not_applicable', reason: '右袖不列入無塵衣判定。', roiIds: ['rightSleeve'] })
   const type = fullSuit.garmentType
   const upperGarment = type === 'ONE_PIECE'
     ? createDecision({ status: 'PASS', method: 'not_applicable', reason: '連身式無塵衣以整件衣身判斷。', roiIds: ['upperGarment'] })
@@ -159,7 +159,7 @@ export async function analyzeSuit({ image, roiSet, adapters = {}, cropper = crop
     ? [fullSuit]
     : type === 'TWO_PIECE' ? [upperGarment] : [fullSuit, upperGarment]
   const zipper = createDecision({ status: 'PASS', method: 'not_applicable', reason: '拉鍊／扣子不列入無塵衣判定。', roiIds: ['zipper'] })
-  const combined = combineRelatedDecisions([...garmentBodyDecisions, collar, leftSleeve, rightSleeve], '無塵衣型態、衣身、領口或袖子未能全部確認通過。')
+  const combined = combineRelatedDecisions([...garmentBodyDecisions, collar], '無塵衣型態、衣身或領口未能全部確認通過。')
   return {
     ...combined,
     garmentType: type,

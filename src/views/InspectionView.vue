@@ -440,6 +440,7 @@ import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const teacherRegionNames = {
+    garmentFront: '衣襟候選',
   head: '頭部', hood: '頭套', mask: '口罩', chest: '胸部', fullSuit: '無塵衣',
   upperGarment: '上身', lowerGarment: '下身', collar: '領口', zipper: '前襟',
   leftSleeve: '左袖', rightSleeve: '右袖', leftHand: '左手套', rightHand: '右手套',

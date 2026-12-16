@@ -443,6 +443,23 @@ test('normalized ROI crop maps to image pixels and preserves its aspect ratio', 
   assert.deepEqual(drawCalls[0].slice(1), [50, 20, 100, 30, 0, 0, 100, 30])
 })
 
+test('sleeves do not affect garment decisions or invoke sleeve classifiers', async () => {
+  const roiSet = createTestRoiSet()
+  const result = await analyzeSuit({
+    image: { width: 800, height: 1400 }, roiSet,
+    adapters: {
+      fullSuit: async () => ({ status: 'PASS', garmentType: 'ONE_PIECE' }),
+      collar: async () => ({ status: 'PASS' }),
+      leftSleeve: async () => { throw new Error('Sleeve classifier must not run') },
+      rightSleeve: async () => { throw new Error('Sleeve classifier must not run') },
+    },
+    cropper: async (sourceImage, roi) => ({ image: {}, sourceSize: { width: 800, height: 1400 }, pixelBounds: getRoiPixelBounds(roi, 800, 1400) }),
+  })
+  assert.equal(result.status, 'PASS')
+  assert.equal(result.regions.leftSleeve.method, 'not_applicable')
+  assert.equal(result.regions.rightSleeve.method, 'not_applicable')
+})
+
 test('adapter crop and inference timings are returned separately', async () => {
   const roiSet = createTestRoiSet()
   const adapters = Object.fromEntries(
