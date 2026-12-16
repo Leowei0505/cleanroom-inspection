@@ -16,6 +16,7 @@ import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
 import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/footwearRoiClassifierMath.js'
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
 import { classifyCurrentPptRegion, evaluateTeacherRegions } from './ai/teacherRegionEvaluationService.js'
+import { evaluateGarmentParts } from './ai/garmentPartsPreviewService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -106,6 +107,7 @@ export async function runInspection(image, roiSet, options = {}) {
   return {
     ...result,
     teacherRegionEvaluation: await evaluateTeacherRegions(image, roiSet, decisionOptions.landmarks || footwearHybrid?.landmarks),
+    garmentPartsPreview: await evaluateGarmentParts(image, decisionOptions.landmarks || footwearHybrid?.landmarks),
     footDecisionMethod,
     decisionMode: 'demo',
     classifierMethod: footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER

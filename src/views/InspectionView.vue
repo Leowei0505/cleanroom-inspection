@@ -312,6 +312,16 @@
           </li>
         </ol>
 
+        <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" aria-label="無塵衣部位比對">
+          <h3>無塵衣部位 <small>新版比對</small></h3>
+          <small>衣襟與領口顯示候選判讀。衣身與腰胯顯示合格照片相似度。結果供核對，不影響上方正式判定。</small>
+          <small v-for="(part, id) in inspectionResult.garmentPartsPreview" :key="id">
+            {{ garmentPartNames[id] }} · {{ part.referenceOnly ? '合格參考' : statusLabel(part.status) }}
+            <template v-if="Number.isFinite(part.score)"> · {{ part.referenceOnly ? '相似度' : '分數' }} {{ part.score.toFixed(3) }} / 門檻 {{ part.threshold.toFixed(3) }}</template>
+            <template v-else-if="part.reason"> · {{ part.reason }}</template>
+          </small>
+        </section>
+
         <section v-if="inspectionState === 'result' && inspectionResult?.teacherRegionEvaluation" class="classifier-result" aria-label="新版區域模型結果">
           <h3>新版區域模型 <small>比對結果</small></h3>
           <small>以下為原始 PPT 訓練模型的判讀。正式檢查結果顯示於上方。</small>
@@ -439,6 +449,7 @@ import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays
 import '../assets/styles/InspectionView.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+const garmentPartNames = { front: '衣襟', collar: '領口', body: '衣身', waist: '腰胯' }
 const teacherRegionNames = {
     garmentFront: '衣襟候選',
   head: '頭部', hood: '頭套', mask: '口罩', chest: '胸部', fullSuit: '無塵衣',
