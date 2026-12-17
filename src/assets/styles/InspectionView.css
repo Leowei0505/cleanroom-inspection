@@ -72,6 +72,12 @@
 .inspection-view-mode { display:inline-flex; padding:3px; border:1px solid var(--line); border-radius:9px; background:#f5f8f7; }
 .inspection-view-mode button { min-height:30px; padding:4px 10px; border:0; border-radius:6px; background:transparent; color:#657a73; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; }
 .inspection-view-mode .inspection-view-mode__button--active { background:#176f60; color:#fff; }
+.classifier-version-switch { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 12px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:#f8faf9; }
+.classifier-version-switch > span { margin-right:2px; color:#52645e; font-size:12px; font-weight:700; }
+.classifier-version-switch button { min-height:32px; padding:5px 11px; border:1px solid var(--line); border-radius:7px; background:#fff; color:#52645e; font-family:inherit; font-size:12px; font-weight:600; line-height:1.2; cursor:pointer; }
+.classifier-version-switch button.classifier-version-switch__button--active { border-color:#176f60; background:#176f60; color:#fff; }
+.classifier-version-switch button:disabled { opacity:.6; cursor:wait; }
+.classifier-version-switch small { flex-basis:100%; color:#9a5a20; font-size:11px; line-height:1.4; }
 
 .camera-state {
   display:flex;
@@ -432,6 +438,7 @@
   .camera-heading-tools { gap:7px; }
   .camera-state { font-size:11px; }
   .inspection-view-mode button { min-height:28px; padding-inline:8px; }
+  .classifier-version-switch { gap:6px; padding:8px; }
 }
 
 .inspection-overlay-mode-button {
