@@ -336,6 +336,13 @@
 
         <section v-if="debugViewEnabled && (inspectionResult?.precisionV3 || inspectionResult?.precisionV4Preview)" class="classifier-result">
           <h3>{{ inspectionResult.precisionV4Preview ? 'V4 試用判定證據' : 'V3 判定證據' }}</h3>
+          <small v-if="inspectionResult.precisionV4Preview && inspectionResult.timings">
+            完整判定 {{ Math.round(inspectionResult.timings.endToEndMs) }} ms ·
+            Pose {{ Math.round(inspectionResult.timings.poseInferenceMs || 0) }} ms ·
+            裁切 {{ Math.round(inspectionResult.timings.classifierStages?.cropMs || 0) }} ms ·
+            色彩 {{ Math.round(inspectionResult.timings.classifierStages?.colorMs || 0) }} ms ·
+            MobileNet {{ Math.round(inspectionResult.timings.classifierStages?.mobileMs || 0) }} ms
+          </small>
           <small v-for="(entry, name) in (inspectionResult.precisionV4Preview || inspectionResult.precisionV3).evidence" :key="name">
             {{ name }} · {{ entry.model }} · 分數差 {{ entry.margin.toFixed(3) }} · {{ entry.ruleAdjusted ? '規則或可見度調整' : '模型判定' }}
           </small>
@@ -1563,8 +1570,8 @@ async function runFormalInspection() {
     inspectionResult.value = result
     inspectionState.value = 'result'
     await nextTick()
-    result.timings.uiUpdateMs = Math.round((performance.now() - uiUpdateStart) * 10) / 10
-    result.timings.endToEndMs = pipelineStartedAt.value === null
+    inspectionResult.value.timings.uiUpdateMs = Math.round((performance.now() - uiUpdateStart) * 10) / 10
+    inspectionResult.value.timings.endToEndMs = pipelineStartedAt.value === null
       ? Math.round((performance.now() - resultStart) * 10) / 10
       : Math.round((performance.now() - pipelineStartedAt.value) * 10) / 10
     recordDiagnosticDecision(result, { uiUpdateMs: result.timings.uiUpdateMs, totalProcessingMs: result.timings.endToEndMs })
