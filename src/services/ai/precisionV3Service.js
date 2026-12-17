@@ -27,7 +27,7 @@ function patch(image,box,flip=false) {
   ctx.drawImage(image,l,t,r-l,b-t,0,0,224,224)
   return c
 }
-function crops(image,raw) {
+function crops(image,raw,viewKeys=keys) {
   const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
   if(!raw?.length || raw.length<33) throw Error('V3 無法取得人體定位')
   const p=raw.map(q=>[q.x*w,q.y*h]), s=mix(p[11],p[12]), hip=mix(p[23],p[24])
@@ -79,7 +79,7 @@ function crops(image,raw) {
     const lo=[0,1].map(k=>Math.min(...foot.map(a=>a[k]))), hi=[0,1].map(k=>Math.max(...foot.map(a=>a[k])))
     box('shoe'+side,add(mix(lo,hi),[0,.05*span]),Math.max(.50*span,hi[0]-lo[0]+.25*span),Math.max(.60*span,hi[1]-lo[1]+.27*span))
   }
-  return { views: Object.fromEntries(keys.map(k=>[k,patch(image,boxes[k],k.endsWith('R'))])), boxes, width:w, height:h }
+  return { views: Object.fromEntries(viewKeys.map(k=>[k,patch(image,boxes[k],k.endsWith('R'))])), boxes, width:w, height:h }
 }
 function hsv(r,g,b){
   const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min
@@ -138,9 +138,7 @@ export function classifyPrecisionV4PptTest(image,raw,{legacyRules=false}={}){
   return classifyPrecision('v4-ppt-test', image, raw, legacyRules)
 }
 async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
-  const start=performance.now(), cropStart=performance.now()
-  const { views, boxes, width, height }=crops(image,raw)
-  const timings={cropMs:performance.now()-cropStart}
+  const start=performance.now()
   if(!headsPromises.has(version)) headsPromises.set(version,fetch(import.meta.env.BASE_URL+'models/precision-'+version+'/heads.json').then(r=>{if(!r.ok)throw Error(version.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(version);throw e}))
   const heads=await headsPromises.get(version), colors={}, features={}
   const requiredKeys=new Set()
@@ -149,8 +147,12 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
     for(const local of head.local)for(const k of local.ks)requiredKeys.add(k)
     if(head.style)requiredKeys.add('style')
   }
+  const viewKeys=version.startsWith('v4')?[...requiredKeys]:keys
+  const cropStart=performance.now()
+  const { views, boxes, width, height }=crops(image,raw,viewKeys)
+  const timings={cropMs:performance.now()-cropStart}
   const colorStart=performance.now()
-  for(const k of (version.startsWith('v4')?requiredKeys:keys))colors[k]=signals(views[k])
+  for(const k of viewKeys)colors[k]=signals(views[k])
   timings.colorMs=performance.now()-colorStart
   for(const name of (version.startsWith('v4')?['mobile']:['efficient','dino','mobile'])){
     const modelStart=performance.now()
