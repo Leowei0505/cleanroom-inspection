@@ -56,6 +56,7 @@ export async function classifyFootwearRoiImage(image, pixelBounds) {
   }
 }
 
+export { initializeSession as preloadFootwear }
 async function initializeSession() {
   if (!sessionPromise) {
     sessionPromise = createSession().catch((error) => {

@@ -1,0 +1,192 @@
+import * as ort from 'onnxruntime-web'
+import { applyV3Policy } from './precisionV3Policy'
+import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
+
+const parts = {
+  '頭套':['cap','fringe','earL','earR'], '口罩':['mask','nose'],
+  '手套':['wristL','wristR','handL','handR'], '鞋套':['shoeL','shoeR'],
+  '無塵衣':['style','collar','placket'],
+}
+const keys = Object.values(parts).flat()
+const sessions = new Map()
+let headsPromise
+const norm = a => { const d = Math.max(1e-7, Math.sqrt(a.reduce((s,x)=>s+x*x,0))); return Float32Array.from(a,x=>x/d) }
+const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0)
+const add = (a,b,t=1) => [a[0]+b[0]*t,a[1]+b[1]*t]
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1]]
+const mul = (a,t) => [a[0]*t,a[1]*t]
+const mix = (a,b,t=.5) => add(mul(a,1-t),b,t)
+const length = a => Math.hypot(...a)
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x))
+const canvas = (w,h) => { const c=document.createElement('canvas'); c.width=w;c.height=h;return c }
+function patch(image,box,flip=false) {
+  const c=canvas(224,224), ctx=c.getContext('2d')
+  const [l,t,r,b]=box
+  if(flip){ctx.translate(224,0);ctx.scale(-1,1)}
+  ctx.drawImage(image,l,t,r-l,b-t,0,0,224,224)
+  return c
+}
+function crops(image,raw) {
+  const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
+  if(!raw?.length || raw.length<33) throw Error('V3 無法取得人體定位')
+  const p=raw.map(q=>[q.x*w,q.y*h]), s=mix(p[11],p[12]), hip=mix(p[23],p[24])
+  const span=length(sub(p[11],p[12])), eyes=mix(p[2],p[5]), nose=p[0]
+  const e=clamp(length(sub(p[2],p[5])),span*.17,span*.29), center=mix(nose,eyes,.6)
+  const boxes={}
+  function box(k,pt,dx,dy){
+    const b=[Math.max(0,Math.round(pt[0]-dx/2)),Math.max(0,Math.round(pt[1]-dy/2)),Math.min(w,Math.round(pt[0]+dx/2)),Math.min(h,Math.round(pt[1]+dy/2))]
+    if(b[2]-b[0]<=10 || b[3]-b[1]<=10) throw Error('V3 裁切範圍不足')
+    boxes[k]=b
+  }
+  box('cap',add(eyes,[0,-.94*e]),3.48*e,2.85*e)
+  box('fringe',add(eyes,[0,-.67*e]),2.46*e,1.39*e)
+  box('nose',[nose[0],eyes[1]+.41*e],1.91*e,1.30*e)
+  box('mask',add(center,[0,.68*e]),2.51*e,1.95*e)
+  const neck=[s[0]*.65+eyes[0]*.35,s[1]]
+  box('style',add(neck,[0,.16*span]),1.36*span,.96*span)
+  box('collar',add(neck,[0,.055*span]),.85*span,.73*span)
+  box('placket',add(neck,sub(hip,s),.28),.49*span,.62*(hip[1]-s[1]))
+  for(let j=0;j<2;j++){
+    const side='LR'[j], ear=p[7+j]
+    box('ear'+side,[ear[0]+(j===0?.19:-.19)*e,eyes[1]+.57*e],1.27*e,2.87*e)
+    const wrist=p[15+j], tips=mul(add(add(p[17+j],p[19+j]),p[21+j]),1/3)
+    const v=sub(tips,wrist), dir=mul(v,1/Math.max(length(v),1))
+    let guess=add(wrist,dir,.11*span)
+    if(raw[15+j].visibility<.8 && v[1]>0) guess[1]+=.09*span
+    // Sample the same forearm search strip used by the training cropper.
+    const tmp=canvas(1,1), ctx=tmp.getContext('2d',{willReadFrequently:true})
+    const full=canvas(w,h), fc=full.getContext('2d',{willReadFrequently:true});fc.drawImage(image,0,0,w,h)
+    const pix=fc.getImageData(0,0,w,h).data
+    const blue=[]
+    for(let i=0;i<36;i++){
+      let count=0
+      for(let z=0;z<15;z++){
+        const pt=add(add(guess,dir,span*(-.23+.55*i/35)),[-dir[1],dir[0]],span*(-.08+.16*z/14))
+        const x=Math.round(pt[0]),y=Math.round(pt[1]),idx=(y*w+x)*4
+        if(x>=0&&x<w&&y>=0&&y<h){const [H,S,V]=hsv(pix[idx],pix[idx+1],pix[idx+2]); if(H>184&&H<312&&S>65/255&&V>35/255)count++}
+      }
+      blue.push(count/15)
+    }
+    let best=0,at=0
+    for(let i=0;i<32;i++)if(blue[i+4]-blue[i]>best){best=blue[i+4]-blue[i];at=i+2}
+    if(best>.48)guess=add(guess,dir,span*(-.23+.55*at/35))
+    const bent=wrist[1]-p[13+j][1]<.36*span || v[1]<0
+    if(bent)guess=mix(guess,wrist)
+    box('wrist'+side,guess,(bent?.83:.55)*span,(bent?.83:.55)*span)
+    box('hand'+side,add(guess,dir,.16*span),(bent?.94:.76)*span,(bent?.97:.82)*span)
+    const foot=[p[27+j],p[29+j],p[31+j]]
+    const lo=[0,1].map(k=>Math.min(...foot.map(a=>a[k]))), hi=[0,1].map(k=>Math.max(...foot.map(a=>a[k])))
+    box('shoe'+side,add(mix(lo,hi),[0,.05*span]),Math.max(.50*span,hi[0]-lo[0]+.25*span),Math.max(.60*span,hi[1]-lo[1]+.27*span))
+  }
+  return { views: Object.fromEntries(keys.map(k=>[k,patch(image,boxes[k],k.endsWith('R'))])), boxes, width:w, height:h }
+}
+function hsv(r,g,b){
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min
+  let h=0
+  if(d) h=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4
+  return [(h*60+360)%360,max?d/max:0,max/255]
+}
+function signals(c){
+  const small=canvas(64,64),ctx=small.getContext('2d',{willReadFrequently:true});ctx.drawImage(c,0,0,64,64)
+  const d=ctx.getImageData(0,0,64,64).data, vals=Array.from({length:6},()=>new Float32Array(4096)), yv=new Float32Array(4096)
+  for(let i=0;i<4096;i++){
+    const [r,g,b]=d.subarray(i*4,i*4+3),[h,s,v]=hsv(r,g,b)
+    const y=.299*r+.587*g+.114*b,cr=(r-y)*.713+128,cb=(b-y)*.564+128
+    yv[i]=y
+    vals[0][i]=+(cr>137&&cr<185&&cb<129&&cb>70&&y>40)
+    vals[1][i]=+(h>170&&h<300&&s>65/255)
+    vals[2][i]=+(y<68)
+    vals[4][i]=+(s>60/255);vals[5][i]=y/255
+  }
+  // Approximate Canny edge magnitude with a Sobel threshold.
+  for(let y=1;y<63;y++)for(let x=1;x<63;x++){
+    let i=y*64+x
+    vals[3][i]=+(Math.abs(yv[i+1]-yv[i-1])+Math.abs(yv[i+64]-yv[i-64])>45)
+  }
+  const out=[]
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++)for(const a of vals){
+    let n=0;for(let j=0;j<16;j++)for(let i=0;i<16;i++)n+=a[(y*16+j)*64+x*16+i]
+    out.push(n/256)
+  }
+  for(const a of vals){let max=0;for(let y=0;y<64;y++){let n=0;for(let x=0;x<64;x++)n+=a[y*64+x];max=Math.max(max,n/64)}out.push(max)}
+  for(const a of vals){let max=0;for(let x=0;x<64;x++){let n=0;for(let y=0;y<64;y++)n+=a[y*64+x];max=Math.max(max,n/64)}out.push(max)}
+  return norm(out)
+}
+function tensor(c){
+  const d=c.getContext('2d').getImageData(0,0,224,224).data
+  const out=new Float32Array(3*224*224),mean=[.485,.456,.406],std=[.229,.224,.225]
+  for(let i=0;i<224*224;i++)for(let k=0;k<3;k++)out[k*224*224+i]=(d[i*4+k]/255-mean[k])/std[k]
+  return new ort.Tensor('float32',out,[1,3,224,224])
+}
+async function session(name){
+  if(!sessions.has(name)){
+    const base=import.meta.env.BASE_URL || '/'
+    ort.env.wasm.wasmPaths={mjs:new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs',import.meta.url).href,wasm:base+'onnxruntime/ort-wasm-simd-threaded.wasm'}
+    ort.env.wasm.numThreads=1
+    sessions.set(name,ort.InferenceSession.create(base+'models/precision-v3/'+name+'.onnx',{executionProviders:['wasm']}).catch(e=>{sessions.delete(name);throw e}))
+  }
+  return sessions.get(name)
+}
+function matrix(ks,ratio,features,colors){
+  let a=[]
+  for(const k of ks){a.push(...features[k]); if(ratio)for(const x of colors[k])a.push(x*ratio)}
+  return norm(a)
+}
+export async function classifyPrecisionV3(image,raw){
+  const start=performance.now(), { views, boxes, width, height }=crops(image,raw)
+  headsPromise ||= fetch(import.meta.env.BASE_URL+'models/precision-v3/heads.json').then(r=>{if(!r.ok)throw Error('V3 模型載入失敗');return r.json()}).catch(e=>{headsPromise=null;throw e})
+  const heads=await headsPromise, colors={}, features={}
+  for(const k of keys)colors[k]=signals(views[k])
+  for(const name of ['efficient','dino','mobile']){
+    const needed=new Set()
+    for(const head of Object.values(heads))if(head.name===name){
+      head.ks.forEach(k=>needed.add(k))
+      for(const local of head.local)for(const k of local.ks)needed.add(k)
+      if(head.style)needed.add('style')
+    }
+    if(name==='mobile'){
+      const sess=await initializeMobileNetFeatureExtractor()
+      // Use the same normalized input as the Python encoder.
+      for(const k of needed){const r=await sess.run({[sess.inputNames[0]]:tensor(views[k])});features[k]=norm(r[sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data)}
+    }else{
+      const sess=await session(name)
+      for(const k of needed){const r=await sess.run({image:tensor(views[k])});features[k]=norm(r.features.data)}
+    }
+  }
+  const items={}, scores={}
+  for(const [item,head] of Object.entries(heads)){
+    let score=dot(matrix(head.ks,head.ratio,features,colors),head.w)+head.b
+    if(head.local.length){
+      let local=Infinity
+      for(const l of head.local)for(const k of l.ks)local=Math.min(local,dot(matrix([k],.45,features,colors),l.w)+l.b)
+      score=.5*score+.5*local
+    }
+    if(head.style)score+=.12*clamp(dot(matrix(['style'],0,features,colors),head.style.w)+head.style.b,0,1)
+    scores[item]=score-head.threshold
+    items[item]=score>=head.threshold?'合格':'NG'
+  }
+  applyV3Policy(items,scores,views)
+  const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
+  for(let j=0;j<2;j++){
+    const c=views['shoe'+'LR'[j]], ctx=c.getContext('2d',{willReadFrequently:true})
+    const d=ctx.getImageData(0,0,c.width,c.height).data
+    let blue=0
+    for(let i=0;i<d.length;i+=4){
+      const [H,S,V]=hsv(d[i],d[i+1],d[i+2])
+      if(H>170&&H<266&&S>60/255&&V>38/255)blue++
+    }
+    const coverage=blue/(d.length/4), foot=[27+j,29+j,31+j]
+    const reliable=foot.filter(i=>raw[i].visibility>=.3&&raw[i].x>=0&&raw[i].x<1&&raw[i].y>=0&&raw[i].y<1).length
+    const supported=raw[25+j].visibility>.5&&coverage>=.05&&raw[25+j].y<raw[27+j].y&&raw[27+j].y<1
+    if((reliable<2&&!supported)||coverage<.025){items['鞋套']='待確認';break}
+  }
+  items['整體']=Object.values(items).includes('NG')?'NG':Object.values(items).every(x=>x==='合格')?'合格':'待確認'
+  const rois=Object.fromEntries(Object.entries(boxes).map(([key,[l,t,r,b]])=>[key,{
+    x:l/width,y:t/height,width:(r-l)/width,height:(b-t)/height
+  }]))
+  const evidence=Object.fromEntries(Object.entries(heads).map(([item,head])=>[item,{
+    margin:scores[item],threshold:head.threshold,model:head.name,
+    ruleAdjusted:items[item] !== (scores[item]>=0?'合格':'NG')
+  }]))
+  return {items,rois,evidence,ms:performance.now()-start}
+}

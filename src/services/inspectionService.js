@@ -17,7 +17,7 @@ import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/foo
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
 import { classifyCurrentPptRegion, evaluateTeacherRegions } from './ai/teacherRegionEvaluationService.js'
 import { evaluateGarmentParts } from './ai/garmentPartsPreviewService.js'
-import { addDetectedFootRois } from './ai/footRoiFallbackService.js'
+import { addDetectedFootRois, needsFootRecovery, recoverPoseFeet, recoverShoePixels, lowerLegSearch } from './ai/footRoiFallbackService.js'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
 const regionIds = ['hood', 'mask', 'fullSuit', 'upperGarment', 'lowerGarment', 'collar', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot']
@@ -60,8 +60,16 @@ export function simulateNgInspection() {
   })
 }
 
+export async function loadInspectionPreviews(image, roiSet, landmarks) {
+  const [teacherRegionEvaluation, garmentPartsPreview] = await Promise.all([
+    evaluateTeacherRegions(image, roiSet, landmarks),
+    evaluateGarmentParts(image, landmarks),
+  ])
+  return { teacherRegionEvaluation, garmentPartsPreview }
+}
+
 export async function runInspection(image, roiSet, options = {}) {
-  const { sourceBlob, includeFootPatchDiagnostics = false, footwearHybrid = null, ...decisionOptions } = options
+  const { sourceBlob, includeFootPatchDiagnostics = false, footwearHybrid = null, deferPreviews = false, ...decisionOptions } = options
   const sourceHash = await hashBlob(sourceBlob)
   const footDecisionMethod = getFootDecisionMethod()
   const thresholds = getDemoThresholdConfig()
@@ -87,13 +95,29 @@ export async function runInspection(image, roiSet, options = {}) {
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
   let effectiveRoiSet = roiSet
-  if (roiSet?.partial && ['leftFoot', 'rightFoot'].some(id => !roiSet.mainRois?.some(roi => roi.id === id))) {
+  const points = decisionOptions.landmarks || footwearHybrid?.landmarks
+  if (points && needsFootRecovery(roiSet)) {
+    const width = image?.naturalWidth || image?.videoWidth || image?.width
+    const height = image?.naturalHeight || image?.videoHeight || image?.height
+    effectiveRoiSet = recoverPoseFeet(roiSet, points, width, height)
+    if (needsFootRecovery(effectiveRoiSet)) {
+      try { effectiveRoiSet = recoverShoePixels(effectiveRoiSet, points, image, width, height) }
+      catch { /* Canvas may be unavailable. Continue with the detector. */ }
+    }
     try {
-      const detection = await gloveYoloPromise
-      const width = image?.naturalWidth || image?.videoWidth || image?.width
-      const height = image?.naturalHeight || image?.videoHeight || image?.height
-      effectiveRoiSet = addDetectedFootRois(roiSet, decisionOptions.landmarks || footwearHybrid?.landmarks,
-        detection?.safetyShoeDetections?.filter(d => d.classId === YOLO_PPE_SHOE_CLASS_ID), width, height)
+      if (needsFootRecovery(effectiveRoiSet)) {
+        const detection = await gloveYoloPromise.catch(() => null)
+        effectiveRoiSet = addDetectedFootRois(effectiveRoiSet, points,
+          detection?.safetyShoeDetections?.filter(d => d.classId === YOLO_PPE_SHOE_CLASS_ID), width, height)
+      }
+      const search = needsFootRecovery(effectiveRoiSet) && lowerLegSearch(points, width, height)
+      if (search) {
+        const crop = cropRoiImage(image, search)
+        const detected = await detectCleanroomShoesV3(crop.image)
+        const mapped = (detected.targetDetections || []).map(d => mapFootCropDetectionToSource(d, crop.pixelBounds))
+          .filter(Boolean).map(d => ({ ...d, context: true }))
+        effectiveRoiSet = addDetectedFootRois(effectiveRoiSet, points, mapped, width, height)
+      }
     } catch { /* Keep unavailable feet for review when detection fails. */ }
   }
   const adapters = Object.fromEntries(regionIds.map((regionId) => [regionId, ['hood', 'mask'].includes(regionId) ? (input) => classifyCurrentPptRegion(regionId, input.image, input.sourceImage, input.roi, decisionOptions.landmarks || footwearHybrid?.landmarks, effectiveRoiSet?.displaySubRois?.[regionId]?.displayRoi)
@@ -117,8 +141,8 @@ export async function runInspection(image, roiSet, options = {}) {
   }
   return {
     ...result,
-    teacherRegionEvaluation: await evaluateTeacherRegions(image, roiSet, decisionOptions.landmarks || footwearHybrid?.landmarks),
-    garmentPartsPreview: await evaluateGarmentParts(image, decisionOptions.landmarks || footwearHybrid?.landmarks),
+    recoveredRoiSet: effectiveRoiSet !== roiSet ? effectiveRoiSet : null,
+    ...(deferPreviews ? {} : await loadInspectionPreviews(image, effectiveRoiSet, points)),
     footDecisionMethod,
     decisionMode: 'demo',
     classifierMethod: footDecisionMethod === FOOT_DECISION_METHOD_POSE_ROI_CLASSIFIER

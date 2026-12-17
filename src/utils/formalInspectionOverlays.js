@@ -2,6 +2,26 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
   if (!isResult || !result || result.source !== 'ai') return []
   const roiById = new Map(displayRois.map((roi) => [roi.id, roi]))
   const items = result.items || {}
+  if (result.precisionV3?.rois) {
+    const groups = [
+      ['hood', '無塵帽', ['cap', 'fringe', 'earL', 'earR']],
+      ['mask', '口罩', ['mask', 'nose']],
+      ['suit', '無塵衣', ['style', 'collar', 'placket']],
+      ['gloves', '手套', ['wristL', 'wristR', 'handL', 'handR']],
+      ['shoes', '無塵鞋', ['shoeL', 'shoeR']],
+    ]
+    return groups.flatMap(([key, label, names]) => {
+      const status = items[key]?.status
+      if (!['NG', 'UNKNOWN'].includes(status)) return []
+      const boxes = names.map(name => result.precisionV3.rois[name]).filter(Boolean)
+      if (!boxes.length) return []
+      const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
+      const right = Math.max(...boxes.map(b => b.x + b.width))
+      const bottom = Math.max(...boxes.map(b => b.y + b.height))
+      return [{ id: 'formal-' + key, x, y, width: right - x, height: bottom - y,
+        status, label: label + (status === 'NG' ? ' NG' : ' 需要確認') }]
+    })
+  }
   const regions = result.regions || {}
   const itemStatus = (key) => {
     const item = items[key]

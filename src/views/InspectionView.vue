@@ -99,7 +99,7 @@
               :visibility-threshold="POSE_CONFIG.visibilityThreshold"
             />
             <DetectionOverlay
-              v-if="debugViewEnabled && ((yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length))"
+              v-if="debugViewEnabled && !inspectionResult?.precisionV3 && ((yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length))"
               :source-width="selectedImage.width"
               :source-height="selectedImage.height"
               :pose="poseResult"
@@ -315,17 +315,6 @@
           </li>
         </ol>
 
-        <section v-if="inspectionState === 'result' && inspectionTrial" class="classifier-result" aria-label="改善方案試用">
-          <h3>改善方案 <small>試用比對</small></h3>
-          <small>整體 · {{ statusLabel(inspectionTrial.overall) }}</small>
-          <small>無塵衣 · {{ statusLabel(inspectionTrial.suit) }}　手套 · {{ statusLabel(inspectionTrial.gloves) }}</small>
-          <small v-for="(part, id) in inspectionTrial.suitParts" :key="id">
-            {{ garmentPartNames[id] || id }} · {{ statusLabel(part.status) }} · {{ Number.isFinite(part.score) ? part.score.toFixed(3) : '—' }}
-          </small>
-          <small>衣物分數 0.8 至 0.99 待覆核，掌指僅有膚色疑慮時待覆核。袖口連續疑似露膚仍判 NG。</small>
-          <small>試用結果供比較，正式檢查與儲存沿用上方結果。</small>
-        </section>
-
         <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" aria-label="無塵衣部位比對">
           <h3>無塵衣部位 <small>新版比對</small></h3>
           <small>衣襟樣式、衣襟與領口顯示候選結果。結果供核對，不影響上方正式判定。</small>
@@ -335,6 +324,13 @@
             <template v-else-if="part.reason"> · {{ part.reason }}</template>
             <template v-if="id === 'style' && part.reason"> · {{ part.reason }}</template>
             <template v-if="id === 'shirtReview' && part.reason"> · {{ part.reason }}</template>
+          </small>
+        </section>
+
+        <section v-if="debugViewEnabled && inspectionResult?.precisionV3" class="classifier-result">
+          <h3>V3 判定證據</h3>
+          <small v-for="(entry, name) in inspectionResult.precisionV3.evidence" :key="name">
+            {{ name }} · {{ entry.model }} · 分數差 {{ entry.margin.toFixed(3) }} · {{ entry.ruleAdjusted ? '規則或可見度調整' : '模型判定' }}
           </small>
         </section>
 
@@ -442,6 +438,7 @@
 </template>
 
 <script setup>
+import { classifyPrecisionV3 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
@@ -682,8 +679,14 @@ const formalOverlayVisibleBounds = computed(() => {
     bottom: visibleFarEdge(transform.translateY),
   }
 })
-const analysisOverlayRois = computed(() => overlayRois.value)
-const calibrationAnalysisOverlayRois = computed(() => analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
+const analysisOverlayRois = computed(() => {
+  const boxes = inspectionResult.value?.precisionV3?.rois
+  if (boxes) return Object.entries(boxes).map(([id, box]) => ({ ...box, id, label: id }))
+  return overlayRois.value
+})
+const calibrationAnalysisOverlayRois = computed(() => inspectionResult.value?.precisionV3
+  ? analysisOverlayRois.value
+  : analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
 const calibrationBaselineRois = computed(() => (spatialComparison.value?.poseCandidateRois || []).filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuit', 'fullSuitCalibration'].includes(id)))
 const calibrationOverlayRois = computed(() => {
   if (spatialComparison.value?.adaptiveShoeOverlayRois) return spatialComparison.value.adaptiveShoeOverlayRois
@@ -1506,23 +1509,25 @@ async function runFormalInspection() {
   inspectionState.value = 'analyzing'
   const resultStart = performance.now()
   try {
-    let result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, inspectionRoiSet.value, {
-      sourceBlob: selectedImage.value.sourceBlob,
-      footwearHybrid: {
-        personMask: footwearPersonMask.value,
-        personMaskError: poseResult.value?.segmentationMaskError,
-        landmarks: poseResult.value?.landmarks,
-        personBox: poseResult.value?.personBox,
-      },
-      upstreamTimings: {
-        photoDecodeMs: photoDecodeMs.value,
-        poseInferenceMs: poseInferenceMs.value,
-        mainRoiGenerationMs: roiGenerationMs.value,
-        subRoiGenerationMs: subRoiGenerationMs.value,
-        pipelineStartedAt: pipelineStartedAt.value,
-      },
-    })
-    if (yoloPoseExperimentEnabled) result = await runPpePoseExperiment(result, inspectionRoiSet.value)
+    const v3Start = performance.now()
+    const prediction = await classifyPrecisionV3(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
+    const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
+      const value = prediction.items[name]
+      const status = value === '合格' ? 'PASS' : value === 'NG' ? 'NG' : 'UNKNOWN'
+      return [key, { status, passed: status === 'PASS' ? true : status === 'NG' ? false : undefined,
+        method: 'precision_v3', reason: status === 'NG' ? name + '未符合規範' : status === 'UNKNOWN' ? name + '需要人工確認' : '',
+        regions: {}, roiIds: [] }]
+    }))
+    const overallStatus = Object.values(items).some(i => i.status === 'NG') ? 'NG'
+      : Object.values(items).every(i => i.status === 'PASS') ? 'PASS' : 'UNKNOWN'
+    const result = { source: 'ai', items, regions: {}, precisionV3: { rois: prediction.rois, evidence: prediction.evidence }, status: overallStatus, overallStatus,
+      passed: overallStatus === 'PASS' ? true : overallStatus === 'NG' ? false : undefined,
+      ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,
+      overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
+      method: 'precision_v3', decisionMode: 'precision_v3', classifierMethod: 'V3', inferenceTime: prediction.ms,
+      timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
+        precisionV3Ms: performance.now() - v3Start } }
     result.imagePath = selectedImage.value.previewUrl
     const uiUpdateStart = performance.now()
     inspectionResult.value = result

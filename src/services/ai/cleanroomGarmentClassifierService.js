@@ -74,6 +74,7 @@ export async function classifyCleanroomGarmentRoi(image, regionId, pixelBounds) 
   }
 }
 
+export { initializeSession as preloadGarment }
 async function initializeSession() {
   if (!sessionPromise) {
     sessionPromise = createSession().catch((error) => {
