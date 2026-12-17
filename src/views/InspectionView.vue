@@ -19,7 +19,7 @@
           <span>判讀模型</span>
           <button type="button" :aria-pressed="classifierVersion === 'v3'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v3' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v3')">V3 正式</button>
           <button type="button" :aria-pressed="classifierVersion === 'v4-ppt-test'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v4-ppt-test' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v4-ppt-test')">V4 試用</button>
-          <small v-if="classifierVersion === 'v4-ppt-test'">候選模型尚未達 90% 驗收，不會寫入正式歷史紀錄。</small>
+          <small v-if="classifierVersion === 'v4-ppt-test'">{{ v4PreloadState === 'loading' ? 'V4 模型準備中，完成後可開始檢查。' : v4PreloadState === 'failed' ? 'V4 模型載入失敗，請重開頁面或切換 V3。' : '候選模型尚未通過獨立群組驗收，不會寫入正式歷史紀錄。' }}</small>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -227,6 +227,7 @@
           ref="imageInput"
           class="camera-file-input"
           type="file"
+          :disabled="classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready'"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           aria-label="選擇 JPG 或 PNG 照片"
           @change="handleImageSelected"
@@ -257,10 +258,10 @@
           </button>
           </template>
           <template v-else>
-            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
+            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing' || (classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready')" @click="startCamera">
               {{ cameraStarting ? '正在啟動…' : '啟動相機' }}
             </button>
-            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
+            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing' || (classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready')" @click="selectImage">選擇照片</button>
             <button
               v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
               class="action-button action-button--primary"
@@ -452,8 +453,8 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV3, classifyPrecisionV4PptTest } from '../services/ai/precisionV3Service'
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { classifyPrecisionV3, classifyPrecisionV4PptTest, preloadPrecisionV4PptTest } from '../services/ai/precisionV3Service'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -472,8 +473,8 @@ import { createInspectionTrial } from '../services/ai/inspectionTrialService.js'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
-import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
-import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
+import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from '../services/ai/poseService'
+import { detectPeople, PERSON_DETECTOR_CONFIG, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
 import { associatePpeDetectionsToPose, comparePpePoseRoiMethods } from '../services/ai/ppePoseFusionService.js'
@@ -484,7 +485,7 @@ import { getRoiCalibrationTargets } from '../config/roiCalibrationTargets.js'
 import { applyShoeRoiModeToCandidates, measureShoeRoiMode } from '../services/ai/shoeRoiModeService.js'
 import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION_OVERLAY_MODES } from '../config/inspectionOverlayModes.js'
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
-import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
+import { detectYoloPpeModel, initializeYoloPpeSession, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
@@ -506,6 +507,7 @@ const teacherRegionNames = {
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
 const classifierVersion = ref(localStorage.getItem('cleanroom.inspection.classifierVersion') === 'v3' ? 'v3' : 'v4-ppt-test')
+const v4PreloadState = ref('loading')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -1875,6 +1877,21 @@ async function confirmInspection() {
     isSaving.value = false
   }
 }
+
+onMounted(async () => {
+  try {
+    const footMethod = getFootDecisionMethod()
+    await Promise.all([
+      preloadPrecisionV4PptTest(),
+      initializePoseLandmarker({ includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }),
+      initializeYoloPpeSession(PERSON_DETECTOR_CONFIG),
+    ])
+    v4PreloadState.value = 'ready'
+  } catch (error) {
+    console.error('V4 模型預載失敗：', error)
+    v4PreloadState.value = 'failed'
+  }
+})
 
 onBeforeUnmount(() => {
   stopCamera()

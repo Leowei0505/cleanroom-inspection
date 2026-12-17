@@ -28,7 +28,7 @@ function patch(image,box,flip=false) {
   ctx.drawImage(image,l,t,r-l,b-t,0,0,224,224)
   return c
 }
-function crops(image,raw,viewKeys=keys) {
+function crops(image,raw,viewKeys=keys,version='v3') {
   const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
   if(!raw?.length || raw.length<33) throw Error('V3 無法取得人體定位')
   const p=raw.map(q=>[q.x*w,q.y*h]), s=mix(p[11],p[12]), hip=mix(p[23],p[24])
@@ -48,6 +48,17 @@ function crops(image,raw,viewKeys=keys) {
   box('style',add(neck,[0,.16*span]),1.36*span,.96*span)
   box('collar',add(neck,[0,.055*span]),.85*span,.73*span)
   box('placket',add(neck,sub(hip,s),.28),.49*span,.62*(hip[1]-s[1]))
+  if(version==='v4-ppt-test'){
+    box('fringe',add(eyes,[0,-.58*e]),2.60*e,1.70*e)
+    for(let j=0;j<2;j++){
+      const ear=p[7+j]
+      box('ear'+'LR'[j],[ear[0]+(j===0?.16:-.16)*e,eyes[1]+.65*e],1.44*e,3.00*e)
+    }
+    box('style',add(neck,[0,.20*span]),1.48*span,1.13*span)
+    box('collar',add(neck,[0,.06*span]),1.02*span,.84*span)
+    box('placket',add(neck,sub(hip,s),.36),.74*span,.82*(hip[1]-s[1]))
+    box('body',add(s,sub(hip,s),.36),1.62*span,.92*(hip[1]-s[1]))
+  }
   const full=canvas(w,h),fc=full.getContext('2d',{willReadFrequently:true})
   fc.drawImage(image,0,0,w,h)
   const pix=fc.getImageData(0,0,w,h).data
@@ -136,6 +147,14 @@ function batchSession(){
   }
   return batchSessionPromise
 }
+export async function preloadPrecisionV4PptTest(){
+  const base=import.meta.env.BASE_URL || '/'
+  if(!headsPromises.has('v4-ppt-test')) headsPromises.set('v4-ppt-test',fetch(base+'models/precision-v4-ppt-test/heads.json').then(r=>{
+    if(!r.ok)throw Error('V4 模型載入失敗')
+    return r.json()
+  }).catch(error=>{headsPromises.delete('v4-ppt-test');throw error}))
+  await Promise.all([headsPromises.get('v4-ppt-test'),batchSession()])
+}
 async function session(name){
   if(!sessions.has(name)){
     const base=import.meta.env.BASE_URL || '/'
@@ -166,7 +185,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
   }
   const viewKeys=version.startsWith('v4')?[...requiredKeys]:keys
   const cropStart=performance.now()
-  const { views, boxes, width, height }=crops(image,raw,viewKeys)
+  const { views, boxes, width, height }=crops(image,raw,viewKeys,version)
   const timings={cropMs:performance.now()-cropStart}
   const colorStart=performance.now()
   for(const k of viewKeys)colors[k]=signals(views[k])
