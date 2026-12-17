@@ -1,6 +1,7 @@
 import * as ort from 'onnxruntime-web'
 import { applyV3Policy } from './precisionV3Policy'
 import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
+import { buildPrecisionFeatureMatrix } from './precisionFeatureMatrix'
 
 const parts = {
   '頭套':['cap','fringe','earL','earR'], '口罩':['mask','nose'],
@@ -9,7 +10,7 @@ const parts = {
 }
 const keys = Object.values(parts).flat()
 const sessions = new Map()
-let headsPromise
+const headsPromises = new Map()
 const norm = a => { const d = Math.max(1e-7, Math.sqrt(a.reduce((s,x)=>s+x*x,0))); return Float32Array.from(a,x=>x/d) }
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0)
 const add = (a,b,t=1) => [a[0]+b[0]*t,a[1]+b[1]*t]
@@ -46,6 +47,9 @@ function crops(image,raw) {
   box('style',add(neck,[0,.16*span]),1.36*span,.96*span)
   box('collar',add(neck,[0,.055*span]),.85*span,.73*span)
   box('placket',add(neck,sub(hip,s),.28),.49*span,.62*(hip[1]-s[1]))
+  const full=canvas(w,h),fc=full.getContext('2d',{willReadFrequently:true})
+  fc.drawImage(image,0,0,w,h)
+  const pix=fc.getImageData(0,0,w,h).data
   for(let j=0;j<2;j++){
     const side='LR'[j], ear=p[7+j]
     box('ear'+side,[ear[0]+(j===0?.19:-.19)*e,eyes[1]+.57*e],1.27*e,2.87*e)
@@ -54,9 +58,6 @@ function crops(image,raw) {
     let guess=add(wrist,dir,.11*span)
     if(raw[15+j].visibility<.8 && v[1]>0) guess[1]+=.09*span
     // Sample the same forearm search strip used by the training cropper.
-    const tmp=canvas(1,1), ctx=tmp.getContext('2d',{willReadFrequently:true})
-    const full=canvas(w,h), fc=full.getContext('2d',{willReadFrequently:true});fc.drawImage(image,0,0,w,h)
-    const pix=fc.getImageData(0,0,w,h).data
     const blue=[]
     for(let i=0;i<36;i++){
       let count=0
@@ -123,28 +124,41 @@ async function session(name){
     const base=import.meta.env.BASE_URL || '/'
     ort.env.wasm.wasmPaths={mjs:new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs',import.meta.url).href,wasm:base+'onnxruntime/ort-wasm-simd-threaded.wasm'}
     ort.env.wasm.numThreads=1
-    sessions.set(name,ort.InferenceSession.create(base+'models/precision-v3/'+name+'.onnx',{executionProviders:['wasm']}).catch(e=>{sessions.delete(name);throw e}))
+    sessions.set(name,(async()=>{
+      return ort.InferenceSession.create(base+'models/precision-v3/'+name+'.onnx',{executionProviders:['wasm']})
+    })().catch(e=>{sessions.delete(name);throw e}))
   }
   return sessions.get(name)
 }
-function matrix(ks,ratio,features,colors){
-  let a=[]
-  for(const k of ks){a.push(...features[k]); if(ratio)for(const x of colors[k])a.push(x*ratio)}
-  return norm(a)
+export function classifyPrecisionV3(image,raw){
+  return classifyPrecision('v3', image, raw)
 }
-export async function classifyPrecisionV3(image,raw){
-  const start=performance.now(), { views, boxes, width, height }=crops(image,raw)
-  headsPromise ||= fetch(import.meta.env.BASE_URL+'models/precision-v3/heads.json').then(r=>{if(!r.ok)throw Error('V3 模型載入失敗');return r.json()}).catch(e=>{headsPromise=null;throw e})
-  const heads=await headsPromise, colors={}, features={}
+// Holdout-only browser benchmark. This export is not wired into production inspection.
+export function classifyPrecisionV4PptTest(image,raw,{legacyRules=false}={}){
+  return classifyPrecision('v4-ppt-test', image, raw, legacyRules)
+}
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
+  const start=performance.now(), cropStart=performance.now()
+  const { views, boxes, width, height }=crops(image,raw)
+  const timings={cropMs:performance.now()-cropStart}
+  if(!headsPromises.has(version)) headsPromises.set(version,fetch(import.meta.env.BASE_URL+'models/precision-'+version+'/heads.json').then(r=>{if(!r.ok)throw Error(version.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(version);throw e}))
+  const heads=await headsPromises.get(version), colors={}, features={}
+  const colorStart=performance.now()
   for(const k of keys)colors[k]=signals(views[k])
-  for(const name of ['efficient','dino','mobile']){
+  timings.colorMs=performance.now()-colorStart
+  for(const name of (version.startsWith('v4')?['mobile']:['efficient','dino','mobile'])){
+    const modelStart=performance.now()
     const needed=new Set()
     for(const head of Object.values(heads))if(head.name===name){
       head.ks.forEach(k=>needed.add(k))
       for(const local of head.local)for(const k of local.ks)needed.add(k)
       if(head.style)needed.add('style')
     }
-    if(name==='mobile'){
+    if(name==='mobile' && version.startsWith('v4')){
+      const sess=await initializeMobileNetFeatureExtractor(),names=[...needed]
+      const results=await Promise.all(names.map(k=>sess.run({[sess.inputNames[0]]:tensor(views[k])})))
+      names.forEach((k,i)=>features[k]=norm(results[i][sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data))
+    }else if(name==='mobile'){
       const sess=await initializeMobileNetFeatureExtractor()
       // Use the same normalized input as the Python encoder.
       for(const k of needed){const r=await sess.run({[sess.inputNames[0]]:tensor(views[k])});features[k]=norm(r[sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data)}
@@ -152,22 +166,23 @@ export async function classifyPrecisionV3(image,raw){
       const sess=await session(name)
       for(const k of needed){const r=await sess.run({image:tensor(views[k])});features[k]=norm(r.features.data)}
     }
+    timings[name+'Ms']=performance.now()-modelStart
   }
   const items={}, scores={}
   for(const [item,head] of Object.entries(heads)){
-    let score=dot(matrix(head.ks,head.ratio,features,colors),head.w)+head.b
+    let score=dot(buildPrecisionFeatureMatrix(head.ks,head.ratio,features,colors),head.w)+head.b
     if(head.local.length){
       let local=Infinity
-      for(const l of head.local)for(const k of l.ks)local=Math.min(local,dot(matrix([k],.45,features,colors),l.w)+l.b)
+      for(const l of head.local)for(const k of l.ks)local=Math.min(local,dot(buildPrecisionFeatureMatrix([k],.45,features,colors),l.w)+l.b)
       score=.5*score+.5*local
     }
-    if(head.style)score+=.12*clamp(dot(matrix(['style'],0,features,colors),head.style.w)+head.style.b,0,1)
+    if(head.style)score+=.12*clamp(dot(buildPrecisionFeatureMatrix(['style'],0,features,colors),head.style.w)+head.style.b,0,1)
     scores[item]=score-head.threshold
     items[item]=score>=head.threshold?'合格':'NG'
   }
-  applyV3Policy(items,scores,views)
-  const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
-  for(let j=0;j<2;j++){
+  if(legacyRules){
+    applyV3Policy(items,scores,views)
+    for(let j=0;j<2;j++){
     const c=views['shoe'+'LR'[j]], ctx=c.getContext('2d',{willReadFrequently:true})
     const d=ctx.getImageData(0,0,c.width,c.height).data
     let blue=0
@@ -178,7 +193,8 @@ export async function classifyPrecisionV3(image,raw){
     const coverage=blue/(d.length/4), foot=[27+j,29+j,31+j]
     const reliable=foot.filter(i=>raw[i].visibility>=.3&&raw[i].x>=0&&raw[i].x<1&&raw[i].y>=0&&raw[i].y<1).length
     const supported=raw[25+j].visibility>.5&&coverage>=.05&&raw[25+j].y<raw[27+j].y&&raw[27+j].y<1
-    if((reliable<2&&!supported)||coverage<.025){items['鞋套']='待確認';break}
+      if((reliable<2&&!supported)||coverage<.025){items['鞋套']='待確認';break}
+    }
   }
   items['整體']=Object.values(items).includes('NG')?'NG':Object.values(items).every(x=>x==='合格')?'合格':'待確認'
   const rois=Object.fromEntries(Object.entries(boxes).map(([key,[l,t,r,b]])=>[key,{
@@ -188,5 +204,6 @@ export async function classifyPrecisionV3(image,raw){
     margin:scores[item],threshold:head.threshold,model:head.name,
     ruleAdjusted:items[item] !== (scores[item]>=0?'合格':'NG')
   }]))
-  return {items,rois,evidence,ms:performance.now()-start}
+  timings.totalMs=performance.now()-start
+  return {items,rois,evidence,ms:timings.totalMs,timings}
 }
