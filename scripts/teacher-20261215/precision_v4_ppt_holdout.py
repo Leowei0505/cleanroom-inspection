@@ -1,7 +1,7 @@
 """Train V4 using PPT labels and score only the untouched PPT test split."""
 import csv, json, os, pickle, sys
 from pathlib import Path
-from precision_roi import OUT, PARTS, read
+from precision_roi import OUT, OLD, PARTS, read
 sys.path.insert(0, str(OUT / 'deps'))
 import numpy as np
 from sklearn.model_selection import GroupKFold
@@ -9,10 +9,8 @@ from precision_train import train_one, predict, stats
 
 OUTDIR = OUT / 'v4_ppt'
 OUTDIR.mkdir(exist_ok=True)
-manifest_path = Path.home() / 'Downloads/cleanroom-2026-12-15-labeled-split/manifest.json'
-manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-photo_by_name = {p['photo']: p for p in manifest['photos']}
-label_key = {'頭套': 'hood', '口罩': 'mask', '手套': 'gloves', '鞋套': 'shoes', '無塵衣': 'suit'}
+canonical_rows = read(OLD / '五項原判核對' / '逐張判讀.csv')
+canonical = {r[1]: dict(zip(['頭套', '口罩', '手套', '鞋套', '無塵衣'], r[2:7])) for r in canonical_rows}
 allrows = read(OUT / '補強標註.csv')
 data = np.load(OUT / 'mobile.npy', mmap_mode='r')
 colors = np.load(OUT / 'color.npy', mmap_mode='r')
@@ -23,10 +21,8 @@ models = {}
 for item in PARTS:
     rows = [r.copy() for r in allrows if r[2] == item and r[-1] == '1']
     for row in rows:
-        photo = photo_by_name[row[1]]
-        row[3] = '合格' if photo['manualLabels'][label_key[item]] == 'PASS' else 'NG'
-        if row[6] != photo['split']:
-            raise ValueError(f"Split mismatch for {row[1]}: csv={row[6]}, manifest={photo['split']}")
+        if row[1] not in canonical or row[3] != canonical[row[1]][item]:
+            raise ValueError(f"Original PPT label mismatch for {row[1]} {item}: {row[3]}")
     ids = np.array([int(r[0]) - 1 for r in rows])
     y = np.array([int(r[3] == '合格') for r in rows])
     groups = np.array([r[5] for r in rows])
