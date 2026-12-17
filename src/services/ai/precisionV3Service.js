@@ -11,6 +11,7 @@ const parts = {
 const keys = Object.values(parts).flat()
 const sessions = new Map()
 const headsPromises = new Map()
+let batchSessionPromise = null
 const norm = a => { const d = Math.max(1e-7, Math.sqrt(a.reduce((s,x)=>s+x*x,0))); return Float32Array.from(a,x=>x/d) }
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0)
 const add = (a,b,t=1) => [a[0]+b[0]*t,a[1]+b[1]*t]
@@ -119,6 +120,22 @@ function tensor(c){
   for(let i=0;i<224*224;i++)for(let k=0;k<3;k++)out[k*224*224+i]=(d[i*4+k]/255-mean[k])/std[k]
   return new ort.Tensor('float32',out,[1,3,224,224])
 }
+function batchTensor(views,names){
+  const sampleSize=3*224*224, data=new Float32Array(names.length*sampleSize)
+  names.forEach((name,index)=>data.set(tensor(views[name]).data,index*sampleSize))
+  return new ort.Tensor('float32',data,[names.length,3,224,224])
+}
+function batchSession(){
+  if(!batchSessionPromise){
+    const base=import.meta.env.BASE_URL || '/'
+    ort.env.wasm.wasmPaths={mjs:new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs',import.meta.url).href,wasm:base+'onnxruntime/ort-wasm-simd-threaded.wasm'}
+    ort.env.wasm.numThreads=1
+    batchSessionPromise=ort.InferenceSession.create(base+'models/precision-v4-ppt-test/mobile-batch.onnx',{
+      executionProviders:['wasm'],graphOptimizationLevel:'all'
+    }).catch(error=>{batchSessionPromise=null;throw error})
+  }
+  return batchSessionPromise
+}
 async function session(name){
   if(!sessions.has(name)){
     const base=import.meta.env.BASE_URL || '/'
@@ -163,9 +180,10 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
       if(head.style)needed.add('style')
     }
     if(name==='mobile' && version.startsWith('v4')){
-      const sess=await initializeMobileNetFeatureExtractor(),names=[...needed]
-      const results=await Promise.all(names.map(k=>sess.run({[sess.inputNames[0]]:tensor(views[k])})))
-      names.forEach((k,i)=>features[k]=norm(results[i][sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data))
+      const sess=await batchSession(),names=[...needed]
+      const result=await sess.run({[sess.inputNames[0]]:batchTensor(views,names)})
+      const values=result[sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data
+      names.forEach((k,i)=>features[k]=norm(values.subarray(i*576,(i+1)*576)))
     }else if(name==='mobile'){
       const sess=await initializeMobileNetFeatureExtractor()
       // Use the same normalized input as the Python encoder.

@@ -1,0 +1,16 @@
+{
+  "modelFile": "mobile-batch.onnx",
+  "sha256": "448ab5d90a7660d686a5e511b7be46b9e085306cd4631ac00d28e3b163b18d4e",
+  "modelBytes": 3713751,
+  "inputShape": [
+    "batch",
+    3,
+    224,
+    224
+  ],
+  "featureShape": [
+    "batch",
+    576
+  ],
+  "reference": "mobilenetv3-small-imagenet1k-v1-features.onnx"
+}
