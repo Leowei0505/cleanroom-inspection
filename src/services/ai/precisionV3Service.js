@@ -143,8 +143,14 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
   const timings={cropMs:performance.now()-cropStart}
   if(!headsPromises.has(version)) headsPromises.set(version,fetch(import.meta.env.BASE_URL+'models/precision-'+version+'/heads.json').then(r=>{if(!r.ok)throw Error(version.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(version);throw e}))
   const heads=await headsPromises.get(version), colors={}, features={}
+  const requiredKeys=new Set()
+  for(const head of Object.values(heads)){
+    head.ks.forEach(k=>requiredKeys.add(k))
+    for(const local of head.local)for(const k of local.ks)requiredKeys.add(k)
+    if(head.style)requiredKeys.add('style')
+  }
   const colorStart=performance.now()
-  for(const k of keys)colors[k]=signals(views[k])
+  for(const k of (version.startsWith('v4')?requiredKeys:keys))colors[k]=signals(views[k])
   timings.colorMs=performance.now()-colorStart
   for(const name of (version.startsWith('v4')?['mobile']:['efficient','dino','mobile'])){
     const modelStart=performance.now()
