@@ -2,7 +2,10 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
   if (!isResult || !result || result.source !== 'ai') return []
   const roiById = new Map(displayRois.map((roi) => [roi.id, roi]))
   const items = result.items || {}
-  if (result.precisionV3?.rois) {
+  // Both precision versions produce item-level decisions and crop bounds.
+  // Use the same statuses shown in the inspection list for the photo labels.
+  const precision = result.precisionV4Preview || result.precisionV3
+  if (precision?.rois) {
     const groups = [
       ['hood', '無塵帽', ['cap', 'fringe', 'earL', 'earR']],
       ['mask', '口罩', ['mask', 'nose']],
@@ -11,9 +14,10 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
       ['shoes', '無塵鞋', ['shoeL', 'shoeR']],
     ]
     return groups.flatMap(([key, label, names]) => {
-      const status = items[key]?.status
+      const item = items[key]
+      const status = item?.status || (item?.passed === true ? 'PASS' : item?.passed === false ? 'NG' : 'UNKNOWN')
       if (!['NG', 'UNKNOWN'].includes(status)) return []
-      const boxes = names.map(name => result.precisionV3.rois[name]).filter(Boolean)
+      const boxes = names.map(name => precision.rois[name]).filter(Boolean)
       if (!boxes.length) return []
       const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
       const right = Math.max(...boxes.map(b => b.x + b.width))

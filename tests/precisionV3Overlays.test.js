@@ -15,3 +15,19 @@ test('V3 flags the group using its crop bounds', () => {
   assert.equal(boxes[0].label, '手套 NG')
   assert.equal(boxes[0].x, .2)
 })
+
+test('V4 photo labels match the five item decisions even without legacy region results', () => {
+  const box = (x) => ({ x, y: .3, width: .1, height: .1 })
+  const result = {
+    source: 'ai',
+    items: { hood: { status: 'PASS' }, mask: { status: 'PASS' }, suit: { status: 'NG' },
+      gloves: { status: 'PASS' }, shoes: { status: 'PASS' } },
+    regions: {},
+    precisionV4Preview: { rois: { style: box(.3), collar: box(.4), placket: box(.4),
+      wristL: box(.2), wristR: box(.6), shoeL: box(.3), shoeR: box(.5) } },
+  }
+  const overlays = buildFormalInspectionOverlays(result, [{ id: 'leftHand', ...box(.2) }, { id: 'leftFoot', ...box(.3) }])
+  assert.deepEqual(overlays.map(({ label, status }) => ({ label, status })), [{ label: '無塵衣 NG', status: 'NG' }])
+  result.items.suit.status = 'PASS'
+  assert.deepEqual(buildFormalInspectionOverlays(result, []), [])
+})
