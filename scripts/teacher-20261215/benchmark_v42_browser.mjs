@@ -63,7 +63,10 @@ try {
         [...document.querySelectorAll('.classifier-result small')].some(e => /完整判定 \d+ ms/.test(e.textContent)) ||
         [...document.querySelectorAll('button')].some(e => e.textContent.trim() === '重新拍攝'), null, { timeout: 12000 })
       if (await page.getByRole('button', { name: '重新拍攝', exact: true }).first().isVisible()) {
-        const reason = (await page.locator('.decision-source-note').first().textContent().catch(() => ''))?.trim() || 'pose_failed'
+        const reason = (await page.locator('.pose-debug-reason').first().textContent().catch(() => ''))?.trim()
+          || (await page.locator('.camera-state').first().textContent().catch(() => ''))?.trim()
+          || (await page.locator('.decision-source-note').first().textContent().catch(() => ''))?.trim()
+          || 'pose_failed'
         rows.push([onlyPage || index + 1, name, 'UNKNOWN', 'UNKNOWN', 'UNKNOWN', 'UNKNOWN', 'UNKNOWN', '', reason, '', '', '', '', ''])
         console.log(`${onlyPage || index + 1}/${filenames.length} ${name} POSE_FAILED ${reason}`)
         continue

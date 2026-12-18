@@ -82,7 +82,7 @@ test('inspection posture rejects crossed arms and unusually wide stance but acce
     leftWrist: { ...landmarks.leftWrist, x: 0.48, y: 0.4 },
     rightWrist: { ...landmarks.rightWrist, x: 0.52, y: 0.4 },
   }
-  assert.equal(validateInspectionPosture(handsAcrossChest).reason, 'arms_crossed')
+  assert.deepEqual(validateInspectionPosture(handsAcrossChest), { valid: true })
   const crossedArms = {
     ...landmarks,
     leftWrist: { ...landmarks.leftWrist, x: 0.52, y: 0.4 },

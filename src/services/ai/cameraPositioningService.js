@@ -58,11 +58,12 @@ export function validateInspectionPosture(landmarks) {
   const shoulderLeft = Math.min(leftShoulder.x, rightShoulder.x)
   const shoulderRight = Math.max(leftShoulder.x, rightShoulder.x)
   const shoulderWidth = shoulderRight - shoulderLeft
-  const torsoMargin = shoulderWidth * 0.12
-  const handsAcrossTorso = [leftWrist, rightWrist].every((wrist) =>
-    wrist.x >= shoulderLeft - torsoMargin && wrist.x <= shoulderRight + torsoMargin && wrist.y < hipY - 0.04)
-  if ((shoulderDirection * wristDirection < 0 && Math.max(leftWrist.y, rightWrist.y) < hipY)
-    || handsAcrossTorso) {
+  // Hands held forward can project inside the torso without crossing.
+  // Require the wrists to reverse their left/right order by a meaningful distance.
+  const crossedWrists = shoulderDirection * wristDirection < 0
+    && Math.abs(wristDirection) > shoulderWidth * 0.12
+    && Math.max(leftWrist.y, rightWrist.y) < hipY
+  if (crossedWrists) {
     return { valid: false, reason: 'arms_crossed' }
   }
 

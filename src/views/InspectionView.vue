@@ -8,6 +8,7 @@
             <span class="camera-state" :class="{ 'camera-state--active': cameraStream }" role="status">
               <i aria-hidden="true"></i>{{ cameraStatus }}
             </span>
+            <small v-if="debugViewEnabled && poseState === 'failed'" class="pose-debug-reason">人體定位原因：{{ poseResult?.reason || 'unknown' }}</small>
             <div class="inspection-view-mode" role="group" aria-label="檢查畫面模式">
               <button type="button" :aria-pressed="!debugViewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled }" @click="debugViewEnabled = false">正式</button>
               <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="debugViewEnabled = true">Debug</button>

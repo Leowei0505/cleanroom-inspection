@@ -136,8 +136,27 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
       disposePoseLandmarker()
       result = (await initializePoseLandmarker()).detect(canvas)
     }
+    let paddedRetry = false
+    if (!result.landmarks?.[0]?.length && !includeSegmentationMasks) {
+      const retryCanvas = document.createElement('canvas')
+      retryCanvas.width = canvas.width
+      retryCanvas.height = canvas.height
+      const retryContext = retryCanvas.getContext('2d', { alpha: false })
+      if (retryContext) {
+        retryContext.fillStyle = '#808080'
+        retryContext.fillRect(0, 0, retryCanvas.width, retryCanvas.height)
+        retryContext.drawImage(canvas, retryCanvas.width * .08, retryCanvas.height * .08,
+          retryCanvas.width * .84, retryCanvas.height * .84)
+        result.close()
+        result = landmarker.detect(retryCanvas)
+        paddedRetry = Boolean(result.landmarks?.[0]?.length)
+      }
+    }
     const inferenceMs = Math.round(performance.now() - inferenceStartTime)
-    const rawLandmarks = result.landmarks?.[0]?.map(normalizePoseLandmark) ?? []
+    const rawLandmarks = result.landmarks?.[0]?.map((landmark) => {
+      const point = normalizePoseLandmark(landmark)
+      return paddedRetry ? { ...point, x: (point.x - .08) / .84, y: (point.y - .08) / .84 } : point
+    }) ?? []
     const mask = segmentationMasksUsed ? result.segmentationMasks?.[0] : null
     const maskCopyStart = performance.now()
     let personSegmentationMask = null
@@ -160,6 +179,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
         segmentationMaskError,
         segmentationMaskCopyMs,
         inferenceMs,
+        paddedRetry,
       }
     }
 
@@ -173,6 +193,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
       segmentationMaskError,
       segmentationMaskCopyMs,
       inferenceMs,
+      paddedRetry,
     }
   } catch (error) {
     console.error('MediaPipe Pose 初始化或推論失敗：', error)
