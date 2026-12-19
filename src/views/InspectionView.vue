@@ -1,10 +1,24 @@
 <template>
   <section class="inspection-view">
-    <div class="inspection-workspace">
+    <div class="inspection-workspace" :class="{
+      'inspection-workspace--capture': inspectionState !== 'result' && !debugViewEnabled,
+      'inspection-workspace--camera-ui': !debugViewEnabled && (inspectionState === 'idle' || cameraStream),
+    }">
       <section class="camera-section" aria-labelledby="camera-section-title">
         <div class="panel-heading">
           <h2 id="camera-section-title">拍攝區域</h2>
           <div class="camera-heading-tools">
+            <details class="inspection-camera-settings">
+              <summary>相機設定</summary>
+              <div>
+                <label>拍攝倒數
+                  <select v-model.number="captureDelay">
+                    <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ seconds === 0 ? '立即拍攝' : seconds + ' 秒' }}</option>
+                  </select>
+                </label>
+                <label><input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"> 自動儲存照片</label>
+              </div>
+            </details>
             <span class="camera-state" :class="{ 'camera-state--active': cameraStream }" role="status">
               <i aria-hidden="true"></i>{{ cameraStatus }}
             </span>
@@ -152,15 +166,36 @@
               <span class="camera-guide__corner camera-guide__corner--bottom-left"></span>
               <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             </div>
-            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing' || cameraStarting" @click="startCamera">＋</button>
-            <strong>{{ cameraMessage ? '無法啟用即時相機' : imageUnavailable ? '測試圖片尚未放入' : '相機 / 拍攝照片區域' }}</strong>
-            <small>{{ cameraMessage || (imageUnavailable ? '請確認 public/test-images 測試照片' : '請將全身置於框線範圍內') }}</small>
+            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing' || cameraStarting" @click="startCamera"><CameraIcon name="camera" /></button>
+            <strong>{{ cameraMessage ? '無法啟用即時相機' : modelPreparation === 'loading' ? '正在準備辨識模型' : modelPreparation === 'error' ? '辨識模型準備失敗' : imageUnavailable ? '照片無法顯示' : '啟動相機開始檢查' }}</strong>
+            <small>{{ cameraMessage || '也可以從相簿選擇照片' }}</small>
+            <button v-if="modelPreparation === 'error'" class="action-button" type="button" @click="prepareInspectionModels">重新載入模型</button>
           </div>
-          <div v-if="cameraStream" class="camera-live-controls">
-            <button class="camera-control-button" type="button" aria-label="切換前後鏡頭" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">
-              {{ cameraSwitching ? '…' : '↻' }}
-            </button>
+          <template v-if="!debugViewEnabled && (inspectionState === 'idle' || cameraStream)">
+            <div class="camera-grid" aria-hidden="true"></div>
+            <div class="camera-quick-tools">
+              <button type="button" class="camera-tool" aria-label="設定拍攝倒數" @click="cameraSettingsOpen = true">
+                <CameraIcon name="timer" /> <span>{{ captureDelay ? captureDelay + ' 秒' : '立即' }}</span>
+              </button>
+              <button type="button" class="camera-tool" :aria-pressed="autoSaveGallery" @click="toggleGalleryAutoSave">
+                {{ autoSaveGallery ? '自動儲存' : '手動儲存' }}
+              </button>
+            </div>
+            <div class="camera-side-controls">
+              <button type="button" class="camera-tool camera-tool--menu" aria-label="相機選項" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
+              <button type="button" class="camera-shutter" :aria-label="cameraStream ? '拍攝並檢查' : '啟動相機'"
+                :disabled="modelPreparation !== 'ready' || cameraStarting || cameraSwitching || cameraCountdown !== null"
+                @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
+              <button type="button" class="camera-tool" aria-label="切換前後鏡頭" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
+              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" aria-label="關閉相機" @click="stopCamera">關閉</button>
+            </div>
+          </template>
+          <div v-if="cameraStream && debugViewEnabled" class="camera-live-controls">
+            <button class="camera-control-button" type="button" aria-label="切換前後鏡頭" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">↻</button>
             <button class="camera-control-button" type="button" aria-label="關閉相機" :disabled="cameraSwitching" @click="stopCamera">×</button>
+          </div>
+          <div v-if="!debugViewEnabled && inspectionState === 'result' && inspectionResult?.overallStatus === 'PASS'" class="camera-pass-mark" role="status">
+            <span aria-hidden="true">✓</span> 合格
           </div>
           <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ cameraMessage }}</p>
           <div v-if="!cameraStream && displayedImage && !imageUnavailable" class="camera-overlay" aria-hidden="true"></div>
@@ -460,12 +495,36 @@
         </template>
       </div>
     </div>
+    <div v-if="cameraSettingsOpen" class="camera-settings-backdrop" @click.self="cameraSettingsOpen = false" @keydown.esc="cameraSettingsOpen = false">
+      <section ref="cameraSettingsSheet" class="camera-settings-sheet" role="dialog" aria-modal="true" aria-label="相機設定" tabindex="-1" @keydown="handleSettingsKeydown">
+        <header><strong>相機設定</strong><button type="button" aria-label="關閉設定" @click="cameraSettingsOpen = false">×</button></header>
+        <label>拍攝倒數
+          <select v-model.number="captureDelay">
+            <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ seconds === 0 ? '立即拍攝' : seconds + ' 秒' }}</option>
+          </select>
+        </label>
+        <label>自動儲存照片 <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
+        <label>Debug 檢視 <input v-model="debugViewEnabled" type="checkbox"></label>
+        <small>判讀模型　V4.5.1 正式</small>
+        <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">完成</button>
+      </section>
+    </div>
+    <footer class="inspection-camera-footer">
+      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing'" @click="selectImage"><CameraIcon name="gallery" /><span>相簿</span></button>
+      <nav class="inspection-bottom-nav" aria-label="主要導覽">
+        <RouterLink to="/statistics"><CameraIcon name="stats" />統計總覽</RouterLink>
+        <RouterLink to="/inspection"><CameraIcon name="inspect" />穿戴檢查</RouterLink>
+        <RouterLink to="/history"><CameraIcon name="history" />歷史紀錄</RouterLink>
+      </nav>
+      <button class="camera-footer-tool" type="button" aria-label="相機設定" @click="cameraSettingsOpen = true"><CameraIcon name="settings" /><span>設定</span></button>
+    </footer>
   </section>
 </template>
 
 <script setup>
 import { classifyPrecisionV451, warmPrecisionV451 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import CameraIcon from '../components/inspection/CameraIcon.vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -500,13 +559,54 @@ import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_M
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
-import { shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
+import { shouldAutoSaveCapturedPhoto, configureGalleryAutoSave } from '../services/historyRetentionService'
 import { createDiagnosticReport, recordDiagnosticDecision, recordDiagnosticSpatialComparison, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
 import { getPersonDisplayTransform } from '../utils/personDisplayTransform.js'
 import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays.js'
 import '../assets/styles/InspectionView.css'
+import '../assets/styles/InspectionCameraTheme.css'
 
 const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+const captureDelay = ref(5)
+const autoSaveGallery = ref(shouldAutoSaveCapturedPhoto())
+const cameraSettingsOpen = ref(false)
+const cameraSettingsSheet = ref(null)
+let previousSettingsFocus = null
+watch(cameraSettingsOpen, async (open) => {
+  if (open) {
+    previousSettingsFocus = document.activeElement
+    await nextTick()
+    cameraSettingsSheet.value?.focus()
+  } else {
+    await nextTick()
+    previousSettingsFocus?.focus?.()
+  }
+})
+
+function handleSettingsKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    cameraSettingsOpen.value = false
+    return
+  }
+  if (event.key !== 'Tab') return
+  const controls = [...(cameraSettingsSheet.value?.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled])') || [])]
+  if (!controls.length) return
+  const first = controls[0]
+  const last = controls[controls.length - 1]
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === cameraSettingsSheet.value)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+function toggleGalleryAutoSave() {
+  autoSaveGallery.value = !autoSaveGallery.value
+  configureGalleryAutoSave(autoSaveGallery.value)
+}
 const garmentPartNames = { front: '衣襟', collar: '領口', body: '衣身', waist: '腰胯', style: '衣襟樣式', shirtReview: '襯衫式重訓' }
 const teacherRegionNames = {
     garmentFront: '衣襟候選',
@@ -834,7 +934,7 @@ const resultTitle = computed(() => {
   if (inspectionState.value === 'analyzing') return '分析中'
   if (inspectionState.value !== 'result') return '待檢查'
   const status = inspectionResult.value.overallStatus || inspectionResult.value.status
-  return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '檢查未完成'
+  return status === 'PASS' ? '合格' : status === 'NG' ? '未通過' : '檢查未完成'
 })
 const resultDescription = computed(() => {
   if (inspectionState.value === 'analyzing') return '請稍候'
@@ -1194,8 +1294,11 @@ function cancelCameraCountdown() {
 
 function captureCameraPhoto() {
   if (!cameraStream.value || cameraCountdown.value !== null) return
-
-  cameraCountdown.value = 5
+  if (captureDelay.value === 0) {
+    void takeCameraPhoto()
+    return
+  }
+  cameraCountdown.value = captureDelay.value
   cameraCountdownTimer = window.setInterval(() => {
     if (!cameraStream.value) {
       cancelCameraCountdown()

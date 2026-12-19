@@ -1,6 +1,7 @@
 # Node / Vite
 node_modules/
 dist/
+.pages-preview/
 *.local
 .local-ssl/
 public/dev-root-ca.cer

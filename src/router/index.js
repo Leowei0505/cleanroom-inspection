@@ -1,7 +1,9 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: import.meta.env.VITE_GITHUB_PAGES === 'true'
+    ? createWebHashHistory(import.meta.env.BASE_URL)
+    : createWebHistory(),
   routes: [
     { path: '/', redirect: '/statistics' },
     { path: '/statistics', name: 'statistics', component: () => import('../views/StatisticsView.vue') },
