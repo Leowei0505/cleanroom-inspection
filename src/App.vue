@@ -5,6 +5,11 @@
       <RouterView />
     </main>
     <BottomNavigation v-if="route.name !== 'settings'" />
+    <div v-if="route.name === 'inspection'" class="portrait-orientation-notice" role="status">
+      <span aria-hidden="true">↻</span>
+      <strong>請將手機轉直</strong>
+      <small>穿戴檢查固定使用直向畫面</small>
+    </div>
   </div>
 </template>
 
@@ -26,6 +31,25 @@ const route = useRoute()
 
 .app-shell--with-bottom-navigation .app-main {
   padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+.portrait-orientation-notice { display: none; }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .portrait-orientation-notice {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #080808;
+    color: #fff;
+    text-align: center;
+  }
+  .portrait-orientation-notice span { font-size: 52px; }
+  .portrait-orientation-notice strong { font-size: 25px; }
+  .portrait-orientation-notice small { color: #bbb; }
 }
 
 :root {
