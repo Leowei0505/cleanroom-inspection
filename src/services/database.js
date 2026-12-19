@@ -137,7 +137,7 @@ export function initializeDatabase() {
       );
     `)
     await ensureInspectionStatusColumns(databaseConnection)
-    await seedInitialDataOnce()
+    if (import.meta.env.VITE_GITHUB_PAGES !== 'true') await seedInitialDataOnce()
     await markLegacyRecordSources(databaseConnection)
     try {
       await cleanupExpiredInspections()

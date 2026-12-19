@@ -12,6 +12,7 @@ const httpsOptions = ipadHttpsEnabled
   : undefined
 
 export default defineConfig({
+  base: process.env.PAGES_BASE || '/',
   plugins: [vue()],
   resolve: {
     conditions: ['onnxruntime-web-use-extern-wasm'],

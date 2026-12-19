@@ -9,6 +9,7 @@ async function prepareWebDatabase() {
   defineCustomElements(window)
 
   const sqliteElement = document.createElement('jeep-sqlite')
+  sqliteElement.wasmPath = `${import.meta.env.BASE_URL}assets`
   document.body.appendChild(sqliteElement)
   await customElements.whenDefined('jeep-sqlite')
   await sqliteElement.componentOnReady?.()

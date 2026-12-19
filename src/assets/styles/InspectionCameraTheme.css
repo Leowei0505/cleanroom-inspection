@@ -1,0 +1,311 @@
+/* The camera theme is limited to the inspection route. */
+.app-shell:has(.inspection-view) > .app-header { display:none; }
+.app-shell:has(.inspection-view) > .app-main {
+  max-width:none;
+  padding:0;
+  background:#101010;
+}
+.inspection-view {
+  --line:#353535;
+  --surface:#191919;
+  --ink:#f5f5f5;
+  --muted:#b2b2b2;
+  width:100%;
+  margin:0;
+  min-height:100dvh;
+  padding:clamp(12px,2vw,28px) clamp(12px,3vw,44px) 84px;
+  background:#101010;
+  color:#f5f5f5;
+  box-sizing:border-box;
+}
+.inspection-view .inspection-workspace {
+  max-width:1440px;
+  margin:auto;
+  background:#181818;
+  border:1px solid #353535;
+  border-radius:16px;
+  box-shadow:none;
+}
+.inspection-view .camera-section { padding:clamp(14px,2vw,26px); }
+.inspection-view .panel-heading h2 { color:#f5f5f5; }
+.inspection-view .camera-stage {
+  background:#080808;
+  border:1px solid #383838;
+  border-radius:12px;
+  max-height:65dvh;
+}
+.inspection-view .inspection-workspace--capture {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto;
+  grid-template-areas:"camera" "camera-actions";
+}
+.inspection-workspace--capture .inspection-panel,
+.inspection-workspace--capture .inspection-actions { display:none; }
+.inspection-workspace--capture .camera-stage {
+  aspect-ratio:16 / 9;
+  max-height:53dvh;
+}
+.inspection-view .camera-actions {
+  justify-content:center;
+  gap:12px;
+}
+.inspection-view .camera-actions .action-button--primary {
+  min-width:120px;
+}
+.inspection-view .camera-glyph {
+  background:#eee;
+  color:#171717;
+}
+.inspection-view .classifier-version-switch,
+.inspection-view .inspection-view-mode {
+  background:#222;
+  border-color:#383838;
+}
+.inspection-view .classifier-version-switch { padding:4px 8px; align-self:flex-start; }
+.inspection-view .classifier-version-switch > span { color:#bbb; }
+.inspection-view .inspection-view-mode button { color:#bbb; }
+.inspection-view .inspection-view-mode .inspection-view-mode__button--active {
+  background:#383838;
+  color:#fff;
+}
+.inspection-view .inspection-panel,
+.inspection-view .inspection-actions { border-color:#353535; }
+.inspection-view .inspection-items li {
+  border-color:#353535;
+  background:transparent;
+  color:#f2f2f2;
+}
+.inspection-view .inspection-items .inspection-item--failed {
+  background:#321c1c;
+  color:#ffaaa5;
+}
+.inspection-view .inspection-item__reason { color:#ffaaa5; }
+.inspection-view .inspection-item__state--done { color:#8ed9a6; }
+.inspection-view .pending-badge {
+  background:#252525;
+  color:#ddd;
+  border-radius:12px;
+}
+.inspection-view .pending-badge--passed,
+.inspection-view .pending-badge--failed {
+  min-height:110px;
+  justify-content:center;
+  gap:14px;
+}
+.inspection-view .pending-badge--passed { background:#173b27; color:#9af2b5; }
+.inspection-view .pending-badge--failed { background:#421f20; color:#ffaaa5; }
+.inspection-view .pending-badge--passed .pending-badge__title,
+.inspection-view .pending-badge--failed .pending-badge__title {
+  font-size:clamp(34px,4vw,60px);
+  font-weight:800;
+}
+.inspection-view .pending-badge--passed .pending-badge__icon,
+.inspection-view .pending-badge--failed .pending-badge__icon {
+  width:48px;
+  height:48px;
+  font-size:32px;
+}
+.inspection-view .pending-badge__description { color:inherit; }
+.inspection-view .camera-actions,
+.inspection-view .inspection-actions {
+  background:#181818;
+  border-color:#353535;
+}
+.inspection-view .action-button {
+  background:#292929;
+  color:#fff;
+  border:1px solid #484848;
+  min-height:46px;
+}
+.inspection-view .action-button--primary {
+  background:#eee;
+  color:#171717;
+  border-color:#eee;
+}
+.inspection-view .classifier-result,
+.inspection-view .roi-info-panel {
+  background:#222;
+  border-color:#383838;
+  color:#eee;
+}
+.inspection-view .inspection-camera-settings { position:relative; color:#ddd; }
+.inspection-camera-settings summary { cursor:pointer; padding:9px 12px; }
+.inspection-camera-settings > div {
+  position:absolute;
+  right:0;
+  top:100%;
+  z-index:5;
+  width:190px;
+  padding:14px;
+  display:grid;
+  gap:12px;
+  background:#292929;
+  border:1px solid #484848;
+  border-radius:10px;
+}
+.inspection-camera-settings select { background:#191919; color:white; padding:6px; }
+.inspection-bottom-nav {
+  position:fixed;
+  z-index:20;
+  bottom:0;
+  left:0;
+  right:0;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  background:#191919;
+  border-top:1px solid #383838;
+  padding:5px max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.inspection-bottom-nav a {
+  min-height:52px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:9px;
+  color:#bbb;
+  font-size:16px;
+  font-weight:600;
+}
+.inspection-bottom-nav a.router-link-active { color:#fff; background:#303030; border-radius:9px; }
+.inspection-bottom-nav a span { font-size:23px; }
+@media(max-width:900px), (orientation:portrait) {
+  .inspection-view .inspection-workspace:not(.inspection-workspace--capture) {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto;
+    grid-template-areas:"camera" "inspection" "camera-actions" "inspection-actions";
+  }
+}
+@media(max-width:600px) {
+  .inspection-bottom-nav a { flex-direction:column; gap:0; font-size:12px; }
+  .inspection-view .camera-heading-tools { flex-wrap:wrap; }
+}
+/* Full-screen camera controls are limited to the inspection route. */
+.inspection-view {
+  padding: 16px 20px 88px;
+  background: #080808;
+}
+.inspection-view .inspection-workspace--camera-ui {
+  display: block;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: #080808;
+}
+.inspection-view:has(.inspection-workspace--camera-ui) { padding: 0 0 80px; }
+.inspection-workspace--camera-ui .camera-section { padding: 0; }
+.inspection-workspace--camera-ui .camera-section > .panel-heading,
+.inspection-workspace--camera-ui .classifier-version-switch,
+.inspection-workspace--camera-ui .camera-actions,
+.inspection-workspace--camera-ui .inspection-panel,
+.inspection-workspace--camera-ui .inspection-actions { display: none; }
+.inspection-view .inspection-workspace--camera-ui .camera-stage {
+  height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+  max-height: none;
+  min-height: 280px;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #080808;
+}
+.camera-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(33.333% - .5px), #ffffff38 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), #ffffff38 66.666%, transparent calc(66.666% + .5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - .5px), #ffffff38 33.333%, transparent calc(33.333% + .5px), transparent calc(66.666% - .5px), #ffffff38 66.666%, transparent calc(66.666% + .5px));
+}
+.inspection-workspace--camera-ui .camera-empty-state { padding: 24px 100px; gap: 8px; }
+.inspection-workspace--camera-ui .camera-empty-state .camera-guide { display: none; }
+.inspection-workspace--camera-ui .camera-glyph {
+  width: 56px; height: 56px; min-width: 0; min-height: 0;
+  display: grid; place-items: center;
+  background: #262626; color: #eee; border: 1px solid #484848;
+}
+.camera-glyph svg { width: 27px; height: 27px; }
+.inspection-workspace--camera-ui .camera-empty-state strong { font-size: clamp(18px, 2vw, 25px); }
+.inspection-workspace--camera-ui .camera-empty-state small { color: #aaa; }
+.camera-quick-tools, .camera-side-controls {
+  position: absolute; z-index: 6; display: flex; align-items: center; gap: 10px;
+}
+.camera-quick-tools { top: max(16px, env(safe-area-inset-top, 0px)); left: 18px; }
+.camera-side-controls { right: max(20px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); flex-direction: column; gap: clamp(12px, 2.5vh, 26px); }
+.camera-tool, .camera-footer-tool {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 0; background: #252525e6; color: #f5f5f5; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600;
+}
+.camera-tool { min-height: 44px; padding: 0 13px; border-radius: 24px; }
+.camera-tool svg, .camera-footer-tool svg { width: 23px; height: 23px; }
+.camera-side-controls .camera-tool { width: 48px; height: 48px; padding: 0; }
+.camera-tool:disabled, .camera-footer-tool:disabled { opacity: .42; cursor: default; }
+.camera-side-controls .camera-tool--close { font-size: 12px; color: #ccc; }
+.camera-shutter {
+  width: clamp(62px, 8vw, 90px); aspect-ratio: 1;
+  border: 3px solid #f4f4f4; border-radius: 50%; padding: 5px;
+  background: #141414bb; cursor: pointer; display: grid; place-items: center;
+}
+.camera-shutter span { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fafafa; }
+.camera-shutter:disabled { opacity: .5; cursor: default; }
+.camera-shutter:active:not(:disabled) span { background: #e6d56d; }
+.camera-pass-mark {
+  position: absolute; z-index: 5; top: 20px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 12px 28px;
+  border-radius: 14px; background: #155632ed; color: #e2ffeb;
+  font-size: clamp(28px, 4vw, 52px); font-weight: 800; line-height: 1.1;
+  pointer-events: none;
+}
+.inspection-camera-footer {
+  position: fixed; z-index: 20; bottom: 0; left: 0; right: 0;
+  height: calc(80px + env(safe-area-inset-bottom, 0px));
+  padding: 8px max(20px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  background: #111; border-top: 1px solid #292929;
+}
+.inspection-camera-footer .inspection-bottom-nav {
+  position: static; display: flex; align-items: center; gap: 4px;
+  padding: 4px; border: 1px solid #353535; border-radius: 32px; background: #222;
+}
+.inspection-camera-footer .inspection-bottom-nav a {
+  min-height: 48px; display: flex; align-items: center; justify-content: center;
+  gap: 7px; padding: 0 16px; border-radius: 26px;
+  color: #bcbcbc; font-size: 15px; white-space: nowrap; text-decoration: none;
+}
+.inspection-camera-footer .inspection-bottom-nav a svg { width: 21px; height: 21px; }
+.inspection-camera-footer .inspection-bottom-nav a.router-link-active { background: #36332a; color: #f3d568; }
+.camera-footer-tool { flex-direction: column; gap: 2px; width: 50px; min-height: 48px; padding: 4px; background: transparent; color: #d2d2d2; font-size: 11px; border-radius: 10px; }
+.camera-footer-tool:first-child { justify-self: start; }
+.camera-footer-tool:last-child { justify-self: end; }
+.camera-settings-backdrop {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+  background: #0009; padding: 16px;
+}
+.camera-settings-sheet {
+  width: min(100%, 360px); padding: 22px; display: grid; gap: 18px;
+  background: #222; border: 1px solid #414141; border-radius: 20px; color: #f5f5f5;
+}
+.camera-settings-sheet header, .camera-settings-sheet label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.camera-settings-sheet header strong { font-size: 22px; }
+.camera-settings-sheet button { cursor: pointer; color: inherit; border: 0; background: #353535; border-radius: 9px; min-height: 40px; padding: 0 14px; font: inherit; }
+.camera-settings-sheet select { background: #333; color: #fff; border: 1px solid #555; border-radius: 8px; padding: 8px; }
+.camera-settings-sheet input { width: 20px; height: 20px; accent-color: #e6c85c; }
+.camera-settings-sheet small { color: #aaa; }
+.camera-settings-sheet .camera-settings-done { background: #f2d367; color: #171717; font-weight: 700; }
+.camera-tool:focus-visible, .camera-shutter:focus-visible, .camera-footer-tool:focus-visible,
+.inspection-bottom-nav a:focus-visible, .camera-settings-sheet button:focus-visible { outline: 3px solid #f3d568; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .camera-side-controls { right: 10px; gap: 12px; }
+  .camera-side-controls .camera-tool { width: 40px; height: 40px; }
+  .camera-quick-tools { top: 10px; left: 10px; gap: 5px; }
+  .camera-tool { min-height: 36px; padding: 0 9px; font-size: 12px; }
+  .inspection-camera-footer { padding-inline: 8px; }
+  .inspection-camera-footer .inspection-bottom-nav a { flex-direction: column; gap: 2px; min-height: 48px; padding: 0 9px; font-size: 11px; }
+  .inspection-camera-footer .inspection-bottom-nav a svg { width: 19px; height: 19px; }
+  .camera-footer-tool { width: 38px; }
+}
+@media (orientation: portrait) {
+  .inspection-workspace--camera-ui .camera-side-controls { top: auto; bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); flex-direction: row; }
+  .inspection-workspace--camera-ui .camera-empty-state { padding: 60px 20px 95px; }
+}
