@@ -1,0 +1,26 @@
+{
+  "無塵衣": {
+    "trainPass": 111,
+    "trainOrdinary": 39,
+    "localPassTrain": 22,
+    "localPassTest": 5,
+    "testPass": 27,
+    "testOrdinary": 9,
+    "passCorrect": 27,
+    "ordinaryCorrect": 9,
+    "passRate": 1.0,
+    "ordinaryRejectRate": 1.0
+  },
+  "鞋套": {
+    "trainPass": 127,
+    "trainOrdinary": 39,
+    "localPassTrain": 22,
+    "localPassTest": 5,
+    "testPass": 31,
+    "testOrdinary": 9,
+    "passCorrect": 31,
+    "ordinaryCorrect": 9,
+    "passRate": 1.0,
+    "ordinaryRejectRate": 1.0
+  }
+}
