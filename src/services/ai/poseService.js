@@ -74,7 +74,7 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
     const modelAssetPath = new URL(`${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`, document.baseURI).toString()
     const wasmFileset = await FilesetResolver.forVisionTasks(wasmRoot)
     const landmarker = await PoseLandmarker.createFromOptions(wasmFileset, {
-      baseOptions: { modelAssetPath },
+      baseOptions: { modelAssetPath, delegate: 'CPU' },
       runningMode: 'IMAGE',
       numPoses: POSE_CONFIG.numPoses,
       outputSegmentationMasks: includeSegmentationMasks,

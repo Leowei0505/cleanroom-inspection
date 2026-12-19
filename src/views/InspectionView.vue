@@ -170,6 +170,10 @@
             <strong>{{ cameraMessage ? '無法啟用即時相機' : modelPreparation === 'loading' ? '正在準備辨識模型' : modelPreparation === 'error' ? '辨識模型準備失敗' : imageUnavailable ? '照片無法顯示' : '啟動相機開始檢查' }}</strong>
             <small>{{ cameraMessage || '也可以從相簿選擇照片' }}</small>
             <button v-if="modelPreparation === 'error'" class="action-button" type="button" @click="prepareInspectionModels">重新載入模型</button>
+            <details v-if="modelPreparation === 'error'" class="model-error-details">
+              <summary>查看錯誤資訊</summary>
+              <small>{{ modelPreparationDetail }}</small>
+            </details>
           </div>
           <template v-if="!debugViewEnabled && (inspectionState === 'idle' || cameraStream)">
             <div class="camera-grid" aria-hidden="true"></div>
@@ -1991,26 +1995,33 @@ async function confirmInspection() {
 }
 
 const modelPreparation = ref('loading')
+const modelPreparationDetail = ref('')
 let preparationPromise = null
 function prepareInspectionModels() {
   if (preparationPromise) return preparationPromise
   modelPreparation.value = 'loading'
-  preparationPromise = Promise.all([warmPrecisionV451(), initializePoseLandmarker()])
-    .then(async ([, pose]) => {
+  modelPreparationDetail.value = ''
+  preparationPromise = (async () => {
+      let stage = '人體骨架'
+      try {
+      const pose = await initializePoseLandmarker()
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 320
       const result = pose.detect(canvas)
       result.close()
-      // The person detector is a separate ONNX session used on every photo.
+      stage = '穿戴判讀'
+      await warmPrecisionV451()
+      stage = '人體定位'
       const personWarmup = await detectPeople(canvas)
       if (!personWarmup.available) throw new Error('人體偵測模型準備失敗')
       modelPreparation.value = 'ready'
-    })
-    .catch(error => {
+      } catch (error) {
       console.warn('模型準備失敗', error)
+      modelPreparationDetail.value = `${stage}：${error?.message || String(error)}`
       modelPreparation.value = 'error'
       preparationPromise = null
-    })
+      }
+  })()
   return preparationPromise
 }
 onMounted(() => { void prepareInspectionModels() })
