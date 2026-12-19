@@ -68,6 +68,16 @@ function getTrackFacingMode(stream, fallback) {
   return stream.getVideoTracks()[0]?.getSettings?.().facingMode || fallback
 }
 
+export function getCameraVideoConstraints(facingMode, portraitViewport = window.matchMedia('(orientation: portrait)').matches) {
+  return {
+    facingMode: { ideal: facingMode },
+    width: { ideal: portraitViewport ? 720 : 1280 },
+    height: { ideal: portraitViewport ? 1280 : 720 },
+    aspectRatio: { ideal: portraitViewport ? 9 / 16 : 16 / 9 },
+    resizeMode: { ideal: 'none' },
+  }
+}
+
 async function requestCameraStream(facingMode) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     throw new Error('iPad 即時相機需要 HTTPS 網址；目前連線無法使用相機串流。')
@@ -78,11 +88,7 @@ async function requestCameraStream(facingMode) {
 
   return navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: {
-      facingMode: { ideal: facingMode },
-      width: { ideal: portraitViewport ? 720 : 1280 },
-      height: { ideal: portraitViewport ? 1280 : 720 },
-    },
+    video: getCameraVideoConstraints(facingMode, portraitViewport),
   })
 }
 
@@ -155,7 +161,7 @@ export function stopCameraPreview(stream, videoElement) {
   }
 }
 
-export async function capturePhoto(videoElement, { mirror = false } = {}) {
+export async function capturePhoto(videoElement, { mirror = false, zoom = 1 } = {}) {
   const width = videoElement?.videoWidth ?? 0
   const height = videoElement?.videoHeight ?? 0
   if (!width || !height) throw new Error('相機畫面尚未準備好，請稍候再拍。')
@@ -171,7 +177,12 @@ export async function capturePhoto(videoElement, { mirror = false } = {}) {
     context.translate(width, 0)
     context.scale(-1, 1)
   }
-  context.drawImage(videoElement, 0, 0, width, height)
+  // Match the centered preview zoom when the user explicitly zooms in.
+  const factor = Number.isFinite(zoom) ? Math.min(5, Math.max(1, zoom)) : 1
+  const cropWidth = width / factor
+  const cropHeight = height / factor
+  context.drawImage(videoElement, (width - cropWidth) / 2, (height - cropHeight) / 2,
+    cropWidth, cropHeight, 0, 0, width, height)
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
   if (!blob) throw new Error('拍攝照片失敗，請再試一次。')
   const file = new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
