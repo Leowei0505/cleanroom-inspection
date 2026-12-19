@@ -1,0 +1,44 @@
+[
+  {
+    "id": 0,
+    "artist": "Andrea Booher",
+    "url": "https://commons.wikimedia.org/wiki/File:FEMA_-_394_-_Photograph_by_Andrea_Booher_taken_on_09-20-1999_in_New_Jersey.jpg",
+    "title": "File:FEMA - 394 - Photograph by Andrea Booher taken on 09-20-1999 in New Jersey.jpg",
+    "license": "Public domain"
+  },
+  {
+    "id": 1,
+    "artist": "Andrea Booher",
+    "url": "https://commons.wikimedia.org/wiki/File:FEMA_-_396_-_Photograph_by_Andrea_Booher_taken_on_09-20-1999_in_New_Jersey.jpg",
+    "title": "File:FEMA - 396 - Photograph by Andrea Booher taken on 09-20-1999 in New Jersey.jpg",
+    "license": "Public domain"
+  },
+  {
+    "id": 2,
+    "artist": "Andrea Booher",
+    "url": "https://commons.wikimedia.org/wiki/File:FEMA_-_690_-_Photograph_by_Andrea_Booher_taken_on_09-18-1999_in_New_Jersey.jpg",
+    "title": "File:FEMA - 690 - Photograph by Andrea Booher taken on 09-18-1999 in New Jersey.jpg",
+    "license": "Public domain"
+  },
+  {
+    "id": 3,
+    "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Brataffe&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Brataffe (page does not exist)\">Brataffe</a>",
+    "url": "https://commons.wikimedia.org/wiki/File:Severin_Fischer_bei_einer_Wahlkampfveranstaltung.jpg",
+    "title": "File:Severin Fischer bei einer Wahlkampfveranstaltung.jpg",
+    "license": "CC BY 4.0"
+  },
+  {
+    "id": 4,
+    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/38965434@N00\">bibi95</a>",
+    "url": "https://commons.wikimedia.org/wiki/File:Skate_and_BMX_-_Place_de_la_Bastille_-_Paris_-_29_Aout_2008_n2.jpg",
+    "title": "File:Skate and BMX - Place de la Bastille - Paris - 29 Aout 2008 n2.jpg",
+    "license": "CC BY 2.0"
+  },
+  {
+    "id": 5,
+    "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/38965434@N00\">bibi95</a>",
+    "url": "https://commons.wikimedia.org/wiki/File:Skate_and_BMX_-_Place_de_la_Bastille_-_Paris_-_29_Aout_2008_n3.jpg",
+    "title": "File:Skate and BMX - Place de la Bastille - Paris - 29 Aout 2008 n3.jpg",
+    "license": "CC BY 2.0"
+  }
+]

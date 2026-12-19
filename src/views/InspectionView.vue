@@ -16,15 +16,9 @@
           </div>
         </div>
 
-        <div class="classifier-version-switch" role="group" aria-label="判讀模型版本">
+        <div class="classifier-version-switch">
           <span>判讀模型</span>
-          <button type="button" :aria-pressed="classifierVersion === 'v3'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v3' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v3')">V3 正式</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v4-ppt-test'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v4-ppt-test' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v4-ppt-test')">V4 正式</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v43'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v43' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v43')">V4.3 測試</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v44'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v44' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v44')">V4.4 測試</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v441'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v441' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v441')">V4.4.1 測試</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v442'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v442' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v442')">V4.4.2 測試</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v45'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v45' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v45')">V4.5 測試</button>
+          <span class="classifier-version-switch__button classifier-version-switch__button--active">V4.5.1 正式</span>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -158,7 +152,7 @@
               <span class="camera-guide__corner camera-guide__corner--bottom-left"></span>
               <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             </div>
-            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="inspectionState === 'analyzing' || cameraStarting" @click="startCamera">＋</button>
+            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing' || cameraStarting" @click="startCamera">＋</button>
             <strong>{{ cameraMessage ? '無法啟用即時相機' : imageUnavailable ? '測試圖片尚未放入' : '相機 / 拍攝照片區域' }}</strong>
             <small>{{ cameraMessage || (imageUnavailable ? '請確認 public/test-images 測試照片' : '請將全身置於框線範圍內') }}</small>
           </div>
@@ -239,6 +233,10 @@
       </section>
 
         <div class="camera-actions" aria-label="相機操作">
+          <div v-if="modelPreparation !== 'ready'" role="status" aria-live="polite">
+            {{ modelPreparation === 'error' ? '模型準備失敗，請重試' : '正在準備辨識模型，完成後即可拍照' }}
+            <button v-if="modelPreparation === 'error'" type="button" class="action-button" @click="prepareInspectionModels">重新載入</button>
+          </div>
           <template v-if="cameraStream">
             <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching || cameraCountdown !== null" @click="captureCameraPhoto">
               {{ cameraCountdown === null ? '拍照' : `拍攝倒數 ${cameraCountdown} 秒` }}
@@ -262,10 +260,10 @@
           </button>
           </template>
           <template v-else>
-            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
+            <button class="action-button action-button--primary" type="button" :disabled="modelPreparation !== 'ready' || cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
               {{ cameraStarting ? '正在啟動…' : '啟動相機' }}
             </button>
-            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
+            <button class="action-button" type="button" :disabled="modelPreparation !== 'ready' || poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
             <button
               v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
               class="action-button action-button--primary"
@@ -466,7 +464,7 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement, classifyPrecisionV44, classifyPrecisionV441, classifyPrecisionV442, classifyPrecisionV45, warmPrecisionV442 } from '../services/ai/precisionV3Service'
+import { classifyPrecisionV451, warmPrecisionV451 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
@@ -519,7 +517,6 @@ const teacherRegionNames = {
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
-const classifierVersion = ref('v45')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -856,10 +853,12 @@ const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving
     : '儲存到相簿')
 
 function selectImage() {
+  if (modelPreparation.value !== 'ready') return
   imageInput.value?.click()
 }
 
 async function startCamera() {
+  if (modelPreparation.value !== 'ready') return
   const operationId = ++cameraOperationId
   cameraMessage.value = ''
   cameraStarting.value = true
@@ -1527,17 +1526,6 @@ function handleRoiSourceChange() {
   }
 }
 
-function selectClassifierVersion(version) {
-  if (!['v3', 'v4-ppt-test', 'v43', 'v44', 'v441', 'v442', 'v45'].includes(version) || classifierVersion.value === version) return
-  classifierVersion.value = version
-  localStorage.setItem('cleanroom.inspection.formalClassifierVersion', version)
-  clearCurrentNotices()
-  if (inspectionState.value === 'result' && selectedImage.value) {
-    inspectionResult.value = null
-    inspectionState.value = 'preview'
-  }
-}
-
 async function retakePhoto() {
   resetInspection()
   await startCamera()
@@ -1551,10 +1539,8 @@ async function runFormalInspection() {
   const resultStart = performance.now()
   try {
     const classifierStart = performance.now()
-    const isV4 = classifierVersion.value !== 'v3'
-    const classify = classifierVersion.value === 'v45' ? classifyPrecisionV45 : classifierVersion.value === 'v442' ? classifyPrecisionV442 : classifierVersion.value === 'v441' ? classifyPrecisionV441 : classifierVersion.value === 'v44' ? classifyPrecisionV44 : classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
-      : isV4 ? classifyPrecisionV4PptTest : classifyPrecisionV3
-    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const isV4 = true
+    const prediction = await classifyPrecisionV451(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]
@@ -1574,7 +1560,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: classifierVersion.value === 'v45' ? 'V4.5' : classifierVersion.value === 'v442' ? 'V4.4.2' : classifierVersion.value === 'v441' ? 'V4.4.1' : classifierVersion.value === 'v44' ? 'V4.4' : classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
+      classifierMethod: 'V4.5.1', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
@@ -1901,10 +1887,30 @@ async function confirmInspection() {
   }
 }
 
-onMounted(() => {
-  void warmPrecisionV442().catch(error => console.warn('V4.4.2 背景載入失敗，辨識時將重試', error))
-  void initializePoseLandmarker().catch(error => console.warn('Pose 背景載入失敗，辨識時將重試', error))
-})
+const modelPreparation = ref('loading')
+let preparationPromise = null
+function prepareInspectionModels() {
+  if (preparationPromise) return preparationPromise
+  modelPreparation.value = 'loading'
+  preparationPromise = Promise.all([warmPrecisionV451(), initializePoseLandmarker()])
+    .then(async ([, pose]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 320
+      const result = pose.detect(canvas)
+      result.close()
+      // The person detector is a separate ONNX session used on every photo.
+      const personWarmup = await detectPeople(canvas)
+      if (!personWarmup.available) throw new Error('人體偵測模型準備失敗')
+      modelPreparation.value = 'ready'
+    })
+    .catch(error => {
+      console.warn('模型準備失敗', error)
+      modelPreparation.value = 'error'
+      preparationPromise = null
+    })
+  return preparationPromise
+}
+onMounted(() => { void prepareInspectionModels() })
 
 onBeforeUnmount(() => {
   stopCamera()
