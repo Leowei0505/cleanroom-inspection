@@ -2,7 +2,7 @@
   <svg
     class="detection-overlay"
     :viewBox="`0 0 ${sourceWidth || 1} ${sourceHeight || 1}`"
-    preserveAspectRatio="xMidYMid meet"
+    :preserveAspectRatio="fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'"
     aria-hidden="true"
   >
     <g v-if="layers?.person !== false && position?.personBox" class="detection-overlay__person" :class="personStatusClass">
@@ -95,6 +95,7 @@ const props = defineProps({
   manualTargets: { type: Array, default: () => [] },
   layers: { type: Object, default: null },
   mirrored: { type: Boolean, default: false },
+  fit: { type: String, default: 'contain' },
   personStatus: { type: String, default: 'debug' },
   showPersonLabel: { type: Boolean, default: true },
   personLabel: { type: String, default: '' },

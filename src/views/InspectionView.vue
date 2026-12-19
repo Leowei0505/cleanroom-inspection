@@ -70,6 +70,7 @@
           </div>
           <DetectionOverlay
             v-if="cameraStream"
+            fit="cover"
             :source-width="cameraVideo?.videoWidth || 1"
             :source-height="cameraVideo?.videoHeight || 1"
             :position="cameraPersonOverlay"
@@ -1263,10 +1264,10 @@ function getCameraGuideBox() {
   const stageRect = cameraStage.value?.getBoundingClientRect()
   const guideRect = cameraGuide.value?.getBoundingClientRect()
   if (!video?.videoWidth || !video?.videoHeight || !stageRect || !guideRect) return null
-  const aspect = video.videoWidth / video.videoHeight
-  const stageAspect = stageRect.width / stageRect.height
-  const contentWidth = stageAspect > aspect ? stageRect.height * aspect : stageRect.width
-  const contentHeight = stageAspect > aspect ? stageRect.height : stageRect.width / aspect
+  // Match the live video's object-fit: cover projection.
+  const scale = Math.max(stageRect.width / video.videoWidth, stageRect.height / video.videoHeight)
+  const contentWidth = video.videoWidth * scale
+  const contentHeight = video.videoHeight * scale
   const contentLeft = stageRect.left + (stageRect.width - contentWidth) / 2
   const contentTop = stageRect.top + (stageRect.height - contentHeight) / 2
   const left = Math.max(0, guideRect.left - contentLeft)
@@ -1274,7 +1275,9 @@ function getCameraGuideBox() {
   const right = Math.min(contentWidth, guideRect.right - contentLeft)
   const bottom = Math.min(contentHeight, guideRect.bottom - contentTop)
   if (right <= left || bottom <= top) return null
-  return { x: left / contentWidth, y: top / contentHeight, width: (right - left) / contentWidth, height: (bottom - top) / contentHeight }
+  const width = (right - left) / contentWidth
+  const x = left / contentWidth
+  return { x: currentFacingMode.value === 'user' ? 1 - x - width : x, y: top / contentHeight, width, height: (bottom - top) / contentHeight }
 }
 
 function cancelCameraCountdown() {
