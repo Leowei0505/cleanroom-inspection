@@ -41,7 +41,7 @@ async function createSession() {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
-  ort.env.wasm.proxy = true
+  ort.env.wasm.proxy = false
   ort.env.wasm.numThreads = 1
   const downloadStart = performance.now()
   const response = await fetch(MOBILENET_MODEL_URL, { cache: 'force-cache' })

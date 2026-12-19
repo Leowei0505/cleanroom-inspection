@@ -37,9 +37,11 @@ function startApp() {
   }
 
   createApp(App).use(router).mount('#app')
-  window.setTimeout(() => {
-    void warmupAiInference()
-  }, 0)
+  // The inspection page prepares its own models in sequence. Avoid a second
+  // concurrent warmup on mobile browsers, where memory is more constrained.
+  if (import.meta.env.VITE_GITHUB_PAGES !== 'true') {
+    window.setTimeout(() => { void warmupAiInference() }, 0)
+  }
 }
 
 async function warmupAiInference() {

@@ -309,3 +309,32 @@
   .inspection-workspace--camera-ui .camera-side-controls { top: auto; bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); flex-direction: row; }
   .inspection-workspace--camera-ui .camera-empty-state { padding: 60px 20px 95px; }
 }
+
+/* Keep the camera surface stationary during touch gestures. */
+html:has(.inspection-view), body:has(.inspection-view) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.inspection-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.inspection-workspace--camera-ui .camera-stage {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.inspection-view .inspection-workspace:not(.inspection-workspace--camera-ui) {
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.model-error-details { color: #bbb; font-size: 13px; max-width: min(100%, 440px); }
+.model-error-details summary { cursor: pointer; }
+.model-error-details small { display: block; overflow-wrap: anywhere; }
