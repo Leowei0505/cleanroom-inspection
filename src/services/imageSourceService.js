@@ -86,10 +86,18 @@ async function requestCameraStream(facingMode) {
   const portraitViewport = window.matchMedia?.('(orientation: portrait)').matches
     ?? window.innerHeight > window.innerWidth
 
-  return navigator.mediaDevices.getUserMedia({
-    audio: false,
-    video: getCameraVideoConstraints(facingMode, portraitViewport),
-  })
+  const preferred = getCameraVideoConstraints(facingMode, portraitViewport)
+  if (portraitViewport) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { ...preferred, aspectRatio: { exact: 9 / 16 }, resizeMode: { exact: 'none' } },
+      })
+    } catch (error) {
+      if (error.name !== 'OverconstrainedError' && error.name !== 'NotFoundError') throw error
+    }
+  }
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: preferred })
 }
 
 async function attachCameraStream(stream, videoElement) {

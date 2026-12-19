@@ -82,6 +82,15 @@ const activeIndex = computed(() => links.findIndex(link => isActive(link.to)))
   .bottom-navigation__link { flex-direction: column; gap: 2px; font-size: 11px; }
   .bottom-navigation__link svg { width: 19px; height: 19px; }
 }
+@media (orientation: landscape) and (pointer: coarse) {
+  .bottom-navigation {
+    left: calc(100vw - 38px - env(safe-area-inset-right, 0px));
+    top: 50%;
+    bottom: auto;
+    width: min(340px, calc(100dvh - 40px));
+    transform: translate(-50%, -50%) rotate(-90deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .bottom-navigation__indicator, .bottom-navigation__link, .bottom-navigation__link svg {
     transition: none;
