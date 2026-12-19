@@ -177,6 +177,16 @@ export function classifyPrecisionV43Supplement(image,raw){
   return classifyPrecision('v4-ppt-test', image, raw, false, 'v43-supplement')
 }
 const referencePromises = new Map()
+let presencePromise = null
+function loadPresence(){
+  if(!presencePromise) presencePromise=fetch(import.meta.env.BASE_URL+'models/precision-v45/presence.json')
+    .then(r=>{if(!r.ok)throw Error('V4.5 裝備模型載入失敗');return r.json()})
+    .catch(e=>{presencePromise=null;throw e})
+  return presencePromise
+}
+export function classifyPrecisionV45(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v45')
+}
 export function warmPrecisionV442(){
   return batchSession()
 }
@@ -191,12 +201,14 @@ export function classifyPrecisionV44(image,raw){
 }
 async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
   const start=performance.now()
-  if(!headsPromises.has(headVersion)) headsPromises.set(headVersion,fetch(import.meta.env.BASE_URL+'models/precision-'+headVersion+'/heads.json').then(r=>{if(!r.ok)throw Error(headVersion.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(headVersion);throw e}))
-  const heads=await headsPromises.get(headVersion), colors={}, features={}
-  const usesReferences=['v44','v441','v442'].includes(headVersion)
-  if(usesReferences && !referencePromises.has(headVersion)){
-    const root=import.meta.env.BASE_URL+'models/precision-'+headVersion+'/'
-    referencePromises.set(headVersion,Promise.all(['references.json','references.f32'].map(async (file)=>{
+  const baseHead=headVersion==='v45'?'v442':headVersion
+  const presence=headVersion==='v45'?await loadPresence():null
+  if(!headsPromises.has(baseHead)) headsPromises.set(baseHead,fetch(import.meta.env.BASE_URL+'models/precision-'+baseHead+'/heads.json').then(r=>{if(!r.ok)throw Error(baseHead.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(baseHead);throw e}))
+  const heads=await headsPromises.get(baseHead), colors={}, features={}
+  const usesReferences=['v44','v441','v442'].includes(baseHead)
+  if(usesReferences && !referencePromises.has(baseHead)){
+    const root=import.meta.env.BASE_URL+'models/precision-'+baseHead+'/'
+    referencePromises.set(baseHead,Promise.all(['references.json','references.f32'].map(async (file)=>{
       const r=await fetch(root+file)
       if(!r.ok)throw Error('V4.4 參考模型載入失敗')
       return file.endsWith('.json')?r.json():r.arrayBuffer()
@@ -205,9 +217,9 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
       for(const gate of Object.values(metadata))gate.values=values
       return metadata
     })
-      .catch(e=>{referencePromises.delete(headVersion);throw e}))
+      .catch(e=>{referencePromises.delete(baseHead);throw e}))
   }
-  const gates=usesReferences?await referencePromises.get(headVersion):null
+  const gates=usesReferences?await referencePromises.get(baseHead):null
   const requiredKeys=new Set()
   for(const head of Object.values(heads)){
     head.ks.forEach(k=>requiredKeys.add(k))
@@ -265,7 +277,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     if(gates?.[item]){
       const vector=buildPrecisionFeatureMatrix(head.ks,head.ratio,features,colors)
       const gate=gates[item]
-      if(headVersion==='v442'){
+      if(baseHead==='v442'){
         let positive=-1,negative=-1
         for(let i=0;i<gate.count;i++){
           const start=gate.offset+i*gate.width
@@ -292,6 +304,15 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
       details[item].gateRejected=similarity<gate.minimumSimilarity
       if(details[item].gateRejected && items[item]==='合格')
         items[item]=headVersion==='v441'?'待確認':'NG'
+    }
+  }
+  if(presence){
+    for(const [item,head] of Object.entries(presence)){
+      const score=dot(buildPrecisionFeatureMatrix(head.ks,head.ratio,features,colors),head.w)+head.b
+      details[item].presenceScore=score
+      details[item].presenceThreshold=head.threshold
+      details[item].presenceRejected=score<head.threshold
+      if(details[item].presenceRejected)items[item]='NG'
     }
   }
   if(legacyRules){
