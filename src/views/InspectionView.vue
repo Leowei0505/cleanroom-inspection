@@ -55,6 +55,10 @@
             playsinline
             aria-label="即時相機畫面"
           ></video>
+          <canvas v-show="rotatePortraitCamera" ref="cameraUprightCanvas"
+            class="inspection-camera-video camera-upright-canvas"
+            :class="{ 'inspection-camera-video--mirrored': currentFacingMode === 'user' }"
+            aria-label="轉正後的即時相機畫面"></canvas>
           <div
             v-if="cameraStream"
             ref="cameraGuide"
@@ -68,7 +72,7 @@
             <span class="camera-guide-caption">{{ yoloPoseExperimentEnabled ? '固定站位框' : '請將全身置於框線範圍內' }}</span>
           </div>
           <DetectionOverlay
-            v-if="cameraStream"
+            v-if="cameraStream && !rotatePortraitCamera"
             :style="{ transform: 'scale(' + cameraZoom + ')' }"
             :source-width="cameraVideo?.videoWidth || 1"
             :source-height="cameraVideo?.videoHeight || 1"
@@ -673,6 +677,10 @@ const hasHeadwearClassifierEvidence = computed(() => classifierEvidenceRows.valu
 const imageInput = ref(null)
 const nativeCameraInput = ref(null)
 const cameraVideo = ref(null)
+const cameraUprightCanvas = ref(null)
+const cameraVideoSize = ref({ width: 0, height: 0 })
+const rotatePortraitCamera = computed(() => cameraPortrait && cameraVideoSize.value.width > cameraVideoSize.value.height)
+let uprightAnimationFrame = null
 const cameraLiveFrame = ref(null)
 const cameraFrameStyle = ref({ width: '100%', height: '100%' })
 let cameraStageObserver = null
@@ -975,11 +983,33 @@ function updateCameraFrame() {
   const stage = cameraStage.value
   const video = cameraVideo.value
   if (!stage?.clientWidth || !stage.clientHeight || !video?.videoWidth || !video.videoHeight) return
-  const scale = Math.min(stage.clientWidth / video.videoWidth, stage.clientHeight / video.videoHeight)
+  cameraVideoSize.value = { width: video.videoWidth, height: video.videoHeight }
+  const sourceWidth = rotatePortraitCamera.value ? video.videoHeight : video.videoWidth
+  const sourceHeight = rotatePortraitCamera.value ? video.videoWidth : video.videoHeight
+  const scale = Math.min(stage.clientWidth / sourceWidth, stage.clientHeight / sourceHeight)
   cameraFrameStyle.value = {
-    width: Math.round(video.videoWidth * scale) + 'px',
-    height: Math.round(video.videoHeight * scale) + 'px',
+    width: Math.round(sourceWidth * scale) + 'px',
+    height: Math.round(sourceHeight * scale) + 'px',
   }
+  if (rotatePortraitCamera.value) drawUprightCameraFrame()
+}
+
+function drawUprightCameraFrame() {
+  window.cancelAnimationFrame(uprightAnimationFrame)
+  const draw = () => {
+    const video = cameraVideo.value
+    const canvas = cameraUprightCanvas.value
+    if (!cameraStream.value || !rotatePortraitCamera.value || !video?.videoWidth || !canvas) return
+    if (canvas.width !== video.videoHeight || canvas.height !== video.videoWidth) {
+      canvas.width = video.videoHeight
+      canvas.height = video.videoWidth
+    }
+    const context = canvas.getContext('2d')
+    context.setTransform(0, 1, -1, 0, canvas.width, 0)
+    context.drawImage(video, 0, 0)
+    uprightAnimationFrame = window.requestAnimationFrame(draw)
+  }
+  uprightAnimationFrame = window.requestAnimationFrame(draw)
 }
 
 function handleCameraViewportResize() {
@@ -987,6 +1017,7 @@ function handleCameraViewportResize() {
   const portrait = window.matchMedia('(orientation: portrait)').matches
   if (portrait === cameraPortrait) return
   cameraPortrait = portrait
+  updateCameraFrame()
   window.clearTimeout(cameraOrientationTimer)
   cameraOrientationTimer = window.setTimeout(async () => {
     const track = cameraStream.value?.getVideoTracks()[0]
@@ -1062,6 +1093,8 @@ function stopCamera() {
   stopLivePositioningLoop()
   stopCameraPreview(cameraStream.value, cameraVideo.value)
   cameraStream.value = null
+  window.cancelAnimationFrame(uprightAnimationFrame)
+  cameraVideoSize.value = { width: 0, height: 0 }
   cameraPinch = null
   setCameraZoom(1)
   cameraStarting.value = false
@@ -1339,6 +1372,7 @@ function snapshotVideoFrame(video, frameId) {
 }
 
 function getCameraGuideBox() {
+  if (rotatePortraitCamera.value) return null
   const video = cameraVideo.value
   const frameRect = cameraLiveFrame.value?.getBoundingClientRect()
   const guideRect = cameraGuide.value?.getBoundingClientRect()
@@ -1392,6 +1426,7 @@ async function takeCameraPhoto() {
     const photo = await capturePhoto(cameraVideo.value, {
       mirror: currentFacingMode.value === 'user',
       zoom: cameraZoom.value,
+      rotate: rotatePortraitCamera.value,
     })
     const activePositioningCycle = positioningCyclePromise
     stopCamera()

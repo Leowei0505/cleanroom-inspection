@@ -169,21 +169,25 @@ export function stopCameraPreview(stream, videoElement) {
   }
 }
 
-export async function capturePhoto(videoElement, { mirror = false, zoom = 1 } = {}) {
+export async function capturePhoto(videoElement, { mirror = false, zoom = 1, rotate = false } = {}) {
   const width = videoElement?.videoWidth ?? 0
   const height = videoElement?.videoHeight ?? 0
   if (!width || !height) throw new Error('相機畫面尚未準備好，請稍候再拍。')
 
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
+  canvas.width = rotate ? height : width
+  canvas.height = rotate ? width : height
   const context = canvas.getContext('2d')
   if (!context) throw new Error('無法處理拍攝畫面，請再試一次。')
 
   // Front-camera frames can be mirrored by the browser/device; normalize the saved photo.
   if (mirror) {
-    context.translate(width, 0)
+    context.translate(canvas.width, 0)
     context.scale(-1, 1)
+  }
+  if (rotate) {
+    context.translate(height, 0)
+    context.rotate(Math.PI / 2)
   }
   // Match the centered preview zoom when the user explicitly zooms in.
   const factor = Number.isFinite(zoom) ? Math.min(5, Math.max(1, zoom)) : 1
@@ -194,7 +198,7 @@ export async function capturePhoto(videoElement, { mirror = false, zoom = 1 } = 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
   if (!blob) throw new Error('拍攝照片失敗，請再試一次。')
   const file = new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
-  captureTransforms.set(file, { rotationApplied: 0, mirrorApplied: mirror })
+  captureTransforms.set(file, { rotationApplied: rotate ? 90 : 0, mirrorApplied: mirror })
   return file
 }
 
