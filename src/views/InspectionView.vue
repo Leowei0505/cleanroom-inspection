@@ -19,8 +19,8 @@
         <div class="classifier-version-switch" role="group" aria-label="判讀模型版本">
           <span>判讀模型</span>
           <button type="button" :aria-pressed="classifierVersion === 'v3'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v3' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v3')">V3 正式</button>
-          <button type="button" :aria-pressed="classifierVersion === 'v4-ppt-test'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v4-ppt-test' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v4-ppt-test')">V4 試用</button>
-          <small v-if="classifierVersion === 'v4-ppt-test'">{{ v4PreloadState === 'loading' ? 'V4 模型準備中，完成後可開始檢查。' : v4PreloadState === 'failed' ? 'V4 模型載入失敗，請重開頁面或切換 V3。' : '候選模型尚未通過獨立群組驗收，不會寫入正式歷史紀錄。' }}</small>
+          <button type="button" :aria-pressed="classifierVersion === 'v4-ppt-test'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v4-ppt-test' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v4-ppt-test')">V4 正式</button>
+          <button type="button" :aria-pressed="classifierVersion === 'v43'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v43' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v43')">V4.3 測試</button>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -107,7 +107,7 @@
               :visibility-threshold="POSE_CONFIG.visibilityThreshold"
             />
             <DetectionOverlay
-              v-if="debugViewEnabled && !inspectionResult?.precisionV3 && !inspectionResult?.precisionV4Preview && ((yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length))"
+              v-if="debugViewEnabled && !inspectionResult?.precisionV3 && !inspectionResult?.precisionV4 && ((yoloPoseExperimentEnabled && spatialComparison) || (overlayViewMode !== 'skeleton' && calibrationOverlayRois.length))"
               :source-width="selectedImage.width"
               :source-height="selectedImage.height"
               :pose="poseResult"
@@ -228,7 +228,6 @@
           ref="imageInput"
           class="camera-file-input"
           type="file"
-          :disabled="classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready'"
           accept=".jpg,.jpeg,.png,image/jpeg,image/png"
           aria-label="選擇 JPG 或 PNG 照片"
           @change="handleImageSelected"
@@ -259,10 +258,10 @@
           </button>
           </template>
           <template v-else>
-            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing' || (classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready')" @click="startCamera">
+            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
               {{ cameraStarting ? '正在啟動…' : '啟動相機' }}
             </button>
-            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing' || (classifierVersion === 'v4-ppt-test' && v4PreloadState !== 'ready')" @click="selectImage">選擇照片</button>
+            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
             <button
               v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
               class="action-button action-button--primary"
@@ -336,18 +335,24 @@
           </small>
         </section>
 
-        <section v-if="debugViewEnabled && (inspectionResult?.precisionV3 || inspectionResult?.precisionV4Preview)" class="classifier-result">
-          <h3>{{ inspectionResult.precisionV4Preview ? 'V4 試用判定證據' : 'V3 判定證據' }}</h3>
-          <small v-if="inspectionResult.precisionV4Preview && inspectionResult.timings">
+        <section v-if="debugViewEnabled && (inspectionResult?.precisionV3 || inspectionResult?.precisionV4)" class="classifier-result">
+          <h3>{{ inspectionResult.classifierMethod === 'V4.3' ? 'V4.3 判定證據' : inspectionResult.precisionV4 ? 'V4 判定證據' : 'V3 判定證據' }}</h3>
+          <small v-if="inspectionResult.precisionV4 && inspectionResult.timings">
             完整判定 {{ Math.round(inspectionResult.timings.endToEndMs) }} ms ·
             Pose {{ Math.round(inspectionResult.timings.poseInferenceMs || 0) }} ms ·
             裁切 {{ Math.round(inspectionResult.timings.classifierStages?.cropMs || 0) }} ms ·
             色彩 {{ Math.round(inspectionResult.timings.classifierStages?.colorMs || 0) }} ms ·
             MobileNet {{ Math.round(inspectionResult.timings.classifierStages?.mobileMs || 0) }} ms
           </small>
-          <small v-for="(entry, name) in (inspectionResult.precisionV4Preview || inspectionResult.precisionV3).evidence" :key="name">
-            {{ name }} · {{ entry.model }} · 分數差 {{ entry.margin.toFixed(3) }} · {{ entry.ruleAdjusted ? '規則或可見度調整' : '模型判定' }}
-          </small>
+          <p>以下分數為模型判別值，非正確率百分比。</p>
+          <article v-for="(entry, name) in (inspectionResult.precisionV4 || inspectionResult.precisionV3).evidence" :key="name" class="debug-score-entry">
+            <b>{{ name }} · {{ entry.status || (entry.margin >= 0 ? '合格' : 'NG') }}</b>
+            <small>模型 {{ entry.model }} · 分數 {{ formatEvidenceScore(entry.score) }} · 門檻 {{ formatEvidenceScore(entry.threshold) }}</small>
+            <small>分數差 {{ formatEvidenceScore(entry.margin) }}</small>
+            <small>{{ entry.ruleAdjusted ? '結果經額外規則調整，請檢查可見度。' : entry.margin < 0 ? '分數低於合格門檻，判為 NG。' : '分數達到合格門檻，判為合格。' }}</small>
+            <small v-if="entry.regions">分析區域 {{ entry.regions.map(regionEvidenceLabel).join('、') }}</small>
+            <small v-if="entry.limitingRegion">最低局部分數區域 {{ regionEvidenceLabel(entry.limitingRegion) }} · {{ formatEvidenceScore(entry.localScore) }}</small>
+          </article>
         </section>
 
         <section v-if="debugViewEnabled && inspectionResult?.regions?.mask?.analysisEvidence?.maskReview" class="classifier-result">
@@ -441,7 +446,7 @@
           </button>
           <template v-else>
             <p class="decision-persistence-note" role="note">
-              {{ inspectionResult?.decisionMode === 'precision_v4_trial' ? 'V4 試用結果僅供比較，不會寫入正式歷史紀錄。' : inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。' }}
+              {{ inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。' }}
             </p>
             <button v-if="inspectionResult?.source !== 'manual_simulation' && inspectionResult?.overallStatus === 'UNKNOWN' && poseState === 'failed'" class="action-button action-button--primary" type="button" :disabled="cameraStarting || isSaving" @click="retakePhoto">
               重新拍攝
@@ -454,8 +459,8 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV3, classifyPrecisionV4PptTest, preloadPrecisionV4PptTest } from '../services/ai/precisionV3Service'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement } from '../services/ai/precisionV3Service'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -474,8 +479,8 @@ import { createInspectionTrial } from '../services/ai/inspectionTrialService.js'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
-import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from '../services/ai/poseService'
-import { detectPeople, PERSON_DETECTOR_CONFIG, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
+import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
+import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
 import { associatePpeDetectionsToPose, comparePpePoseRoiMethods } from '../services/ai/ppePoseFusionService.js'
@@ -486,7 +491,7 @@ import { getRoiCalibrationTargets } from '../config/roiCalibrationTargets.js'
 import { applyShoeRoiModeToCandidates, measureShoeRoiMode } from '../services/ai/shoeRoiModeService.js'
 import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION_OVERLAY_MODES } from '../config/inspectionOverlayModes.js'
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
-import { detectYoloPpeModel, initializeYoloPpeSession, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
+import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
@@ -507,8 +512,7 @@ const teacherRegionNames = {
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
-const classifierVersion = ref(localStorage.getItem('cleanroom.inspection.classifierVersion') === 'v3' ? 'v3' : 'v4-ppt-test')
-const v4PreloadState = ref('loading')
+const classifierVersion = ref('v43')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -617,8 +621,7 @@ const shoeRoiModeDescription = computed(() => {
 const shoeRoiModeDetails = computed(() => JSON.stringify(shoeRoiAdaptation.value))
 const selectedRoiId = ref(null)
 const selectedRoiPreview = ref('')
-const canSaveResult = computed(() => inspectionResult.value?.decisionMode !== 'precision_v4_trial'
-  && poseResult.value?.reason !== 'posture_invalid'
+const canSaveResult = computed(() => poseResult.value?.reason !== 'posture_invalid'
   && isPersistableInspectionDecision(inspectionResult.value))
 const manualRois = getManualRois()
 const rois = computed(() => roiSource.value === 'MANUAL'
@@ -700,11 +703,11 @@ const formalOverlayVisibleBounds = computed(() => {
   }
 })
 const analysisOverlayRois = computed(() => {
-  const boxes = inspectionResult.value?.precisionV3?.rois || inspectionResult.value?.precisionV4Preview?.rois
+  const boxes = inspectionResult.value?.precisionV3?.rois || inspectionResult.value?.precisionV4?.rois
   if (boxes) return Object.entries(boxes).map(([id, box]) => ({ ...box, id, label: id }))
   return overlayRois.value
 })
-const calibrationAnalysisOverlayRois = computed(() => inspectionResult.value?.precisionV3 || inspectionResult.value?.precisionV4Preview
+const calibrationAnalysisOverlayRois = computed(() => inspectionResult.value?.precisionV3 || inspectionResult.value?.precisionV4
   ? analysisOverlayRois.value
   : analysisOverlayRois.value.filter(({ id }) => ['head', 'mask', 'collar', 'fullSuit', 'upperGarment', 'leftSleeve', 'rightSleeve', 'zipper', 'leftHand', 'rightHand', 'leftFoot', 'rightFoot'].includes(id)))
 const calibrationBaselineRois = computed(() => (spatialComparison.value?.poseCandidateRois || []).filter(({ id }) => ['head', 'mask', 'zipper', 'leftHand', 'rightHand', 'leftFootCandidate', 'rightFootCandidate', 'fullSuit', 'fullSuitCalibration'].includes(id)))
@@ -1518,9 +1521,9 @@ function handleRoiSourceChange() {
 }
 
 function selectClassifierVersion(version) {
-  if (!['v3', 'v4-ppt-test'].includes(version) || classifierVersion.value === version) return
+  if (!['v3', 'v4-ppt-test', 'v43'].includes(version) || classifierVersion.value === version) return
   classifierVersion.value = version
-  localStorage.setItem('cleanroom.inspection.classifierVersion', version)
+  localStorage.setItem('cleanroom.inspection.formalClassifierVersion', version)
   clearCurrentNotices()
   if (inspectionState.value === 'result' && selectedImage.value) {
     inspectionResult.value = null
@@ -1541,32 +1544,32 @@ async function runFormalInspection() {
   const resultStart = performance.now()
   try {
     const classifierStart = performance.now()
-    const isV4Trial = classifierVersion.value === 'v4-ppt-test'
-    const prediction = isV4Trial
-      ? await classifyPrecisionV4PptTest(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
-      : await classifyPrecisionV3(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const isV4 = classifierVersion.value !== 'v3'
+    const classify = classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
+      : isV4 ? classifyPrecisionV4PptTest : classifyPrecisionV3
+    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]
       const status = value === '合格' ? 'PASS' : value === 'NG' ? 'NG' : 'UNKNOWN'
       return [key, { status, passed: status === 'PASS' ? true : status === 'NG' ? false : undefined,
-        method: isV4Trial ? 'precision_v4_trial' : 'precision_v3', reason: status === 'NG' ? name + '未符合規範' : status === 'UNKNOWN' ? name + '需要人工確認' : '',
+        method: isV4 ? 'precision_v4' : 'precision_v3', reason: status === 'NG' ? name + '未符合規範' : status === 'UNKNOWN' ? name + '需要人工確認' : '',
         regions: {}, roiIds: [] }]
     }))
     const overallStatus = Object.values(items).some(i => i.status === 'NG') ? 'NG'
       : Object.values(items).every(i => i.status === 'PASS') ? 'PASS' : 'UNKNOWN'
     const result = { source: 'ai', items, regions: {},
-      ...(isV4Trial ? { precisionV4Preview: { rois: prediction.rois, evidence: prediction.evidence, timings: prediction.timings } }
+      ...(isV4 ? { precisionV4: { rois: prediction.rois, evidence: prediction.evidence, timings: prediction.timings } }
         : { precisionV3: { rois: prediction.rois, evidence: prediction.evidence } }),
       status: overallStatus, overallStatus,
       passed: overallStatus === 'PASS' ? true : overallStatus === 'NG' ? false : undefined,
       ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
-      method: isV4Trial ? 'precision_v4_trial' : 'precision_v3',
-      decisionMode: isV4Trial ? 'precision_v4_trial' : 'precision_v3',
-      classifierMethod: isV4Trial ? 'V4 試用' : 'V3', inferenceTime: prediction.ms,
+      method: isV4 ? 'precision_v4' : 'precision_v3',
+      decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
+      classifierMethod: classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
-        [isV4Trial ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
+        [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
     result.imagePath = selectedImage.value.previewUrl
     const uiUpdateStart = performance.now()
@@ -1737,6 +1740,17 @@ function statusLabel(status) {
   return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定'
 }
 
+function formatEvidenceScore(value) {
+  return Number.isFinite(value) ? value.toFixed(4) : '—'
+}
+
+function regionEvidenceLabel(key) {
+  return ({ cap: '頭頂', fringe: '瀏海', earL: '左耳側', earR: '右耳側',
+    mask: '口罩', nose: '鼻部', style: '衣型', collar: '領口', placket: '衣襟',
+    body: '衣身', wristL: '左手腕', wristR: '右手腕', handL: '左手掌',
+    handR: '右手掌', shoeL: '左鞋', shoeR: '右鞋' })[key] || key
+}
+
 function gloveDebugText(regionId) {
   const evidence = inspectionResult.value?.regions?.[regionId]?.analysisEvidence?.gloveClassifier
   const model = evidence?.mobileNet
@@ -1773,6 +1787,7 @@ function garmentTypeLabel(type) {
 }
 
 function itemRegionSummary(key) {
+  if (inspectionResult.value?.precisionV4 || inspectionResult.value?.precisionV3) return ''
   const labels = {
     gloves: [['leftHand', '左手套'], ['rightHand', '右手套']],
     shoes: [['leftFoot', '左無塵鞋'], ['rightFoot', '右無塵鞋']],
@@ -1878,21 +1893,6 @@ async function confirmInspection() {
     isSaving.value = false
   }
 }
-
-onMounted(async () => {
-  try {
-    const footMethod = getFootDecisionMethod()
-    await Promise.all([
-      preloadPrecisionV4PptTest(),
-      initializePoseLandmarker({ includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }),
-      initializeYoloPpeSession(PERSON_DETECTOR_CONFIG),
-    ])
-    v4PreloadState.value = 'ready'
-  } catch (error) {
-    console.error('V4 模型預載失敗：', error)
-    v4PreloadState.value = 'failed'
-  }
-})
 
 onBeforeUnmount(() => {
   stopCamera()

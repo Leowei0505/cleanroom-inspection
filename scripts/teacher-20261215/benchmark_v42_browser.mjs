@@ -41,10 +41,8 @@ if (process.env.BENCH_RESUME === '1' && existsSync(output)) {
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
   await page.getByRole('button', { name: 'Debug' }).click()
-  await page.getByRole('button', { name: 'V4 試用' }).click()
-  const preloadStart = Date.now()
+  await page.getByRole('button', { name: 'V4 正式' }).click()
   await page.waitForFunction(() => !document.querySelector('input[type=file]')?.disabled, null, { timeout: 30000 })
-  console.log(`V4 preload wait ${Date.now() - preloadStart}ms`)
   for (const [index, name] of selected.entries()) {
     if (index < rows.length) continue
     try {
@@ -75,7 +73,7 @@ try {
         const timing = [...document.querySelectorAll('.classifier-result small')].map(e => e.textContent).find(s => /完整判定 \d+ ms/.test(s)) || ''
         const items = [...document.querySelectorAll('.inspection-items li')].map(e =>
           e.classList.contains('inspection-item--passed') ? 'PASS' : e.classList.contains('inspection-item--failed') ? 'NG' : 'UNKNOWN')
-        const section = [...document.querySelectorAll('.classifier-result')].find(e => e.querySelector('h3')?.textContent.includes('V4 試用判定證據'))
+        const section = [...document.querySelectorAll('.classifier-result')].find(e => e.querySelector('h3')?.textContent.includes('V4 判定證據'))
         const evidence = [...(section?.querySelectorAll('small') || [])].map(e => e.textContent)
         const margins = ['頭套', '口罩', '無塵衣', '手套', '鞋套'].map(name =>
           evidence.map(s => s.match(new RegExp(name + ' · mobile · 分數差 ([\\d.-]+)'))?.[1]).find(Boolean) || '')

@@ -173,10 +173,13 @@ export function classifyPrecisionV3(image,raw){
 export function classifyPrecisionV4PptTest(image,raw,{legacyRules=false}={}){
   return classifyPrecision('v4-ppt-test', image, raw, legacyRules)
 }
-async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
+export function classifyPrecisionV43Supplement(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v43-supplement')
+}
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
   const start=performance.now()
-  if(!headsPromises.has(version)) headsPromises.set(version,fetch(import.meta.env.BASE_URL+'models/precision-'+version+'/heads.json').then(r=>{if(!r.ok)throw Error(version.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(version);throw e}))
-  const heads=await headsPromises.get(version), colors={}, features={}
+  if(!headsPromises.has(headVersion)) headsPromises.set(headVersion,fetch(import.meta.env.BASE_URL+'models/precision-'+headVersion+'/heads.json').then(r=>{if(!r.ok)throw Error(headVersion.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(headVersion);throw e}))
+  const heads=await headsPromises.get(headVersion), colors={}, features={}
   const requiredKeys=new Set()
   for(const head of Object.values(heads)){
     head.ks.forEach(k=>requiredKeys.add(k))
@@ -213,17 +216,24 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
     }
     timings[name+'Ms']=performance.now()-modelStart
   }
-  const items={}, scores={}
+  const items={}, scores={}, details={}
   for(const [item,head] of Object.entries(heads)){
     let score=dot(buildPrecisionFeatureMatrix(head.ks,head.ratio,features,colors),head.w)+head.b
+    const globalScore=score
+    let limitingRegion=null, localScore=null
     if(head.local.length){
       let local=Infinity
-      for(const l of head.local)for(const k of l.ks)local=Math.min(local,dot(buildPrecisionFeatureMatrix([k],.45,features,colors),l.w)+l.b)
+      for(const l of head.local)for(const k of l.ks){
+        const value=dot(buildPrecisionFeatureMatrix([k],.45,features,colors),l.w)+l.b
+        if(value<local){local=value;limitingRegion=k}
+      }
+      localScore=local
       score=.5*score+.5*local
     }
     if(head.style)score+=.12*clamp(dot(buildPrecisionFeatureMatrix(['style'],0,features,colors),head.style.w)+head.style.b,0,1)
     scores[item]=score-head.threshold
     items[item]=score>=head.threshold?'合格':'NG'
+    details[item]={score,globalScore,localScore,limitingRegion,regions:head.ks}
   }
   if(legacyRules){
     applyV3Policy(items,scores,views)
@@ -246,7 +256,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3'){
     x:l/width,y:t/height,width:(r-l)/width,height:(b-t)/height
   }]))
   const evidence=Object.fromEntries(Object.entries(heads).map(([item,head])=>[item,{
-    margin:scores[item],threshold:head.threshold,model:head.name,
+    ...details[item],status:items[item],margin:scores[item],threshold:head.threshold,model:head.name,
     ruleAdjusted:items[item] !== (scores[item]>=0?'合格':'NG')
   }]))
   timings.totalMs=performance.now()-start

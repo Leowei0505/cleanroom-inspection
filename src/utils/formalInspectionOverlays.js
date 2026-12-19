@@ -4,7 +4,7 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
   const items = result.items || {}
   // Both precision versions produce item-level decisions and crop bounds.
   // Use the same statuses shown in the inspection list for the photo labels.
-  const precision = result.precisionV4Preview || result.precisionV3
+  const precision = result.precisionV4 || result.precisionV4Preview || result.precisionV3
   if (precision?.rois) {
     const groups = [
       ['hood', '無塵帽', ['cap', 'fringe', 'earL', 'earR']],
