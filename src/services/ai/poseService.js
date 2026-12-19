@@ -48,6 +48,8 @@ let poseLandmarker = null
 let initializationPromise = null
 let initializationSegmentationMasks = null
 let poseSegmentationEnabled = false
+let activeNumPoses = 1
+let initializationNumPoses = 1
 let poseInitializationMs = null
 
 export function getPoseInitializationMetrics() {
@@ -57,12 +59,12 @@ export function getPoseInitializationMetrics() {
   }
 }
 
-export async function initializePoseLandmarker({ includeSegmentationMasks = false } = {}) {
-  if (poseLandmarker && poseSegmentationEnabled === includeSegmentationMasks) return poseLandmarker
+export async function initializePoseLandmarker({ includeSegmentationMasks = false, maxPoses = 1 } = {}) {
+  if (poseLandmarker && poseSegmentationEnabled === includeSegmentationMasks && activeNumPoses === maxPoses) return poseLandmarker
   if (initializationPromise) {
-    if (initializationSegmentationMasks === includeSegmentationMasks) return initializationPromise
+    if (initializationSegmentationMasks === includeSegmentationMasks && initializationNumPoses === maxPoses) return initializationPromise
     try { await initializationPromise } catch { /* retry with the requested options */ }
-    return initializePoseLandmarker({ includeSegmentationMasks })
+    return initializePoseLandmarker({ includeSegmentationMasks, maxPoses })
   }
 
   poseLandmarker?.close()
@@ -76,16 +78,18 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
     const landmarker = await PoseLandmarker.createFromOptions(wasmFileset, {
       baseOptions: { modelAssetPath, delegate: 'CPU' },
       runningMode: 'IMAGE',
-      numPoses: POSE_CONFIG.numPoses,
+      numPoses: maxPoses,
       outputSegmentationMasks: includeSegmentationMasks,
     })
     poseLandmarker = landmarker
     poseSegmentationEnabled = includeSegmentationMasks
+    activeNumPoses = maxPoses
     poseInitializationMs = performance.now() - initializationStart
     return landmarker
   })()
   initializationPromise = promise
   initializationSegmentationMasks = includeSegmentationMasks
+  initializationNumPoses = maxPoses
 
   try {
     return await promise
@@ -105,7 +109,7 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
  * reduced to a 1024px longest edge; landmarks stay normalized to the full image.
  * @param {string|Blob|HTMLImageElement|HTMLCanvasElement|ImageBitmap} image
  */
-export async function detectPose(image, { includeSegmentationMasks = false } = {}) {
+export async function detectPose(image, { includeSegmentationMasks = false, maxPoses = 1 } = {}) {
   let canvas
   let imageGeometry = null
   let inferenceStartTime
@@ -119,7 +123,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
     imageGeometry = preparedImage.geometry
     let landmarker
     try {
-      landmarker = await initializePoseLandmarker({ includeSegmentationMasks })
+      landmarker = await initializePoseLandmarker({ includeSegmentationMasks, maxPoses })
     } catch (error) {
       if (!includeSegmentationMasks) throw error
       segmentationMaskError = error?.message || '人體遮罩模式初始化失敗。'
@@ -185,6 +189,7 @@ export async function detectPose(image, { includeSegmentationMasks = false } = {
 
     return {
       detected: true,
+      poseCount: result.landmarks?.length || 0,
       reason: null,
       landmarks: Object.fromEntries(Object.entries(POSE_LANDMARK_INDEX).map(([name, index]) => [name, rawLandmarks[index] ?? null])),
       rawLandmarks,

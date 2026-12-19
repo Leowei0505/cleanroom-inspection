@@ -165,9 +165,11 @@
               <span class="camera-guide__corner camera-guide__corner--bottom-left"></span>
               <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             </div>
-            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing' || cameraStarting" @click="startCamera"><CameraIcon name="camera" /></button>
+            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="inspectionState === 'analyzing' || cameraStarting" @click="startCamera"><CameraIcon name="camera" /></button>
             <strong>{{ cameraMessage ? '無法啟用即時相機' : modelPreparation === 'loading' ? '正在準備辨識模型' : modelPreparation === 'error' ? '辨識模型準備失敗' : imageUnavailable ? '照片無法顯示' : '啟動相機開始檢查' }}</strong>
             <small>{{ cameraMessage || '也可以從相簿選擇照片' }}</small>
+            <button v-if="modelPreparation !== 'ready'" class="action-button" type="button" @click="selectImage">從相簿選照片</button>
+            <button v-if="cameraMessage" class="action-button" type="button" @click="openSystemCamera">使用裝置相機</button>
             <button v-if="modelPreparation === 'error'" class="action-button" type="button" @click="prepareInspectionModels">重新載入模型</button>
             <details v-if="modelPreparation === 'error'" class="model-error-details">
               <summary>查看錯誤資訊</summary>
@@ -187,7 +189,7 @@
             <div class="camera-side-controls">
               <button type="button" class="camera-tool camera-tool--menu" aria-label="相機選項" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
               <button type="button" class="camera-shutter" :aria-label="cameraStream ? '拍攝並檢查' : '啟動相機'"
-                :disabled="modelPreparation !== 'ready' || cameraStarting || cameraSwitching || cameraCountdown !== null"
+                :disabled="cameraStarting || cameraSwitching || cameraCountdown !== null"
                 @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
               <button type="button" class="camera-tool" aria-label="切換前後鏡頭" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
               <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" aria-label="關閉相機" @click="stopCamera">關閉</button>
@@ -264,10 +266,13 @@
           ref="imageInput"
           class="camera-file-input"
           type="file"
-          accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-          aria-label="選擇 JPG 或 PNG 照片"
+          accept="image/*"
+          aria-label="選擇照片"
           @change="handleImageSelected"
         >
+        <input ref="nativeCameraInput" class="camera-file-input" type="file"
+          accept="image/*" capture="environment" aria-label="使用裝置相機拍照"
+          @change="handleImageSelected">
       </section>
 
         <div class="camera-actions" aria-label="相機操作">
@@ -298,10 +303,10 @@
           </button>
           </template>
           <template v-else>
-            <button class="action-button action-button--primary" type="button" :disabled="modelPreparation !== 'ready' || cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
+            <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
               {{ cameraStarting ? '正在啟動…' : '啟動相機' }}
             </button>
-            <button class="action-button" type="button" :disabled="modelPreparation !== 'ready' || poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
+            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
             <button
               v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
               class="action-button action-button--primary"
@@ -513,7 +518,7 @@
       </section>
     </div>
     <footer class="inspection-camera-footer">
-      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="modelPreparation !== 'ready' || inspectionState === 'analyzing'" @click="selectImage"><CameraIcon name="gallery" /><span>相簿</span></button>
+      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="inspectionState === 'analyzing'" @click="selectImage"><CameraIcon name="gallery" /><span>相簿</span></button>
       <nav class="inspection-bottom-nav" aria-label="主要導覽">
         <RouterLink to="/statistics"><CameraIcon name="stats" />統計總覽</RouterLink>
         <RouterLink to="/inspection"><CameraIcon name="inspect" />穿戴檢查</RouterLink>
@@ -659,6 +664,7 @@ const classifierEvidenceRows = computed(() => {
 })
 const hasHeadwearClassifierEvidence = computed(() => classifierEvidenceRows.value.some(({ title }) => title === '頭套辨識'))
 const imageInput = ref(null)
+const nativeCameraInput = ref(null)
 const cameraVideo = ref(null)
 const cameraStage = ref(null)
 const cameraGuide = ref(null)
@@ -936,12 +942,18 @@ const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving
     : '儲存到相簿')
 
 function selectImage() {
-  if (modelPreparation.value !== 'ready') return
   imageInput.value?.click()
 }
 
+function openSystemCamera() {
+  nativeCameraInput.value?.click()
+}
+
 async function startCamera() {
-  if (modelPreparation.value !== 'ready') return
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    openSystemCamera()
+    return
+  }
   const operationId = ++cameraOperationId
   cameraMessage.value = ''
   cameraStarting.value = true
@@ -1088,7 +1100,7 @@ async function runLivePersonCountCycle(generation) {
       livePersonDetectionState.value = 'error'
     }
   } finally {
-    if (generation === personCountGeneration && cameraStream.value) {
+    if (generation === personCountGeneration && cameraStream.value && livePersonDetectionState.value !== 'error') {
       personCountTimer = window.setTimeout(() => runLivePersonCountCycle(generation), 1000)
     }
   }
@@ -1442,10 +1454,20 @@ async function runPoseDetection(image) {
   const initializationBefore = getPoseInitializationMetrics()
   const poseStart = performance.now()
   const footMethod = getFootDecisionMethod()
-  const [result, personDetection] = await Promise.all([
+  const [initialResult, personDetection] = await Promise.all([
     detectPose(image, { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }),
     detectPeople(image),
   ])
+  let result = initialResult
+  let poseOnlyFallback = false
+  if (initialResult.detected && !personDetection.available) {
+    // Verify the number of people using Pose when the auxiliary detector fails.
+    const fallback = await detectPose(image, { maxPoses: 2 })
+    if (fallback.detected && fallback.poseCount === 1 && validatePoseAnchor(fallback.landmarks).valid) {
+      result = fallback
+      poseOnlyFallback = true
+    }
+  }
   const { personSegmentationMask, ...poseOutput } = result
   const personSourceSize = personDetection.sourceSize || result.sourceSize
   const rawPersonDetections = personDetection.personDetections || []
@@ -1491,7 +1513,7 @@ async function runPoseDetection(image) {
     return
   }
 
-  if (!personDetection.available || personDetections.length !== 1) {
+  if (!poseOnlyFallback && (!personDetection.available || personDetections.length !== 1)) {
     const reason = !personDetection.available
       ? 'person_model_unavailable'
       : !rawPersonDetections.length
@@ -1990,9 +2012,6 @@ function prepareInspectionModels() {
       result.close()
       stage = '穿戴判讀'
       await warmPrecisionV451()
-      stage = '人體定位'
-      const personWarmup = await detectPeople(canvas)
-      if (!personWarmup.available) throw new Error('人體偵測模型準備失敗')
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)
