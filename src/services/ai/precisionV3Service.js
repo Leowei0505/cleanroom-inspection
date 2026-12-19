@@ -217,12 +217,10 @@ export function classifyPrecisionV441(image,raw){
 export function classifyPrecisionV44(image,raw){
   return classifyPrecision('v4-ppt-test', image, raw, false, 'v44')
 }
-async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
-  const start=performance.now()
+async function loadPrecisionAssets(headVersion){
   const baseHead=['v45','v451'].includes(headVersion)?'v442':headVersion
-  const presence=headVersion==='v451'?await loadPresence451():headVersion==='v45'?await loadPresence():null
+  const presence=headVersion==='v451'?loadPresence451():headVersion==='v45'?loadPresence():null
   if(!headsPromises.has(baseHead)) headsPromises.set(baseHead,fetch(import.meta.env.BASE_URL+'models/precision-'+baseHead+'/heads.json').then(r=>{if(!r.ok)throw Error(baseHead.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(baseHead);throw e}))
-  const heads=await headsPromises.get(baseHead), colors={}, features={}
   const usesReferences=['v44','v441','v442'].includes(baseHead)
   if(usesReferences && !referencePromises.has(baseHead)){
     const root=import.meta.env.BASE_URL+'models/precision-'+baseHead+'/'
@@ -237,7 +235,14 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     })
       .catch(e=>{referencePromises.delete(baseHead);throw e}))
   }
-  const gates=usesReferences?await referencePromises.get(baseHead):null
+  const [heads,gates,detector]=await Promise.all([
+    headsPromises.get(baseHead), usesReferences?referencePromises.get(baseHead):null, presence
+  ])
+  return {baseHead,heads,gates,presence:detector}
+
+}
+
+function precisionRegions(heads,presence){
   const requiredKeys=new Set()
   for(const head of Object.values(heads)){
     head.ks.forEach(k=>requiredKeys.add(k))
@@ -245,6 +250,33 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     if(head.style)requiredKeys.add('style')
   }
   if(presence) for(const head of Object.values(presence)) for(const k of head.ks) requiredKeys.add(k)
+  return requiredKeys
+}
+
+let warm451
+export function warmPrecisionV451(){
+  if(!warm451){
+    warm451=Promise.all([batchSession(),loadPrecisionAssets('v451')]).then(async ([session,assets])=>{
+      const count=precisionRegions(assets.heads,assets.presence).size
+      const input=new ort.Tensor('float32',new Float32Array(count*3*224*224),[count,3,224,224])
+      try {
+        const outputs=await session.run({[session.inputNames[0]]:input})
+        for(const output of Object.values(outputs)) output.dispose()
+      } finally {
+        input.dispose()
+      }
+    }).catch(error=>{warm451=null;throw error})
+  }
+  return warm451
+}
+
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
+  const start=performance.now()
+  // Reuse a running warm-up. A failed preload must not block a real inspection.
+  if(headVersion==='v451' && warm451) await warm451.catch(()=>{})
+  const {baseHead,heads,gates,presence}=await loadPrecisionAssets(headVersion)
+  const colors={}, features={}
+  const requiredKeys=precisionRegions(heads,presence)
   const viewKeys=version.startsWith('v4')?[...requiredKeys]:keys
   const cropStart=performance.now()
   const { views, boxes, width, height }=crops(image,raw,viewKeys,version)
