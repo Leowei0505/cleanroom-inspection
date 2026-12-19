@@ -180,10 +180,9 @@ export async function capturePhoto(videoElement, { mirror = false } = {}) {
 }
 
 function validateImageFile(file) {
-  const allowedMimeTypes = ['image/jpeg', 'image/png']
-  const allowedExtensions = /\.(jpe?g|png)$/i
-  if (!allowedMimeTypes.includes(file.type) && !allowedExtensions.test(file.name ?? '')) {
-    throw new Error('請選擇 JPG、JPEG 或 PNG 圖片。')
+  const allowedExtensions = /\.(jpe?g|png|heic|heif|webp)$/i
+  if (!file.type?.startsWith('image/') && !allowedExtensions.test(file.name ?? '')) {
+    throw new Error('請選擇圖片檔案。')
   }
 }
 
@@ -219,7 +218,7 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82, coordinate
     }
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl)
-      reject(new Error('無法讀取這張照片。'))
+      reject(new Error('瀏覽器無法解碼這張照片，請改用 JPG 或 PNG。'))
     }
     image.src = objectUrl
   })

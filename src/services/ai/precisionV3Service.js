@@ -1,4 +1,4 @@
-import * as ort from 'onnxruntime-web'
+import * as ort from 'onnxruntime-web/wasm'
 import { applyV3Policy } from './precisionV3Policy'
 import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
 import { buildPrecisionFeatureMatrix } from './precisionFeatureMatrix'
@@ -10,6 +10,9 @@ const parts = {
 }
 const keys = Object.values(parts).flat()
 const sessions = new Map()
+const inferenceBatchSize = () => (
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 ? 4 : Infinity
+)
 const headsPromises = new Map()
 let batchSessionPromise = null
 const norm = a => { const d = Math.max(1e-7, Math.sqrt(a.reduce((s,x)=>s+x*x,0))); return Float32Array.from(a,x=>x/d) }
@@ -258,7 +261,7 @@ let warm451
 export function warmPrecisionV451(){
   if(!warm451){
     warm451=Promise.all([batchSession(),loadPrecisionAssets('v451')]).then(async ([session,assets])=>{
-      const count=precisionRegions(assets.heads,assets.presence).size
+      const count=Math.min(precisionRegions(assets.heads,assets.presence).size,inferenceBatchSize())
       const input=new ort.Tensor('float32',new Float32Array(count*3*224*224),[count,3,224,224])
       try {
         const outputs=await session.run({[session.inputNames[0]]:input})
@@ -296,9 +299,20 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     if(name==='mobile' && presence) for(const head of Object.values(presence)) for(const k of head.ks) needed.add(k)
     if(name==='mobile' && version.startsWith('v4')){
       const sess=await batchSession(),names=[...needed]
-      const result=await sess.run({[sess.inputNames[0]]:batchTensor(views,names)})
-      const values=result[sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data
-      names.forEach((k,i)=>features[k]=norm(values.subarray(i*576,(i+1)*576)))
+      const batchSize=inferenceBatchSize()
+      for(let offset=0;offset<names.length;offset+=batchSize){
+        const batch=names.slice(offset,offset+batchSize)
+        const input=batchTensor(views,batch)
+        let result
+        try {
+          result=await sess.run({[sess.inputNames[0]]:input})
+          const values=result[sess.outputNames.find(n=>n==='features')||sess.outputNames[0]].data
+          batch.forEach((k,i)=>features[k]=norm(values.subarray(i*576,(i+1)*576)))
+        } finally {
+          input.dispose()
+          Object.values(result || {}).forEach(output=>output.dispose())
+        }
+      }
     }else if(name==='mobile'){
       const sess=await initializeMobileNetFeatureExtractor()
       // Use the same normalized input as the Python encoder.
