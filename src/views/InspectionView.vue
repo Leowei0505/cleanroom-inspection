@@ -21,6 +21,9 @@
           <button type="button" :aria-pressed="classifierVersion === 'v3'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v3' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v3')">V3 正式</button>
           <button type="button" :aria-pressed="classifierVersion === 'v4-ppt-test'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v4-ppt-test' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v4-ppt-test')">V4 正式</button>
           <button type="button" :aria-pressed="classifierVersion === 'v43'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v43' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v43')">V4.3 測試</button>
+          <button type="button" :aria-pressed="classifierVersion === 'v44'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v44' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v44')">V4.4 測試</button>
+          <button type="button" :aria-pressed="classifierVersion === 'v441'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v441' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v441')">V4.4.1 測試</button>
+          <button type="button" :aria-pressed="classifierVersion === 'v442'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v442' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v442')">V4.4.2 測試</button>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -336,7 +339,7 @@
         </section>
 
         <section v-if="debugViewEnabled && (inspectionResult?.precisionV3 || inspectionResult?.precisionV4)" class="classifier-result">
-          <h3>{{ inspectionResult.classifierMethod === 'V4.3' ? 'V4.3 判定證據' : inspectionResult.precisionV4 ? 'V4 判定證據' : 'V3 判定證據' }}</h3>
+          <h3>{{ inspectionResult.classifierMethod === 'V4.4.2' ? 'V4.4.2 判定證據' : inspectionResult.classifierMethod === 'V4.4.1' ? 'V4.4.1 判定證據' : inspectionResult.classifierMethod === 'V4.4' ? 'V4.4 判定證據' : inspectionResult.classifierMethod === 'V4.3' ? 'V4.3 判定證據' : inspectionResult.precisionV4 ? 'V4 判定證據' : 'V3 判定證據' }}</h3>
           <small v-if="inspectionResult.precisionV4 && inspectionResult.timings">
             完整判定 {{ Math.round(inspectionResult.timings.endToEndMs) }} ms ·
             Pose {{ Math.round(inspectionResult.timings.poseInferenceMs || 0) }} ms ·
@@ -349,7 +352,9 @@
             <b>{{ name }} · {{ entry.status || (entry.margin >= 0 ? '合格' : 'NG') }}</b>
             <small>模型 {{ entry.model }} · 分數 {{ formatEvidenceScore(entry.score) }} · 門檻 {{ formatEvidenceScore(entry.threshold) }}</small>
             <small>分數差 {{ formatEvidenceScore(entry.margin) }}</small>
-            <small>{{ entry.ruleAdjusted ? '結果經額外規則調整，請檢查可見度。' : entry.margin < 0 ? '分數低於合格門檻，判為 NG。' : '分數達到合格門檻，判為合格。' }}</small>
+            <small v-if="Number.isFinite(entry.similarity)">合格參考相似度 {{ formatEvidenceScore(entry.similarity) }} · 最低 {{ formatEvidenceScore(entry.minimumSimilarity) }}</small>
+            <small v-if="Number.isFinite(entry.referenceDifference)">合格相似度 {{ formatEvidenceScore(entry.positiveSimilarity) }} · NG 相似度 {{ formatEvidenceScore(entry.negativeSimilarity) }} · 差值 {{ formatEvidenceScore(entry.referenceDifference) }} · 門檻 {{ formatEvidenceScore(entry.referenceThreshold) }}</small>
+            <small>{{ entry.referenceDecision ? '依合格與 NG 參考相似度差值判定。' : entry.gateRejected && entry.status === '待確認' ? '合格分數達標，參考相似度不足，請人工確認。' : entry.gateRejected ? '與合格參考差距過大，判為 NG。' : entry.ruleAdjusted ? '結果經額外規則調整，請檢查可見度。' : entry.margin < 0 ? '分數低於合格門檻，判為 NG。' : '分數達到合格門檻，判為合格。' }}</small>
             <small v-if="entry.regions">分析區域 {{ entry.regions.map(regionEvidenceLabel).join('、') }}</small>
             <small v-if="entry.limitingRegion">最低局部分數區域 {{ regionEvidenceLabel(entry.limitingRegion) }} · {{ formatEvidenceScore(entry.localScore) }}</small>
           </article>
@@ -459,8 +464,8 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement } from '../services/ai/precisionV3Service'
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement, classifyPrecisionV44, classifyPrecisionV441, classifyPrecisionV442, warmPrecisionV442 } from '../services/ai/precisionV3Service'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -479,7 +484,7 @@ import { createInspectionTrial } from '../services/ai/inspectionTrialService.js'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
 import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
-import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, POSE_CONFIG } from '../services/ai/poseService'
+import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from '../services/ai/poseService'
 import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
@@ -512,7 +517,7 @@ const teacherRegionNames = {
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
-const classifierVersion = ref('v43')
+const classifierVersion = ref('v442')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -1521,7 +1526,7 @@ function handleRoiSourceChange() {
 }
 
 function selectClassifierVersion(version) {
-  if (!['v3', 'v4-ppt-test', 'v43'].includes(version) || classifierVersion.value === version) return
+  if (!['v3', 'v4-ppt-test', 'v43', 'v44', 'v441', 'v442'].includes(version) || classifierVersion.value === version) return
   classifierVersion.value = version
   localStorage.setItem('cleanroom.inspection.formalClassifierVersion', version)
   clearCurrentNotices()
@@ -1545,7 +1550,7 @@ async function runFormalInspection() {
   try {
     const classifierStart = performance.now()
     const isV4 = classifierVersion.value !== 'v3'
-    const classify = classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
+    const classify = classifierVersion.value === 'v442' ? classifyPrecisionV442 : classifierVersion.value === 'v441' ? classifyPrecisionV441 : classifierVersion.value === 'v44' ? classifyPrecisionV44 : classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
       : isV4 ? classifyPrecisionV4PptTest : classifyPrecisionV3
     const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
@@ -1567,7 +1572,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
+      classifierMethod: classifierVersion.value === 'v442' ? 'V4.4.2' : classifierVersion.value === 'v441' ? 'V4.4.1' : classifierVersion.value === 'v44' ? 'V4.4' : classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
@@ -1893,6 +1898,11 @@ async function confirmInspection() {
     isSaving.value = false
   }
 }
+
+onMounted(() => {
+  void warmPrecisionV442().catch(error => console.warn('V4.4.2 背景載入失敗，辨識時將重試', error))
+  void initializePoseLandmarker().catch(error => console.warn('Pose 背景載入失敗，辨識時將重試', error))
+})
 
 onBeforeUnmount(() => {
   stopCamera()
