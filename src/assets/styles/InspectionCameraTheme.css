@@ -374,11 +374,57 @@ html:has(.inspection-view), body:has(.inspection-view) {
   max-height: none;
   aspect-ratio: auto;
 }
+.camera-live-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  pointer-events: none;
+}
 .camera-stage--live .inspection-camera-video {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
+  transform: scale(var(--camera-zoom, 1));
+}
+.camera-stage--live .inspection-camera-video--mirrored {
+  transform: scale(calc(-1 * var(--camera-zoom, 1)), var(--camera-zoom, 1));
+}
+.inspection-workspace--camera-ui .camera-stage--live {
+  touch-action: none;
+}
+.camera-zoom-control {
+  position: absolute;
+  z-index: 7;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 30px;
+  background: #141414bb;
+  color: white;
+}
+.camera-zoom-control button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.camera-zoom-control button:disabled { opacity: .4; }
+.camera-zoom-control button:focus-visible { outline: 2px solid #f3d568; }
+@media (orientation: portrait) {
+  .camera-zoom-control { bottom: 102px; }
 }
 /* A landscape phone uses the side controls, while portrait uses the lower shutter. */
 @media (orientation: portrait) {

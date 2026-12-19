@@ -41,6 +41,7 @@ const activeIndex = computed(() => links.findIndex(link => isActive(link.to)))
   border-radius: 32px;
   background: #222;
   isolation: isolate;
+  touch-action: manipulation;
 }
 .bottom-navigation__indicator {
   position: absolute;
@@ -77,7 +78,7 @@ const activeIndex = computed(() => links.findIndex(link => isActive(link.to)))
 .bottom-navigation__link--active { color: #f3d568; }
 .bottom-navigation__link--active svg { transform: translateY(-2px) scale(1.08); }
 .bottom-navigation__link:focus-visible { outline: 2px solid #f3d568; outline-offset: -2px; }
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {
   .bottom-navigation__link { flex-direction: column; gap: 2px; font-size: 11px; }
   .bottom-navigation__link svg { width: 19px; height: 19px; }
 }

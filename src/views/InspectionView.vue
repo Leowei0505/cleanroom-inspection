@@ -35,18 +35,21 @@
           <span class="classifier-version-switch__button classifier-version-switch__button--active">V4.5.1 正式</span>
         </div>
 
-        <div ref="cameraStage" class="camera-stage" :class="{
+        <div ref="cameraStage" class="camera-stage" :style="{ '--camera-zoom': cameraZoom }"
+          @touchstart="handleCameraTouchStart" @touchmove="handleCameraTouchMove"
+          @touchend="handleCameraTouchEnd" @touchcancel="handleCameraTouchEnd" :class="{
           'camera-stage--active': (displayedImage && !imageUnavailable) || cameraStream,
           'camera-stage--live': cameraStream,
           'camera-stage--photo': !cameraStream && selectedImage && !imageUnavailable,
           'camera-stage--portrait': !cameraStream && isPortraitPhoto,
           'camera-stage--roi-selected': debugViewEnabled && Boolean(selectedRoi),
         }">
+          <div v-show="cameraStream || cameraStarting" ref="cameraLiveFrame" class="camera-live-frame" :style="cameraFrameStyle">
           <video
-            v-show="cameraStream"
             ref="cameraVideo"
             class="inspection-camera-video"
             :class="{ 'inspection-camera-video--mirrored': currentFacingMode === 'user' }"
+            @loadedmetadata="updateCameraFrame" @resize="updateCameraFrame"
             autoplay
             muted
             playsinline
@@ -64,13 +67,9 @@
             <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             <span class="camera-guide-caption">{{ yoloPoseExperimentEnabled ? '固定站位框' : '請將全身置於框線範圍內' }}</span>
           </div>
-          <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
-            <strong>{{ cameraCountdown }}</strong>
-            <span>秒後拍攝</span>
-          </div>
           <DetectionOverlay
             v-if="cameraStream"
-            fit="cover"
+            :style="{ transform: 'scale(' + cameraZoom + ')' }"
             :source-width="cameraVideo?.videoWidth || 1"
             :source-height="cameraVideo?.videoHeight || 1"
             :position="cameraPersonOverlay"
@@ -81,6 +80,16 @@
             :person-status="debugViewEnabled ? 'debug' : 'pending'"
             :show-person-label="debugViewEnabled"
           />
+          </div>
+          <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
+            <strong>{{ cameraCountdown }}</strong>
+            <span>秒後拍攝</span>
+          </div>
+          <div v-if="cameraStream" class="camera-zoom-control" aria-label="鏡頭縮放">
+            <button type="button" aria-label="縮小" :disabled="cameraZoom <= 1" @click="setCameraZoom(cameraZoom - .5)">−</button>
+            <button type="button" aria-label="重設為一倍" @click="setCameraZoom(1)">{{ cameraZoom.toFixed(1).replace(/\.0$/, '') }}×</button>
+            <button type="button" aria-label="放大" :disabled="cameraZoom >= 5" @click="setCameraZoom(cameraZoom + .5)">＋</button>
+          </div>
           <div
           v-if="!cameraStream && displayedImage && !imageUnavailable && selectedImage?.width && selectedImage?.height"
             class="inspection-image-stage"
@@ -538,6 +547,7 @@ import { insertInspection, inspectionItems } from '../services/database'
 import {
   capturePhoto,
   createCapturedImage,
+  getCameraVideoConstraints,
   selectImage as createSelectedImage,
   startCameraPreview,
   stopCameraPreview,
@@ -663,6 +673,13 @@ const hasHeadwearClassifierEvidence = computed(() => classifierEvidenceRows.valu
 const imageInput = ref(null)
 const nativeCameraInput = ref(null)
 const cameraVideo = ref(null)
+const cameraLiveFrame = ref(null)
+const cameraFrameStyle = ref({ width: '100%', height: '100%' })
+let cameraStageObserver = null
+let cameraOrientationTimer = null
+let cameraPortrait = window.matchMedia('(orientation: portrait)').matches
+const cameraZoom = ref(1)
+let cameraPinch = null
 const cameraStage = ref(null)
 const cameraGuide = ref(null)
 const cameraStream = ref(null)
@@ -946,6 +963,62 @@ function openSystemCamera() {
   nativeCameraInput.value?.click()
 }
 
+function setCameraZoom(value) {
+  if (Number.isFinite(value)) cameraZoom.value = Math.min(5, Math.max(1, Math.round(value * 100) / 100))
+}
+
+function cameraTouchDistance(touches) {
+  return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
+}
+
+function updateCameraFrame() {
+  const stage = cameraStage.value
+  const video = cameraVideo.value
+  if (!stage?.clientWidth || !stage.clientHeight || !video?.videoWidth || !video.videoHeight) return
+  const scale = Math.min(stage.clientWidth / video.videoWidth, stage.clientHeight / video.videoHeight)
+  cameraFrameStyle.value = {
+    width: Math.round(video.videoWidth * scale) + 'px',
+    height: Math.round(video.videoHeight * scale) + 'px',
+  }
+}
+
+function handleCameraViewportResize() {
+  updateCameraFrame()
+  const portrait = window.matchMedia('(orientation: portrait)').matches
+  if (portrait === cameraPortrait) return
+  cameraPortrait = portrait
+  window.clearTimeout(cameraOrientationTimer)
+  cameraOrientationTimer = window.setTimeout(async () => {
+    const track = cameraStream.value?.getVideoTracks()[0]
+    if (!track?.applyConstraints) return
+    try {
+      await track.applyConstraints(getCameraVideoConstraints(currentFacingMode.value, portrait))
+      updateCameraFrame()
+    } catch {
+      // Keep the existing stream when the device cannot change its format.
+    }
+  }, 350)
+}
+
+function handleCameraTouchStart(event) {
+  if (!cameraStream.value || event.touches.length !== 2) return
+  cameraPinch = { distance: cameraTouchDistance(event.touches), zoom: cameraZoom.value }
+}
+
+function handleCameraTouchMove(event) {
+  if (!cameraStream.value || event.touches.length !== 2) return
+  event.preventDefault()
+  if (!cameraPinch?.distance) {
+    handleCameraTouchStart(event)
+    return
+  }
+  setCameraZoom(cameraPinch.zoom * cameraTouchDistance(event.touches) / cameraPinch.distance)
+}
+
+function handleCameraTouchEnd(event) {
+  if (event.touches.length < 2) cameraPinch = null
+}
+
 async function startCamera() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     openSystemCamera()
@@ -961,6 +1034,8 @@ async function startCamera() {
       return
     }
     cameraStream.value = camera.stream
+    setCameraZoom(1)
+    void nextTick(updateCameraFrame)
     currentFacingMode.value = camera.facingMode
     if (yoloPoseExperimentEnabled) startLivePositioningLoop()
     else startLivePersonCountLoop()
@@ -987,6 +1062,8 @@ function stopCamera() {
   stopLivePositioningLoop()
   stopCameraPreview(cameraStream.value, cameraVideo.value)
   cameraStream.value = null
+  cameraPinch = null
+  setCameraZoom(1)
   cameraStarting.value = false
   cameraSwitching.value = false
   cameraMessage.value = ''
@@ -1007,6 +1084,8 @@ async function handleSwitchCamera() {
       return
     }
     cameraStream.value = camera.stream
+    setCameraZoom(1)
+    void nextTick(updateCameraFrame)
     currentFacingMode.value = camera.facingMode
     if (yoloPoseExperimentEnabled) startLivePositioningLoop()
     else startLivePersonCountLoop()
@@ -1261,15 +1340,14 @@ function snapshotVideoFrame(video, frameId) {
 
 function getCameraGuideBox() {
   const video = cameraVideo.value
-  const stageRect = cameraStage.value?.getBoundingClientRect()
+  const frameRect = cameraLiveFrame.value?.getBoundingClientRect()
   const guideRect = cameraGuide.value?.getBoundingClientRect()
-  if (!video?.videoWidth || !video?.videoHeight || !stageRect || !guideRect) return null
-  // Match the live video's object-fit: cover projection.
-  const scale = Math.max(stageRect.width / video.videoWidth, stageRect.height / video.videoHeight)
-  const contentWidth = video.videoWidth * scale
-  const contentHeight = video.videoHeight * scale
-  const contentLeft = stageRect.left + (stageRect.width - contentWidth) / 2
-  const contentTop = stageRect.top + (stageRect.height - contentHeight) / 2
+  if (!video?.videoWidth || !video?.videoHeight || !frameRect?.width || !guideRect) return null
+  // Map the fixed guide back into the centered, zoomed source image.
+  const contentWidth = frameRect.width * cameraZoom.value
+  const contentHeight = frameRect.height * cameraZoom.value
+  const contentLeft = frameRect.left + (frameRect.width - contentWidth) / 2
+  const contentTop = frameRect.top + (frameRect.height - contentHeight) / 2
   const left = Math.max(0, guideRect.left - contentLeft)
   const top = Math.max(0, guideRect.top - contentTop)
   const right = Math.min(contentWidth, guideRect.right - contentLeft)
@@ -1313,6 +1391,7 @@ async function takeCameraPhoto() {
     capturedPositioningDiagnostics.value = yoloPoseExperimentEnabled ? structuredClone(livePositioning.value) : null
     const photo = await capturePhoto(cameraVideo.value, {
       mirror: currentFacingMode.value === 'user',
+      zoom: cameraZoom.value,
     })
     const activePositioningCycle = positioningCyclePromise
     stopCamera()
@@ -2021,9 +2100,19 @@ function prepareInspectionModels() {
   })()
   return preparationPromise
 }
-onMounted(() => { void prepareInspectionModels() })
+onMounted(() => {
+  void prepareInspectionModels()
+  if (typeof ResizeObserver !== 'undefined' && cameraStage.value) {
+    cameraStageObserver = new ResizeObserver(updateCameraFrame)
+    cameraStageObserver.observe(cameraStage.value)
+  }
+  window.addEventListener('resize', handleCameraViewportResize)
+})
 
 onBeforeUnmount(() => {
+  cameraStageObserver?.disconnect()
+  window.removeEventListener('resize', handleCameraViewportResize)
+  window.clearTimeout(cameraOrientationTimer)
   stopCamera()
   window.clearTimeout(saveSuccessTimer)
 })
