@@ -83,7 +83,6 @@
           <div
           v-if="!cameraStream && displayedImage && !imageUnavailable && selectedImage?.width && selectedImage?.height"
             class="inspection-image-stage"
-            :style="inspectionImageTransformStyle"
           >
             <img
               class="inspection-preview-image"
@@ -565,7 +564,6 @@ import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photo
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
 import { shouldAutoSaveCapturedPhoto, configureGalleryAutoSave } from '../services/historyRetentionService'
 import { createDiagnosticReport, recordDiagnosticDecision, recordDiagnosticSpatialComparison, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
-import { getPersonDisplayTransform } from '../utils/personDisplayTransform.js'
 import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays.js'
 import '../assets/styles/InspectionView.css'
 import '../assets/styles/InspectionCameraTheme.css'
@@ -789,27 +787,8 @@ const showPassPersonOverlay = computed(() => !debugViewEnabled.value
   && inspectionState.value === 'result'
   && (inspectionResult.value?.overallStatus || inspectionResult.value?.status) === 'PASS'
   && Boolean(passPersonOverlayPosition.value))
-const inspectionImageTransformStyle = computed(() => {
-  if (poseState.value !== 'success' || !selectedImage.value?.width || !selectedImage.value?.height) return undefined
-  const transform = getPersonDisplayTransform(poseResult.value?.personBox, poseResult.value?.landmarks)
-  if (!transform) return undefined
-  return {
-    transform: `translate(${transform.translateX * 100}%, ${transform.translateY * 100}%) scale(${transform.scale})`,
-    transformOrigin: '0 0',
-  }
-})
-const formalOverlayVisibleBounds = computed(() => {
-  const transform = getPersonDisplayTransform(poseResult.value?.personBox, poseResult.value?.landmarks)
-  if (!transform) return { left: 0, top: 0, right: 100, bottom: 100 }
-  const visibleEdge = (translation) => Math.max(0, Math.min(100, -translation / transform.scale * 100))
-  const visibleFarEdge = (translation) => Math.max(0, Math.min(100, (1 - translation) / transform.scale * 100))
-  return {
-    left: visibleEdge(transform.translateX),
-    top: visibleEdge(transform.translateY),
-    right: visibleFarEdge(transform.translateX),
-    bottom: visibleFarEdge(transform.translateY),
-  }
-})
+// Display the entire source photo; overlays stay in original image coordinates.
+const formalOverlayVisibleBounds = { left: 0, top: 0, right: 100, bottom: 100 }
 const analysisOverlayRois = computed(() => {
   const boxes = inspectionResult.value?.precisionV3?.rois || inspectionResult.value?.precisionV4?.rois
   if (boxes) return Object.entries(boxes).map(([id, box]) => ({ ...box, id, label: id }))

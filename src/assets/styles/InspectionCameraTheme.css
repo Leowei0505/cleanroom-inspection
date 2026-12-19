@@ -338,3 +338,30 @@ html:has(.inspection-view), body:has(.inspection-view) {
 .model-error-details { color: #bbb; font-size: 13px; max-width: min(100%, 440px); }
 .model-error-details summary { cursor: pointer; }
 .model-error-details small { display: block; overflow-wrap: anywhere; }
+
+/* Fit the complete photo without person-centered zoom or clipping. */
+.inspection-view .camera-stage--photo {
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 12px;
+  overflow: visible;
+}
+.inspection-view .camera-stage--photo .inspection-image-stage,
+.inspection-view .camera-stage--roi-selected .inspection-image-stage {
+  min-width: 0;
+  max-width: 100%;
+  max-height: none;
+  transform: none;
+}
+.inspection-view .camera-stage--photo .inspection-image-stage .inspection-preview-image,
+.inspection-view .camera-stage--roi-selected .inspection-image-stage .inspection-preview-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(60dvh, 680px);
+  object-fit: contain;
+}
