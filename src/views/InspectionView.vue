@@ -25,6 +25,7 @@
           <button type="button" :aria-pressed="classifierVersion === 'v441'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v441' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v441')">V4.4.1 測試</button>
           <button type="button" :aria-pressed="classifierVersion === 'v442'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v442' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v442')">V4.4.2 測試</button>
           <button type="button" :aria-pressed="classifierVersion === 'v45'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v45' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v45')">V4.5 測試</button>
+          <button type="button" :aria-pressed="classifierVersion === 'v451'" :class="{ 'classifier-version-switch__button--active': classifierVersion === 'v451' }" :disabled="inspectionState === 'analyzing'" @click="selectClassifierVersion('v451')">V4.5.1 測試</button>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :class="{
@@ -466,7 +467,7 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement, classifyPrecisionV44, classifyPrecisionV441, classifyPrecisionV442, classifyPrecisionV45, warmPrecisionV442 } from '../services/ai/precisionV3Service'
+import { classifyPrecisionV3, classifyPrecisionV4PptTest, classifyPrecisionV43Supplement, classifyPrecisionV44, classifyPrecisionV441, classifyPrecisionV442, classifyPrecisionV45, classifyPrecisionV451, warmPrecisionV442 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
@@ -519,7 +520,7 @@ const teacherRegionNames = {
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
-const classifierVersion = ref('v45')
+const classifierVersion = ref('v451')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -1528,7 +1529,7 @@ function handleRoiSourceChange() {
 }
 
 function selectClassifierVersion(version) {
-  if (!['v3', 'v4-ppt-test', 'v43', 'v44', 'v441', 'v442', 'v45'].includes(version) || classifierVersion.value === version) return
+  if (!['v3', 'v4-ppt-test', 'v43', 'v44', 'v441', 'v442', 'v45', 'v451'].includes(version) || classifierVersion.value === version) return
   classifierVersion.value = version
   localStorage.setItem('cleanroom.inspection.formalClassifierVersion', version)
   clearCurrentNotices()
@@ -1552,7 +1553,7 @@ async function runFormalInspection() {
   try {
     const classifierStart = performance.now()
     const isV4 = classifierVersion.value !== 'v3'
-    const classify = classifierVersion.value === 'v45' ? classifyPrecisionV45 : classifierVersion.value === 'v442' ? classifyPrecisionV442 : classifierVersion.value === 'v441' ? classifyPrecisionV441 : classifierVersion.value === 'v44' ? classifyPrecisionV44 : classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
+    const classify = classifierVersion.value === 'v451' ? classifyPrecisionV451 : classifierVersion.value === 'v45' ? classifyPrecisionV45 : classifierVersion.value === 'v442' ? classifyPrecisionV442 : classifierVersion.value === 'v441' ? classifyPrecisionV441 : classifierVersion.value === 'v44' ? classifyPrecisionV44 : classifierVersion.value === 'v43' ? classifyPrecisionV43Supplement
       : isV4 ? classifyPrecisionV4PptTest : classifyPrecisionV3
     const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
@@ -1574,7 +1575,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: classifierVersion.value === 'v45' ? 'V4.5' : classifierVersion.value === 'v442' ? 'V4.4.2' : classifierVersion.value === 'v441' ? 'V4.4.1' : classifierVersion.value === 'v44' ? 'V4.4' : classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
+      classifierMethod: classifierVersion.value === 'v451' ? 'V4.5.1' : classifierVersion.value === 'v45' ? 'V4.5' : classifierVersion.value === 'v442' ? 'V4.4.2' : classifierVersion.value === 'v441' ? 'V4.4.1' : classifierVersion.value === 'v44' ? 'V4.4' : classifierVersion.value === 'v43' ? 'V4.3' : isV4 ? 'V4' : 'V3', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
