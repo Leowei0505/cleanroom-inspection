@@ -1,14 +1,19 @@
 <template>
-<div class="app-shell">
+<div class="app-shell" :class="{ 'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings' }">
     <AppHeader />
     <main class="app-main">
       <RouterView />
     </main>
+    <BottomNavigation v-if="route.name !== 'settings'" />
   </div>
 </template>
 
 <script setup>
 import AppHeader from './components/common/AppHeader.vue'
+import BottomNavigation from './components/common/BottomNavigation.vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
 </script>
 
 <style>
@@ -17,6 +22,10 @@ import AppHeader from './components/common/AppHeader.vue'
   min-height:100dvh;
   display:flex;
   flex-direction:column;
+}
+
+.app-shell--with-bottom-navigation .app-main {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
 
 :root {

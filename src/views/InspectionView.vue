@@ -519,11 +519,7 @@
     </div>
     <footer class="inspection-camera-footer">
       <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="inspectionState === 'analyzing'" @click="selectImage"><CameraIcon name="gallery" /><span>相簿</span></button>
-      <nav class="inspection-bottom-nav" aria-label="主要導覽">
-        <RouterLink to="/statistics"><CameraIcon name="stats" />統計總覽</RouterLink>
-        <RouterLink to="/inspection"><CameraIcon name="inspect" />穿戴檢查</RouterLink>
-        <RouterLink to="/history"><CameraIcon name="history" />歷史紀錄</RouterLink>
-      </nav>
+      <span aria-hidden="true"></span>
       <button class="camera-footer-tool" type="button" aria-label="相機設定" @click="cameraSettingsOpen = true"><CameraIcon name="settings" /><span>設定</span></button>
     </footer>
   </section>
