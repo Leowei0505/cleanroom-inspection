@@ -309,6 +309,11 @@
   .inspection-workspace--camera-ui .camera-side-controls { top: auto; bottom: 18px; left: 50%; right: auto; transform: translateX(-50%); flex-direction: row; }
   .inspection-workspace--camera-ui .camera-empty-state { padding: 60px 20px 95px; }
 }
+@media (orientation: landscape) and (pointer: coarse) {
+  .inspection-workspace--camera-ui .camera-side-controls {
+    right: calc(86px + env(safe-area-inset-right, 0px));
+  }
+}
 
 /* Keep the camera surface stationary during touch gestures. */
 html:has(.inspection-view), body:has(.inspection-view) {
