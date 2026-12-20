@@ -1932,7 +1932,8 @@ async function runFormalInspection() {
     const isV4 = true
     const modelUsed = selectedModel.value
     const classify = modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
-    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks,
+      modelUsed === 'v472' ? selectedImage.value.analysisSource : null)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]

@@ -31,6 +31,19 @@ function patch(image,box,flip=false) {
   ctx.drawImage(image,l,t,r-l,b-t,0,0,224,224)
   return c
 }
+function sourceShoeBox(raw,w,h,j){
+  const points=raw.map(q=>[q.x*w,q.y*h])
+  const span=length(sub(points[11],points[12]))
+  const foot=[points[27+j],points[29+j],points[31+j]]
+  const lo=[0,1].map(k=>Math.min(...foot.map(a=>a[k])))
+  const hi=[0,1].map(k=>Math.max(...foot.map(a=>a[k])))
+  const pt=add(mix(lo,hi),[0,.05*span])
+  const dx=Math.max(.50*span,hi[0]-lo[0]+.25*span)
+  const dy=Math.max(.60*span,hi[1]-lo[1]+.27*span)
+  const box=[Math.max(0,Math.round(pt[0]-dx/2)),Math.max(0,Math.round(pt[1]-dy/2)),
+    Math.min(w,Math.round(pt[0]+dx/2)),Math.min(h,Math.round(pt[1]+dy/2))]
+  return box[2]-box[0]>10 && box[3]-box[1]>10 ? box : null
+}
 function crops(image,raw,viewKeys=keys,version='v3') {
   const w=image.width || image.naturalWidth, h=image.height || image.naturalHeight
   if(!raw?.length || raw.length<33) throw Error('V3 無法取得人體定位')
@@ -98,9 +111,9 @@ function crops(image,raw,viewKeys=keys,version='v3') {
     if(bent)guess=mix(guess,wrist)
     box('wrist'+side,guess,(bent?.83:.55)*span,(bent?.83:.55)*span)
     box('hand'+side,add(guess,dir,.16*span),(bent?.94:.76)*span,(bent?.97:.82)*span)
-    const foot=[p[27+j],p[29+j],p[31+j]]
-    const lo=[0,1].map(k=>Math.min(...foot.map(a=>a[k]))), hi=[0,1].map(k=>Math.max(...foot.map(a=>a[k])))
-    box('shoe'+side,add(mix(lo,hi),[0,.05*span]),Math.max(.50*span,hi[0]-lo[0]+.25*span),Math.max(.60*span,hi[1]-lo[1]+.27*span))
+    const shoeBox=sourceShoeBox(raw,w,h,j)
+    if(!shoeBox) throw Error('V3 裁切範圍不足')
+    boxes['shoe'+side]=shoeBox
   }
   return { views: Object.fromEntries(viewKeys.map(k=>[k,patch(image,boxes[k],k.endsWith('R'))])), boxes, width:w, height:h }
 }
@@ -244,8 +257,8 @@ export function classifyPrecisionV471(image,raw){
 export function warmPrecisionV471(){
   return loadPrecisionAssets('v471').then(() => batchSession())
 }
-export function classifyPrecisionV472(image,raw){
-  return classifyPrecision('v4-ppt-test', image, raw, false, 'v472')
+export function classifyPrecisionV472(image,raw,originalImage=null){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v472', originalImage)
 }
 export function warmPrecisionV472(){
   return loadPrecisionAssets('v472').then(() => batchSession())
@@ -365,7 +378,7 @@ export function warmPrecisionV46(){
   return warm46
 }
 
-async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version,originalImage=null){
   const start=performance.now()
   // Reuse a running warm-up. A failed preload must not block a real inspection.
   if(headVersion==='v451' && warm451) await warm451.catch(()=>{})
@@ -377,6 +390,16 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
   const viewKeys=version.startsWith('v4')?[...requiredKeys]:keys
   const cropStart=performance.now()
   const { views, boxes, width, height }=crops(image,raw,viewKeys,version)
+  // Match the shoe training crops to the decoded source, keeping pose and the
+  // other four items on the existing preview pipeline.
+  if(headVersion==='v472' && originalImage){
+    const w=originalImage.naturalWidth || originalImage.width
+    const h=originalImage.naturalHeight || originalImage.height
+    for(let j=0;j<2;j++){
+      const key='shoe'+'LR'[j], box=sourceShoeBox(raw,w,h,j)
+      if(box && views[key]) views[key]=patch(originalImage,box,key.endsWith('R'))
+    }
+  }
   const timings={cropMs:performance.now()-cropStart}
   const colorStart=performance.now()
   for(const k of viewKeys)colors[k]=signals(views[k])

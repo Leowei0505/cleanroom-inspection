@@ -16,6 +16,7 @@ export async function selectImage(file) {
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
+    analysisSource: preview.sourceImage,
     sourceBlob: file,
     width: preview.width,
     height: preview.height,
@@ -216,6 +217,7 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82, coordinate
       resolve({
         previewUrl: canvas.toDataURL('image/jpeg', quality),
         drawable: canvas,
+        sourceImage: image,
         width: image.naturalWidth,
         height: image.naturalHeight,
         coordinateTransform: createImageCoordinateTransform(
