@@ -3,6 +3,11 @@
     <div class="inspection-workspace" :class="{
       'inspection-workspace--capture': inspectionState !== 'result' && !debugViewEnabled,
       'inspection-workspace--camera-ui': !debugViewEnabled && (inspectionState === 'idle' || cameraStream),
+      'inspection-workspace--result': inspectionState === 'result' && !debugViewEnabled,
+      'inspection-workspace--result-pass': inspectionState === 'result' && !debugViewEnabled && resultOverallStatus === 'PASS',
+      'inspection-workspace--result-ng': inspectionState === 'result' && !debugViewEnabled && resultOverallStatus === 'NG',
+      'inspection-workspace--result-unknown': inspectionState === 'result' && !debugViewEnabled && resultOverallStatus === 'UNKNOWN',
+      'inspection-workspace--debug': debugViewEnabled,
     }">
       <section class="camera-section" aria-labelledby="camera-section-title">
         <div class="panel-heading">
@@ -40,22 +45,23 @@
           @touchend="handleCameraTouchEnd" @touchcancel="handleCameraTouchEnd" :class="{
           'camera-stage--active': (displayedImage && !imageUnavailable) || cameraStream,
           'camera-stage--live': cameraStream,
-          'camera-stage--photo': !cameraStream && selectedImage && !imageUnavailable,
-          'camera-stage--portrait': !cameraStream && isPortraitPhoto,
+          'camera-stage--photo': !cameraStream && displayedImage && !imageUnavailable,
           'camera-stage--roi-selected': debugViewEnabled && Boolean(selectedRoi),
         }">
-          <div v-show="cameraStream || cameraStarting" ref="cameraLiveFrame" class="camera-live-frame" :style="cameraFrameStyle">
+          <div v-show="cameraStream || cameraStarting" class="camera-live-frame">
+          <div ref="cameraLiveContent" class="camera-live-content" :class="{ 'camera-live-content--fill': phonePreview }">
           <video
             ref="cameraVideo"
             class="inspection-camera-video"
             :class="{ 'inspection-camera-video--mirrored': currentFacingMode === 'user' }"
+            :style="{ visibility: cameraSwitching || useCameraCanvas ? 'hidden' : 'visible' }"
             @loadedmetadata="updateCameraFrame" @resize="updateCameraFrame"
             autoplay
             muted
             playsinline
             aria-label="即時相機畫面"
           ></video>
-          <canvas v-show="rotatePortraitCamera" ref="cameraUprightCanvas"
+          <canvas v-show="!cameraSwitching && useCameraCanvas" ref="cameraUprightCanvas"
             class="inspection-camera-video camera-upright-canvas"
             :class="{ 'inspection-camera-video--mirrored': currentFacingMode === 'user' }"
             aria-label="轉正後的即時相機畫面"></canvas>
@@ -64,18 +70,13 @@
             ref="cameraGuide"
             class="camera-guide camera-guide--live"
             aria-hidden="true"
-          >
-            <span class="camera-guide__corner camera-guide__corner--top-left"></span>
-            <span class="camera-guide__corner camera-guide__corner--top-right"></span>
-            <span class="camera-guide__corner camera-guide__corner--bottom-left"></span>
-            <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
-            <span class="camera-guide-caption">{{ yoloPoseExperimentEnabled ? '固定站位框' : '請將全身置於框線範圍內' }}</span>
-          </div>
+          ></div>
           <DetectionOverlay
-            v-if="cameraStream && !rotatePortraitCamera"
+            v-if="cameraStream && !cameraSwitching && !rotatePortraitCamera"
+            :fit="phonePreview ? 'cover' : 'contain'"
             :style="{ transform: 'scale(' + cameraZoom + ')' }"
-            :source-width="cameraVideo?.videoWidth || 1"
-            :source-height="cameraVideo?.videoHeight || 1"
+            :source-width="cameraVideoSize.width || 1"
+            :source-height="cameraVideoSize.height || 1"
             :position="cameraPersonOverlay"
             :pose="livePoseResult"
             :roi-set="livePositioning.roiSet"
@@ -84,6 +85,7 @@
             :person-status="debugViewEnabled ? 'debug' : 'pending'"
             :show-person-label="debugViewEnabled"
           />
+          </div>
           </div>
           <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
             <strong>{{ cameraCountdown }}</strong>
@@ -97,6 +99,7 @@
           <div
           v-if="!cameraStream && displayedImage && !imageUnavailable && selectedImage?.width && selectedImage?.height"
             class="inspection-image-stage"
+            :style="inspectionImageFrameStyle"
           >
             <img
               class="inspection-preview-image"
@@ -154,6 +157,10 @@
               :show-labels="true"
               layer="formal"
               :compact-labels="true"
+              :interactive="inspectionState === 'result'"
+              :selected-roi-id="focusedFormalOverlayId"
+              @select="focusFormalOverlay"
+              @clear="clearResultFocus"
             />
           </div>
           <p v-if="debugViewEnabled && cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
@@ -194,10 +201,10 @@
             <div class="camera-grid" aria-hidden="true"></div>
             <div class="camera-quick-tools">
               <button type="button" class="camera-tool" aria-label="設定拍攝倒數" @click="cameraSettingsOpen = true">
-                <CameraIcon name="timer" /> <span>{{ captureDelay ? captureDelay + ' 秒' : '立即' }}</span>
+                <span class="rotating-icon"><CameraIcon name="timer" /></span> <RotatingLabel :text="captureDelay ? captureDelay + ' 秒' : '立即'" />
               </button>
               <button type="button" class="camera-tool" :aria-pressed="autoSaveGallery" @click="toggleGalleryAutoSave">
-                {{ autoSaveGallery ? '自動儲存' : '手動儲存' }}
+                <RotatingLabel :text="autoSaveGallery ? '自動儲存' : '手動儲存'" />
               </button>
             </div>
             <div class="camera-side-controls">
@@ -206,7 +213,7 @@
                 :disabled="cameraStarting || cameraSwitching || cameraCountdown !== null"
                 @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
               <button type="button" class="camera-tool" aria-label="切換前後鏡頭" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
-              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" aria-label="關閉相機" @click="stopCamera">關閉</button>
+              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" aria-label="關閉相機" @click="stopCamera"><RotatingLabel text="關閉" /></button>
             </div>
           </template>
           <div v-if="cameraStream && debugViewEnabled" class="camera-live-controls">
@@ -355,6 +362,9 @@
             </span>
           </span>
         </div>
+        <p v-if="inspectionState === 'result' && !debugViewEnabled" class="inspection-result-count" role="status">
+          {{ resultCountLabel }}
+        </p>
         <p v-if="inspectionResult?.source === 'manual_simulation'" class="decision-source-note" role="note">
           手動模擬結果，非 AI 判定；不會寫入正式檢查紀錄。
         </p>
@@ -363,7 +373,17 @@
         </p>
 
         <ol class="inspection-items">
-          <li v-for="(item, index) in inspectionItems" :key="item" :class="itemResultClass(itemKeys[index])">
+          <li v-for="(item, index) in inspectionItems" :key="item" :class="[
+            itemResultClass(itemKeys[index]),
+            { 'inspection-item--focused': focusedResultItem === itemKeys[index] },
+          ]"
+            :role="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? 'button' : undefined"
+            :tabindex="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? 0 : undefined"
+            :aria-pressed="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? focusedResultItem === itemKeys[index] : undefined"
+            :aria-label="`${item}，${itemResult(itemKeys[index])}${itemStatus(itemKeys[index]) === 'NG' ? `，${itemReason(itemKeys[index])}，選取以放大照片位置` : ''}`"
+            @click="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
+            @keydown.enter.prevent="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
+            @keydown.space.prevent="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])">
             <span class="inspection-item__index">0{{ index + 1 }}</span>
             <span class="inspection-item__name">
               {{ item }}
@@ -532,9 +552,9 @@
       </section>
     </div>
     <footer class="inspection-camera-footer">
-      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="inspectionState === 'analyzing'" @click="selectImage"><CameraIcon name="gallery" /><span>相簿</span></button>
+      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="inspectionState === 'analyzing'" @click="selectImage"><span class="rotating-icon"><CameraIcon name="gallery" /></span><RotatingLabel text="相簿" /></button>
       <span aria-hidden="true"></span>
-      <button class="camera-footer-tool" type="button" aria-label="相機設定" @click="cameraSettingsOpen = true"><CameraIcon name="settings" /><span>設定</span></button>
+      <button class="camera-footer-tool" type="button" aria-label="相機設定" @click="cameraSettingsOpen = true"><span class="rotating-icon"><CameraIcon name="settings" /></span><RotatingLabel text="設定" /></button>
     </footer>
   </section>
 </template>
@@ -543,6 +563,7 @@
 import { classifyPrecisionV451, warmPrecisionV451 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
+import RotatingLabel from '../components/common/RotatingLabel.vue'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -551,7 +572,6 @@ import { insertInspection, inspectionItems } from '../services/database'
 import {
   capturePhoto,
   createCapturedImage,
-  getCameraVideoConstraints,
   selectImage as createSelectedImage,
   startCameraPreview,
   stopCameraPreview,
@@ -681,11 +701,12 @@ const cameraUprightCanvas = ref(null)
 const cameraVideoSize = ref({ width: 0, height: 0 })
 const rotatePortraitCamera = computed(() => cameraPortrait && cameraVideoSize.value.width > cameraVideoSize.value.height)
 let uprightAnimationFrame = null
-const cameraLiveFrame = ref(null)
-const cameraFrameStyle = ref({ width: '100%', height: '100%' })
+const cameraLiveContent = ref(null)
 let cameraStageObserver = null
-let cameraOrientationTimer = null
-let cameraPortrait = window.matchMedia('(orientation: portrait)').matches
+function usesPortraitCameraLayout() {
+  return window.matchMedia('(orientation: portrait), (orientation: landscape) and (pointer: coarse) and (max-height: 600px)').matches
+}
+let cameraPortrait = usesPortraitCameraLayout()
 const cameraZoom = ref(1)
 let cameraPinch = null
 const cameraStage = ref(null)
@@ -755,6 +776,7 @@ const shoeRoiModeDescription = computed(() => {
 const shoeRoiModeDetails = computed(() => JSON.stringify(shoeRoiAdaptation.value))
 const selectedRoiId = ref(null)
 const selectedRoiPreview = ref('')
+const focusedResultItem = ref(null)
 const canSaveResult = computed(() => poseResult.value?.reason !== 'posture_invalid'
   && isPersistableInspectionDecision(inspectionResult.value))
 const manualRois = getManualRois()
@@ -877,7 +899,6 @@ watch(collarRoiStyle, () => {
 })
 
 const displayedImage = computed(() => selectedImage.value?.previewUrl ?? inspectionResult.value?.imagePath ?? '')
-const isPortraitPhoto = computed(() => (selectedImage.value?.height ?? 0) > (selectedImage.value?.width ?? 0))
 const cameraStatus = computed(() => inspectionState.value === 'analyzing'
   ? '分析中…'
   : poseState.value === 'processing'
@@ -935,6 +956,26 @@ const resultBadgeClass = computed(() => {
   const status = inspectionResult.value.overallStatus || inspectionResult.value.status
   return status === 'PASS' ? 'pending-badge--passed' : status === 'NG' ? 'pending-badge--failed' : 'pending-badge--unknown'
 })
+const resultOverallStatus = computed(() => inspectionResult.value?.overallStatus || inspectionResult.value?.status || 'UNKNOWN')
+const resultCounts = computed(() => itemKeys.reduce((counts, key) => {
+  const status = itemStatus(key)
+  if (status === 'PASS') counts.pass += 1
+  else if (status === 'NG') counts.ng += 1
+  else counts.unknown += 1
+  return counts
+}, { pass: 0, ng: 0, unknown: 0 }))
+const resultCountLabel = computed(() => {
+  if (resultOverallStatus.value === 'PASS') return '五項全部通過'
+  if (resultOverallStatus.value === 'NG') {
+    return resultCounts.value.ng
+      ? `${resultCounts.value.ng} 項未通過 · ${resultCounts.value.pass} 項通過`
+      : '檢查結果未通過'
+  }
+  const parts = []
+  if (resultCounts.value.ng) parts.push(`${resultCounts.value.ng} 項未通過`)
+  if (resultCounts.value.unknown) parts.push(`${resultCounts.value.unknown} 項需要確認`)
+  return parts.join(' · ') || '檢查結果需要確認'
+})
 const resultIcon = computed(() => {
   if (inspectionState.value === 'analyzing') return '…'
   if (inspectionState.value !== 'result') return '…'
@@ -950,11 +991,11 @@ const resultTitle = computed(() => {
 const resultDescription = computed(() => {
   if (inspectionState.value === 'analyzing') return '請稍候'
   if (inspectionState.value !== 'result') return '等待穿戴檢查結果'
-  const status = inspectionResult.value.overallStatus || inspectionResult.value.status
+  const status = resultOverallStatus.value
   if (inspectionResult.value.source === 'manual_simulation') return '手動模擬 · 非 AI 判定'
   if (inspectionResult.value.decisionMode === 'teacher_yolo_pose_experiment' && status === 'UNKNOWN') return 'REVIEW · 證據不足或偵測衝突'
-  if (status === 'PASS') return 'PASS'
-  if (status === 'NG') return 'NG'
+  if (status === 'PASS') return 'PASS · 5 項通過'
+  if (status === 'NG') return 'NG · 請查看未通過項目'
   return poseState.value === 'failed' ? '拍攝品質不足，請重新拍攝' : '部分項目目前無法分析'
 })
 const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving'
@@ -971,6 +1012,71 @@ function openSystemCamera() {
   nativeCameraInput.value?.click()
 }
 
+const cameraStageSize = ref({ width: 0, height: 0 })
+const inspectionImageFrameStyle = computed(() => {
+  const sourceWidth = selectedImage.value?.width
+  const sourceHeight = selectedImage.value?.height
+  const frameWidth = cameraStageSize.value.width
+  const frameHeight = cameraStageSize.value.height
+  if (!sourceWidth || !sourceHeight || !frameWidth || !frameHeight) return undefined
+  const scale = Math.min(frameWidth / sourceWidth, frameHeight / sourceHeight)
+  const style = {
+    width: `${sourceWidth * scale}px`,
+    height: `${sourceHeight * scale}px`,
+    transform: 'none',
+    transformOrigin: 'center center',
+  }
+  const focusRoi = resultFocusRoi.value
+  if (!focusRoi || inspectionState.value !== 'result') return style
+  const zoom = 1.55
+  const centerX = focusRoi.x + focusRoi.width / 2
+  const centerY = focusRoi.y + focusRoi.height / 2
+  const fittedFrameWidth = sourceWidth * scale
+  const fittedFrameHeight = sourceHeight * scale
+  const offsetX = (0.5 - centerX) * (zoom - 1) * fittedFrameWidth
+  const offsetY = (0.5 - centerY) * (zoom - 1) * fittedFrameHeight
+  return {
+    ...style,
+    transform: `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${zoom})`,
+    transition: 'transform 220ms ease-out',
+  }
+})
+
+const focusedFormalOverlayId = computed(() => {
+  if (!focusedResultItem.value) return null
+  return resultFocusRoi.value?.id || null
+})
+const resultFocusRoi = computed(() => {
+  if (!focusedResultItem.value) return null
+  const idsByItem = {
+    hood: ['formal-hood'],
+    mask: ['formal-mask'],
+    suit: ['formal-suit'],
+    gloves: ['formal-gloves', 'formal-leftHand', 'formal-rightHand'],
+    shoes: ['formal-shoes', 'formal-leftFoot', 'formal-rightFoot'],
+  }
+  const ids = idsByItem[focusedResultItem.value] || []
+  return ids.map((id) => officialBodyPartOverlayRois.value.find((roi) => roi.id === id)).find(Boolean) || null
+})
+
+function focusResultItem(key) {
+  if (itemStatus(key) !== 'NG') return
+  focusedResultItem.value = focusedResultItem.value === key ? null : key
+}
+
+function focusFormalOverlay(roi) {
+  const id = roi?.id || ''
+  if (id.includes('hood')) focusedResultItem.value = 'hood'
+  else if (id.includes('mask')) focusedResultItem.value = 'mask'
+  else if (id.includes('suit')) focusedResultItem.value = 'suit'
+  else if (id.includes('Hand') || id.includes('gloves')) focusedResultItem.value = 'gloves'
+  else if (id.includes('Foot') || id.includes('shoes')) focusedResultItem.value = 'shoes'
+}
+
+function clearResultFocus() {
+  focusedResultItem.value = null
+}
+
 function setCameraZoom(value) {
   if (Number.isFinite(value)) cameraZoom.value = Math.min(5, Math.max(1, Math.round(value * 100) / 100))
 }
@@ -979,19 +1085,19 @@ function cameraTouchDistance(touches) {
   return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY)
 }
 
+const phonePreview = ref(false)
+const useCameraCanvas = computed(() => phonePreview.value || rotatePortraitCamera.value)
+
 function updateCameraFrame() {
+  phonePreview.value = phoneScreen.matches
   const stage = cameraStage.value
   const video = cameraVideo.value
-  if (!stage?.clientWidth || !stage.clientHeight || !video?.videoWidth || !video.videoHeight) return
+  if (!stage?.clientWidth || !stage.clientHeight) return
+  cameraStageSize.value = { width: stage.clientWidth, height: stage.clientHeight }
+
+  if (!video?.videoWidth || !video.videoHeight) return
   cameraVideoSize.value = { width: video.videoWidth, height: video.videoHeight }
-  const sourceWidth = rotatePortraitCamera.value ? video.videoHeight : video.videoWidth
-  const sourceHeight = rotatePortraitCamera.value ? video.videoWidth : video.videoHeight
-  const scale = Math.min(stage.clientWidth / sourceWidth, stage.clientHeight / sourceHeight)
-  cameraFrameStyle.value = {
-    width: Math.round(sourceWidth * scale) + 'px',
-    height: Math.round(sourceHeight * scale) + 'px',
-  }
-  if (rotatePortraitCamera.value) drawUprightCameraFrame()
+  if (useCameraCanvas.value) drawUprightCameraFrame()
 }
 
 function drawUprightCameraFrame() {
@@ -999,14 +1105,25 @@ function drawUprightCameraFrame() {
   const draw = () => {
     const video = cameraVideo.value
     const canvas = cameraUprightCanvas.value
-    if (!cameraStream.value || !rotatePortraitCamera.value || !video?.videoWidth || !canvas) return
-    if (canvas.width !== video.videoHeight || canvas.height !== video.videoWidth) {
-      canvas.width = video.videoHeight
-      canvas.height = video.videoWidth
+    if (!cameraStream.value || !useCameraCanvas.value || !video || !canvas) return
+    const { videoWidth: width, videoHeight: height } = video
+    if (width && height && video.readyState >= 2) {
+      // Stream dimensions can settle after play() resolves on a camera switch.
+      if (width !== cameraVideoSize.value.width || height !== cameraVideoSize.value.height) {
+        cameraVideoSize.value = { width, height }
+      }
+      const turn = rotatePortraitCamera.value
+      const w = turn ? height : width
+      const h = turn ? width : height
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+      const context = canvas.getContext('2d')
+      if (turn) context.setTransform(0, 1, -1, 0, w, 0)
+      else context.setTransform(1, 0, 0, 1, 0, 0)
+      context.drawImage(video, 0, 0, width, height)
     }
-    const context = canvas.getContext('2d')
-    context.setTransform(0, 1, -1, 0, canvas.width, 0)
-    context.drawImage(video, 0, 0)
     uprightAnimationFrame = window.requestAnimationFrame(draw)
   }
   uprightAnimationFrame = window.requestAnimationFrame(draw)
@@ -1014,21 +1131,10 @@ function drawUprightCameraFrame() {
 
 function handleCameraViewportResize() {
   updateCameraFrame()
-  const portrait = window.matchMedia('(orientation: portrait)').matches
+  const portrait = usesPortraitCameraLayout()
   if (portrait === cameraPortrait) return
   cameraPortrait = portrait
   updateCameraFrame()
-  window.clearTimeout(cameraOrientationTimer)
-  cameraOrientationTimer = window.setTimeout(async () => {
-    const track = cameraStream.value?.getVideoTracks()[0]
-    if (!track?.applyConstraints) return
-    try {
-      await track.applyConstraints(getCameraVideoConstraints(currentFacingMode.value, portrait))
-      updateCameraFrame()
-    } catch {
-      // Keep the existing stream when the device cannot change its format.
-    }
-  }, 350)
 }
 
 function handleCameraTouchStart(event) {
@@ -1050,7 +1156,57 @@ function handleCameraTouchEnd(event) {
   if (event.touches.length < 2) cameraPinch = null
 }
 
+let orientationLocked = false
+let inspectionClosed = false
+let motionRequested = false
+function trackPhysicalTurn({ beta, gamma }) {
+  if (window.matchMedia('(orientation: landscape)').matches) {
+    document.documentElement.style.removeProperty('--inspection-physical-glyph-rotation')
+    document.documentElement.style.removeProperty('--inspection-physical-order')
+    return
+  }
+  if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
+  const radians = Math.PI / 180
+  const x = Math.sin(gamma * radians) * Math.cos(beta * radians)
+  const y = Math.sin(beta * radians)
+  if (Math.max(Math.abs(x), Math.abs(y)) < 0.55 || Math.abs(Math.abs(x) - Math.abs(y)) < 0.18) return
+  const turn = Math.abs(x) > Math.abs(y) ? (x < 0 ? 90 : -90) : 0
+  document.documentElement.style.setProperty('--inspection-physical-order', turn > 0 ? 'row-reverse' : 'row')
+  document.documentElement.style.setProperty('--inspection-physical-glyph-rotation', `${turn}deg`)
+}
+async function enablePhysicalTurn() {
+  if (motionRequested || !window.DeviceOrientationEvent) return
+  motionRequested = true
+  try {
+    const sensor = window.DeviceOrientationEvent
+    if (sensor.requestPermission && await sensor.requestPermission() !== 'granted') return
+    if (!inspectionClosed) window.addEventListener('deviceorientation', trackPhysicalTurn)
+  } catch { motionRequested = false }
+}
+async function lockInspectionPortrait() {
+  if (orientationLocked || !screen.orientation?.lock) return
+  try {
+    await screen.orientation.lock('portrait-primary')
+    if (inspectionClosed) screen.orientation.unlock()
+    else orientationLocked = true
+  } catch { /* Browser may require fullscreen or system portrait lock. */ }
+}
+const phoneScreen = window.matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)')
+onMounted(() => {
+  if (phoneScreen.matches) void lockInspectionPortrait()
+})
+onBeforeUnmount(() => {
+  inspectionClosed = true
+  window.removeEventListener('deviceorientation', trackPhysicalTurn)
+  document.documentElement.style.removeProperty('--inspection-physical-glyph-rotation')
+  document.documentElement.style.removeProperty('--inspection-physical-order')
+  if (orientationLocked) screen.orientation.unlock()
+})
 async function startCamera() {
+  if (phoneScreen.matches) {
+    void enablePhysicalTurn()
+    void lockInspectionPortrait()
+  }
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     openSystemCamera()
     return
@@ -1109,6 +1265,13 @@ async function handleSwitchCamera() {
   stopLivePersonCountLoop()
   stopLivePositioningLoop()
   cameraSwitching.value = true
+  cameraVideoSize.value = { width: 0, height: 0 }
+  livePersonDetections.value = []
+  livePersonCount.value = null
+  livePersonDetectionState.value = 'idle'
+  livePoseResult.value = null
+  livePositioning.value = { status: 'idle', message: '正在切換鏡頭', alignmentScore: null, stableFrameCount: 0, personBox: null }
+  window.cancelAnimationFrame(uprightAnimationFrame)
   cameraMessage.value = ''
   try {
     const camera = await switchCameraPreview(cameraVideo.value, cameraStream.value, currentFacingMode.value)
@@ -1118,8 +1281,9 @@ async function handleSwitchCamera() {
     }
     cameraStream.value = camera.stream
     setCameraZoom(1)
-    void nextTick(updateCameraFrame)
     currentFacingMode.value = camera.facingMode
+    await nextTick()
+    updateCameraFrame()
     if (yoloPoseExperimentEnabled) startLivePositioningLoop()
     else startLivePersonCountLoop()
     if (camera.error) cameraMessage.value = '無法切換鏡頭，請確認裝置是否支援其他相機。'
@@ -1374,12 +1538,13 @@ function snapshotVideoFrame(video, frameId) {
 function getCameraGuideBox() {
   if (rotatePortraitCamera.value) return null
   const video = cameraVideo.value
-  const frameRect = cameraLiveFrame.value?.getBoundingClientRect()
+  const frameRect = cameraLiveContent.value?.getBoundingClientRect()
   const guideRect = cameraGuide.value?.getBoundingClientRect()
   if (!video?.videoWidth || !video?.videoHeight || !frameRect?.width || !guideRect) return null
-  // Map the fixed guide back into the centered, zoomed source image.
-  const contentWidth = frameRect.width * cameraZoom.value
-  const contentHeight = frameRect.height * cameraZoom.value
+  // Map the guide back into the contained, centered and zoomed camera image.
+  const containScale = (phonePreview.value ? Math.max : Math.min)(frameRect.width / video.videoWidth, frameRect.height / video.videoHeight)
+  const contentWidth = video.videoWidth * containScale * cameraZoom.value
+  const contentHeight = video.videoHeight * containScale * cameraZoom.value
   const contentLeft = frameRect.left + (frameRect.width - contentWidth) / 2
   const contentTop = frameRect.top + (frameRect.height - contentHeight) / 2
   const left = Math.max(0, guideRect.left - contentLeft)
@@ -2147,7 +2312,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cameraStageObserver?.disconnect()
   window.removeEventListener('resize', handleCameraViewportResize)
-  window.clearTimeout(cameraOrientationTimer)
   stopCamera()
   window.clearTimeout(saveSuccessTimer)
 })

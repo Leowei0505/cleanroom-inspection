@@ -1,24 +1,62 @@
 <template>
-<div class="app-shell" :class="{ 'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings' }">
+<div class="app-shell" :class="{
+  'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings',
+  'app-shell--inspection': route.name === 'inspection',
+}">
     <AppHeader />
     <main class="app-main">
       <RouterView />
     </main>
     <BottomNavigation v-if="route.name !== 'settings'" />
-    <div v-if="route.name === 'inspection'" class="portrait-orientation-notice" role="status">
-      <span aria-hidden="true">↻</span>
-      <strong>請將手機轉直</strong>
-      <small>穿戴檢查固定使用直向畫面</small>
-    </div>
   </div>
 </template>
 
 <script setup>
 import AppHeader from './components/common/AppHeader.vue'
 import BottomNavigation from './components/common/BottomNavigation.vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
+
+function syncInspectionOrientation() {
+  const root = document.documentElement
+  const isLandscape = window.matchMedia('(orientation: landscape)').matches
+  const legacyAngle = Number(window.orientation)
+  const screenAngle = Number(screen.orientation?.angle ?? 0)
+  const shellRotation = !isLandscape
+    ? 0
+    : Number.isFinite(window.orientation) && legacyAngle === -90
+      ? 90
+      : Number.isFinite(window.orientation) && legacyAngle === 90
+        ? -90
+        : screenAngle === 90
+          ? 90
+          : screenAngle === 270
+            ? -90
+            : 90
+
+  if (isLandscape) {
+    root.style.removeProperty('--inspection-physical-glyph-rotation')
+    root.style.removeProperty('--inspection-physical-order')
+  }
+  root.style.setProperty('--inspection-label-order', shellRotation < 0 ? 'row-reverse' : 'row')
+  root.style.setProperty('--inspection-shell-rotation', `${shellRotation}deg`)
+  root.style.setProperty('--inspection-glyph-rotation', `${-shellRotation}deg`)
+}
+
+onMounted(() => {
+  syncInspectionOrientation()
+  window.addEventListener('resize', syncInspectionOrientation)
+  window.addEventListener('orientationchange', syncInspectionOrientation)
+  screen.orientation?.addEventListener?.('change', syncInspectionOrientation)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncInspectionOrientation)
+  window.removeEventListener('orientationchange', syncInspectionOrientation)
+  screen.orientation?.removeEventListener?.('change', syncInspectionOrientation)
+})
 </script>
 
 <style>
@@ -32,24 +70,42 @@ const route = useRoute()
 .app-shell--with-bottom-navigation .app-main {
   padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
-.portrait-orientation-notice { display: none; }
-@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
-  .portrait-orientation-notice {
+.app-shell--inspection {
+  --inspection-control-rotation: var(--inspection-physical-glyph-rotation, var(--inspection-glyph-rotation, 0deg));
+}
+@media (pointer: coarse) and (max-width: 600px), (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection {
     position: fixed;
-    z-index: 100;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    background: #080808;
-    color: #fff;
-    text-align: center;
+    isolation: isolate;
+    overflow: hidden;
   }
-  .portrait-orientation-notice span { font-size: 52px; }
-  .portrait-orientation-notice strong { font-size: 25px; }
-  .portrait-orientation-notice small { color: #bbb; }
+  .app-shell--inspection .bottom-navigation--inspection {
+    position: absolute;
+    left: 50%;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(340px, calc(100% - 112px));
+    transform: translateX(-50%);
+  }
+}
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  .app-shell--inspection { inset: 0; width: 100%; height: 100dvh; min-height: 0; }
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100dvw;
+    min-height: 0;
+    transform: translate(-50%, -50%) rotate(var(--inspection-shell-rotation, 90deg));
+    transform-origin: center;
+    transition: none;
+  }
 }
 
 :root {

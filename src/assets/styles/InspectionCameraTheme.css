@@ -238,6 +238,15 @@
   font: inherit; font-size: 14px; font-weight: 600;
 }
 .camera-tool { min-height: 44px; padding: 0 13px; border-radius: 24px; }
+.camera-guide--live {
+  visibility: hidden;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent;
+}
+.camera-guide--live .camera-guide-caption,
+.camera-guide--live .camera-guide__corner { display: none; }
 .camera-tool svg, .camera-footer-tool svg { width: 23px; height: 23px; }
 .camera-side-controls .camera-tool { width: 48px; height: 48px; padding: 0; }
 .camera-tool:disabled, .camera-footer-tool:disabled { opacity: .42; cursor: default; }
@@ -347,28 +356,37 @@ html:has(.inspection-view), body:has(.inspection-view) {
 /* Fit the complete photo without person-centered zoom or clipping. */
 .inspection-view .camera-stage--photo {
   flex: 0 0 auto;
-  align-self: stretch;
+  align-self: center;
+  justify-self: center;
+  box-sizing: border-box;
+  width: min(100%, 115.5556dvh);
   height: auto;
-  max-height: none;
-  aspect-ratio: auto;
-  padding: 12px;
-  overflow: visible;
+  max-height: 65dvh;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
 }
 .inspection-view .camera-stage--photo .inspection-image-stage,
 .inspection-view .camera-stage--roi-selected .inspection-image-stage {
+  display: block;
+  flex: none;
   min-width: 0;
   max-width: 100%;
-  max-height: none;
+  max-height: 100%;
+  margin: 0;
   transform: none;
 }
 .inspection-view .camera-stage--photo .inspection-image-stage .inspection-preview-image,
 .inspection-view .camera-stage--roi-selected .inspection-image-stage .inspection-preview-image {
   display: block;
-  width: auto;
-  height: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
-  max-height: min(60dvh, 680px);
+  max-height: 100%;
   object-fit: contain;
+  background: #080808;
 }
 
 /* The live view fills the space above the fixed navigation in either orientation. */
@@ -381,9 +399,17 @@ html:has(.inspection-view), body:has(.inspection-view) {
 }
 .camera-live-frame {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  overflow: hidden;
+  pointer-events: none;
+}
+.camera-live-content {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -394,6 +420,7 @@ html:has(.inspection-view), body:has(.inspection-view) {
   object-position: center;
   transform: scale(var(--camera-zoom, 1));
 }
+.camera-stage--live .camera-live-content--fill .inspection-camera-video { object-fit: cover; }
 .camera-stage--live .inspection-camera-video--mirrored {
   transform: scale(calc(-1 * var(--camera-zoom, 1)), var(--camera-zoom, 1));
 }
@@ -453,4 +480,293 @@ html:has(.inspection-view), body:has(.inspection-view) {
     right: 12px;
     bottom: calc(100% + 10px);
   }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .inspection-view .camera-stage--photo {
+    width: min(100%, 36.5625dvh);
+    max-height: 65dvh;
+    aspect-ratio: 9 / 16;
+  }
+}
+
+/* Use the same local page coordinates in both phone orientations. */
+@media (pointer: coarse) and (max-width: 600px), (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-guide {
+    border: 0;
+    background: transparent;
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-guide__corner,
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-guide-caption { display: none; }
+  .app-shell--inspection .inspection-view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .app-shell--inspection .inspection-camera-footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding-inline: 8px;
+  }
+  .app-shell--inspection .inspection-camera-footer .inspection-bottom-nav a {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .app-shell--inspection .inspection-camera-footer .inspection-bottom-nav a svg { width: 19px; height: 19px; }
+  .app-shell--inspection .camera-footer-tool { width: 38px; }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-quick-tools {
+    top: max(10px, env(safe-area-inset-top, 0px), env(safe-area-inset-left, 0px));
+    left: max(10px, env(safe-area-inset-left, 0px));
+    gap: 5px;
+    right: auto;
+    transform: none;
+    flex-direction: row;
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-tool {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-side-controls {
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    top: auto;
+    width: 100%;
+    padding: 0 16px;
+    transform: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    justify-items: center;
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-tool--close {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100% + 10px);
+  }
+  .app-shell--inspection .camera-zoom-control { bottom: 102px; }
+}
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection .camera-side-controls .camera-tool > svg {
+    transform: rotate(var(--inspection-control-rotation, 0deg));
+    transform-origin: center;
+    transition: transform 180ms ease-out;
+  }
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  /* Keep the same portrait coordinate space while the physical viewport is landscape. */
+  .app-shell--inspection {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100dvw;
+    min-height: 0;
+    transform: translate(-50%, -50%) rotate(var(--inspection-shell-rotation, 90deg));
+    transform-origin: center;
+    transition: none;
+  }
+  .app-shell--inspection .app-main,
+  .app-shell--inspection .inspection-view {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .app-shell--inspection .inspection-view {
+    position: absolute;
+    inset: 0;
+  }
+  .app-shell--inspection .inspection-view .inspection-workspace--camera-ui .camera-stage {
+    height: calc(100dvw - 80px - max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+    min-height: 0;
+    max-height: none;
+  }
+  .app-shell--inspection .inspection-view .camera-stage--photo {
+    width: min(100%, 36.5625dvw);
+    max-height: 65dvw;
+    aspect-ratio: 9 / 16;
+  }
+  .app-shell--inspection .inspection-camera-footer {
+    padding-left: max(20px, env(safe-area-inset-top, 0px));
+    padding-right: max(20px, env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(8px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+    height: calc(80px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  }
+  .app-shell--inspection .bottom-navigation--inspection {
+    bottom: calc(12px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  }
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-quick-tools {
+    top: max(10px, env(safe-area-inset-top, 0px), env(safe-area-inset-right, 0px));
+    left: max(10px, env(safe-area-inset-bottom, 0px), env(safe-area-inset-left, 0px));
+  }
+}
+
+/* Result mode keeps the captured image and the five decisions visible together. */
+.inspection-view .inspection-workspace--result {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "camera inspection"
+    "camera-actions inspection-actions";
+  overflow: hidden;
+}
+.inspection-workspace--result .camera-section,
+.inspection-workspace--result .inspection-panel { min-height: 0; }
+.inspection-workspace--result .camera-pass-mark { display: none; }
+.inspection-workspace--result:not(.inspection-workspace--debug) .camera-section > .panel-heading,
+.inspection-workspace--result:not(.inspection-workspace--debug) .camera-section > .classifier-version-switch,
+.inspection-workspace--result:not(.inspection-workspace--debug) .inspection-panel > .panel-heading,
+.inspection-workspace--result:not(.inspection-workspace--debug) .inspection-panel > .classifier-result { display: none; }
+.inspection-workspace--result .camera-section {
+  padding: clamp(10px, 1.3vw, 18px);
+  overflow: hidden;
+}
+.inspection-workspace--result .camera-stage--photo {
+  flex: 1 1 0;
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+}
+.inspection-workspace--result .inspection-panel {
+  padding: clamp(12px, 1.4vw, 20px);
+  overflow: hidden;
+}
+.inspection-workspace--result .inspection-result-summary { margin-top: 0; }
+.inspection-workspace--result .pending-badge--passed,
+.inspection-workspace--result .pending-badge--failed,
+.inspection-workspace--result .pending-badge--unknown {
+  min-height: clamp(78px, 12vh, 112px);
+  justify-content: flex-start;
+}
+.inspection-workspace--result .pending-badge__title { font-size: clamp(36px, 4vw, 58px); }
+.inspection-workspace--result .pending-badge__description { font-size: 12px; letter-spacing: 0; }
+.inspection-result-count {
+  margin: 8px 2px 0;
+  color: #c9d0cd;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.inspection-workspace--result-pass .inspection-result-count { display: none; color: #9af2b5; }
+.inspection-workspace--result-ng .inspection-result-count { color: #ffaaa5; }
+.inspection-workspace--result .inspection-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.inspection-workspace--result .inspection-items li {
+  min-height: 0;
+  padding: 6px 10px;
+  border: 1px solid #353535;
+  border-radius: 9px;
+  gap: 10px;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.inspection-workspace--result .inspection-item__name { gap: 2px; line-height: 1.15; }
+.inspection-workspace--result .inspection-item__reason { font-size: 11px; line-height: 1.2; }
+.inspection-workspace--result .inspection-item--failed { border-color: #713737; background: #321c1c; }
+.inspection-workspace--result .inspection-item--focused {
+  border-color: #ff7770;
+  background: #4a2222;
+  transform: translateX(-2px);
+  cursor: zoom-out;
+}
+.inspection-workspace--result .inspection-item--failed:not(.inspection-item--focused) { cursor: zoom-in; }
+.inspection-workspace--result .inspection-item--failed:focus-visible {
+  outline: 3px solid #ffaaa5;
+  outline-offset: 2px;
+}
+.inspection-workspace--result .camera-actions,
+.inspection-workspace--result .inspection-actions {
+  min-height: 62px;
+  padding: 8px 14px;
+}
+.inspection-workspace--result .camera-actions { justify-content: flex-start; }
+.inspection-workspace--result .inspection-actions { justify-content: flex-end; }
+.inspection-workspace--result .inspection-actions .decision-persistence-note { margin: 0 auto 0 0; }
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 600px) {
+  .inspection-view .inspection-workspace--result {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, .84fr) minmax(0, 1.16fr) 54px 54px !important;
+    grid-template-areas:
+      "camera"
+      "inspection"
+      "camera-actions"
+      "inspection-actions";
+  }
+  .inspection-workspace--result:not(.inspection-workspace--debug) .camera-section { padding: 8px; }
+  .inspection-workspace--result:not(.inspection-workspace--debug) .inspection-panel {
+    padding: 10px 12px;
+    border-top: 1px solid #353535;
+    border-left: 0;
+  }
+  .inspection-workspace--result .pending-badge--passed,
+  .inspection-workspace--result .pending-badge--failed,
+  .inspection-workspace--result .pending-badge--unknown {
+    min-height: clamp(64px, 9vh, 80px);
+    padding: 8px 12px;
+    gap: 10px;
+  }
+  .inspection-workspace--result .pending-badge__icon { width: 38px; height: 38px; font-size: 25px; }
+  .inspection-workspace--result .pending-badge__title { font-size: clamp(34px, 8vw, 46px); }
+  .inspection-workspace--result .pending-badge__description { font-size: 11px; }
+  .inspection-workspace--result .inspection-result-count { margin: 5px 2px 0; font-size: 12px; }
+  .inspection-workspace--result .inspection-items { margin-top: 6px; gap: 3px; }
+  .inspection-workspace--result .inspection-items li { padding: 4px 7px; gap: 8px; }
+  .inspection-workspace--result .inspection-item__index { font-size: 10px; }
+  .inspection-workspace--result .inspection-item__name { font-size: 14px; }
+  .inspection-workspace--result .inspection-item__reason { font-size: 10px; }
+  .inspection-workspace--result .inspection-item__status-indicator { width: 22px; height: 22px; }
+  .inspection-workspace--result .camera-actions,
+  .inspection-workspace--result .inspection-actions {
+    height: 54px;
+    min-height: 0;
+    padding: 4px 8px;
+    gap: 7px;
+  }
+  .inspection-workspace--result .camera-actions .action-button,
+  .inspection-workspace--result .inspection-actions .action-button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 42px;
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .inspection-workspace--result .inspection-actions .decision-persistence-note { font-size: 10px; }
+}
+
+@media (max-height: 720px) and (min-width: 761px) {
+  .inspection-workspace--result .pending-badge--passed,
+  .inspection-workspace--result .pending-badge--failed,
+  .inspection-workspace--result .pending-badge--unknown { min-height: 74px; }
+  .inspection-workspace--result .inspection-items { gap: 3px; margin-top: 6px; }
+  .inspection-workspace--result .inspection-items li { padding-block: 4px; }
 }

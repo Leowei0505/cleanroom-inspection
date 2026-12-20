@@ -23,12 +23,10 @@ test('formal glove overlays preserve independent left and right statuses', () =>
   ])
 })
 
-test('formal overlays show UNKNOWN as a gray-state label and require an existing ROI', () => {
+test('formal overlays leave UNKNOWN items to the result list instead of drawing them as violations', () => {
   const result = { source: 'ai', items: { mask: { status: 'UNKNOWN' }, hood: { status: 'NG' } } }
   const overlays = buildFormalInspectionOverlays(result, [roi('mask')])
-  assert.deepEqual(overlays.map(({ label, status }) => ({ label, status })), [
-    { label: '口罩 無法判定', status: 'UNKNOWN' },
-  ])
+  assert.deepEqual(overlays, [])
 })
 
 test('identical bilateral shoe NG ROIs share one combined visual label', () => {
@@ -37,9 +35,10 @@ test('identical bilateral shoe NG ROIs share one combined visual label', () => {
   assert.deepEqual(overlays.map(({ label }) => label), ['無塵鞋 NG'])
 })
 
-test('overlapping NG and UNKNOWN regions never render the shared ROI as red NG', () => {
+test('an NG item keeps its visible violation overlay when another side is UNKNOWN', () => {
   const result = { source: 'ai', items: { gloves: { regions: { leftHand: { status: 'UNKNOWN' }, rightHand: { status: 'NG' } } } } }
   const overlays = buildFormalInspectionOverlays(result, [roi('leftHand'), roi('rightHand')])
   assert.equal(overlays.length, 1)
-  assert.equal(overlays[0].status, 'UNKNOWN')
+  assert.equal(overlays[0].status, 'NG')
+  assert.equal(overlays[0].label, '右手套 NG')
 })
