@@ -37,7 +37,11 @@
 
         <div class="classifier-version-switch">
           <span>判讀模型</span>
-          <span class="classifier-version-switch__button classifier-version-switch__button--active">V4.5.1 正式</span>
+          <button type="button" class="classifier-version-switch__button" :class="{ 'classifier-version-switch__button--active': selectedModel === 'v451' }" :aria-pressed="selectedModel === 'v451'" @click="selectedModel = 'v451'">V4.5.1 正式</button>
+          <button type="button" class="classifier-version-switch__button" :class="{ 'classifier-version-switch__button--active': selectedModel === 'v46ppt136' }" :aria-pressed="selectedModel === 'v46ppt136'" @click="selectedModel = 'v46ppt136'">V4.6 PPT136 測試</button>
+          <button type="button" class="classifier-version-switch__button" :class="{ 'classifier-version-switch__button--active': selectedModel === 'v47' }" :aria-pressed="selectedModel === 'v47'" @click="selectedModel = 'v47'">V4.7 測試</button>
+          <button type="button" class="classifier-version-switch__button" :class="{ 'classifier-version-switch__button--active': selectedModel === 'v471' }" :aria-pressed="selectedModel === 'v471'" @click="selectedModel = 'v471'">V4.7.1 測試</button>
+          <button type="button" class="classifier-version-switch__button" :class="{ 'classifier-version-switch__button--active': selectedModel === 'v472' }" :aria-pressed="selectedModel === 'v472'" @click="selectedModel = 'v472'">V4.7.2 黑帽優化</button>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :style="{ '--camera-zoom': cameraZoom }"
@@ -547,7 +551,7 @@
         </label>
         <label>自動儲存照片 <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
         <label>Debug 檢視 <input v-model="debugViewEnabled" type="checkbox"></label>
-        <small>判讀模型　V4.5.1 正式</small>
+        <small>判讀模型　{{ selectedModel === 'v472' ? 'V4.7.2 黑帽優化' : selectedModel === 'v471' ? 'V4.7.1 測試' : selectedModel === 'v47' ? 'V4.7 測試' : selectedModel === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1 正式' }}</small>
         <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">完成</button>
       </section>
     </div>
@@ -560,7 +564,7 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV451, warmPrecisionV451 } from '../services/ai/precisionV3Service'
+import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
@@ -1926,7 +1930,9 @@ async function runFormalInspection() {
   try {
     const classifierStart = performance.now()
     const isV4 = true
-    const prediction = await classifyPrecisionV451(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const modelUsed = selectedModel.value
+    const classify = modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
+    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]
@@ -1946,7 +1952,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: 'V4.5.1', inferenceTime: prediction.ms,
+      classifierMethod: modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
@@ -2273,6 +2279,7 @@ async function confirmInspection() {
   }
 }
 
+const selectedModel = ref('v472')
 const modelPreparation = ref('loading')
 const modelPreparationDetail = ref('')
 let preparationPromise = null
@@ -2289,7 +2296,7 @@ function prepareInspectionModels() {
       const result = pose.detect(canvas)
       result.close()
       stage = '穿戴判讀'
-      await warmPrecisionV451()
+      await warmPrecisionV472()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

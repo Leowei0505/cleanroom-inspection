@@ -136,6 +136,29 @@ function signals(c){
   for(const a of vals){let max=0;for(let x=0;x<64;x++){let n=0;for(let y=0;y<64;y++)n+=a[y*64+x];max=Math.max(max,n/64)}out.push(max)}
   return norm(out)
 }
+function skinCoverage(c){
+  const small=canvas(64,64),ctx=small.getContext('2d',{willReadFrequently:true})
+  ctx.drawImage(c,0,0,64,64)
+  const data=ctx.getImageData(0,0,64,64).data
+  let skin=0
+  for(let i=0;i<4096;i++){
+    const [r,g,b]=data.subarray(i*4,i*4+3)
+    const y=.299*r+.587*g+.114*b,cr=(r-y)*.713+128,cb=(b-y)*.564+128
+    if(cr>137&&cr<185&&cb<129&&cb>70&&y>40)skin++
+  }
+  return skin/4096
+}
+function redCoverage(c){
+  const small=canvas(64,64),ctx=small.getContext('2d',{willReadFrequently:true})
+  ctx.drawImage(c,0,0,64,64)
+  const data=ctx.getImageData(0,0,64,64).data
+  let red=0
+  for(let i=0;i<4096;i++){
+    const [r,g,b]=data.subarray(i*4,i*4+3),[h,s,v]=hsv(r,g,b)
+    if((h<22||h>338)&&s>.35&&v>.18)red++
+  }
+  return red/4096
+}
 function tensor(c){
   const d=c.getContext('2d').getImageData(0,0,224,224).data
   const out=new Float32Array(3*224*224),mean=[.485,.456,.406],std=[.229,.224,.225]
@@ -191,14 +214,61 @@ export function classifyPrecisionV43Supplement(image,raw){
 const referencePromises = new Map()
 let presencePromise = null
 let presence451Promise = null
+let presence46Promise = null
 function loadPresence451(){
   if(!presence451Promise) presence451Promise=fetch(import.meta.env.BASE_URL+'models/precision-v451/presence.json')
     .then(r=>{if(!r.ok)throw Error('V4.5.1 裝備模型載入失敗');return r.json()})
     .catch(e=>{presence451Promise=null;throw e})
   return presence451Promise
 }
+function loadPresence46(){
+  if(!presence46Promise) presence46Promise=fetch(import.meta.env.BASE_URL+'models/precision-v46/presence.json')
+    .then(r=>{if(!r.ok)throw Error('V4.6 裝備模型載入失敗');return r.json()})
+    .catch(e=>{presence46Promise=null;throw e})
+  return presence46Promise
+}
 export function classifyPrecisionV451(image,raw){
   return classifyPrecision('v4-ppt-test', image, raw, false, 'v451')
+}
+// PPT136 photo-only candidate. Its exported heads already include the learned
+// local and style terms; keep legacy V4.6 presence and colour rules separate.
+export function classifyPrecisionV46Ppt136(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v46-ppt136')
+}
+export function classifyPrecisionV47(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v47')
+}
+export function classifyPrecisionV471(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v471')
+}
+export function warmPrecisionV471(){
+  return loadPrecisionAssets('v471').then(() => batchSession())
+}
+export function classifyPrecisionV472(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v472')
+}
+export function warmPrecisionV472(){
+  return loadPrecisionAssets('v472').then(() => batchSession())
+}
+export function warmPrecisionV47(){
+  return loadPrecisionAssets('v47').then(() => batchSession())
+}
+let warm46Ppt136
+export function warmPrecisionV46Ppt136(){
+  if(!warm46Ppt136){
+    warm46Ppt136=Promise.all([batchSession(),loadPrecisionAssets('v46-ppt136')]).then(async ([session,assets])=>{
+      const count=Math.min(precisionRegions(assets.heads,assets.presence).size,inferenceBatchSize())
+      const input=new ort.Tensor('float32',new Float32Array(count*3*224*224),[count,3,224,224])
+      try {
+        const outputs=await session.run({[session.inputNames[0]]:input})
+        for(const output of Object.values(outputs)) output.dispose()
+      } finally { input.dispose() }
+    }).catch(error=>{warm46Ppt136=null;throw error})
+  }
+  return warm46Ppt136
+}
+export function classifyPrecisionV46(image,raw){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v46')
 }
 function loadPresence(){
   if(!presencePromise) presencePromise=fetch(import.meta.env.BASE_URL+'models/precision-v45/presence.json')
@@ -223,9 +293,14 @@ export function classifyPrecisionV44(image,raw){
 }
 async function loadPrecisionAssets(headVersion){
   const baseHead=['v45','v451'].includes(headVersion)?'v442':headVersion
-  const presence=headVersion==='v451'?loadPresence451():headVersion==='v45'?loadPresence():null
+  const presence=headVersion==='v46'?loadPresence46():headVersion==='v451'?loadPresence451():headVersion==='v45'?loadPresence():null
   if(!headsPromises.has(baseHead)) headsPromises.set(baseHead,fetch(import.meta.env.BASE_URL+'models/precision-'+baseHead+'/heads.json').then(r=>{if(!r.ok)throw Error(baseHead.toUpperCase()+' 模型載入失敗');return r.json()}).catch(e=>{headsPromises.delete(baseHead);throw e}))
-  const usesReferences=['v44','v441','v442'].includes(baseHead)
+  // V4.5.1 uses the V4.4.2 linear heads as initialization, then applies the
+  // dedicated presence head for suit and shoe. The V4.4.2 similarity gate
+  // overrides those item decisions and bypasses the V4.5.1 presence result.
+  // Keep the reference gate on earlier versions, while letting V4.5.1 combine
+  // its linear head with the presence head as intended.
+  const usesReferences=headVersion!=='v451' && ['v44','v441','v442'].includes(baseHead)
   if(usesReferences && !referencePromises.has(baseHead)){
     const root=import.meta.env.BASE_URL+'models/precision-'+baseHead+'/'
     referencePromises.set(baseHead,Promise.all(['references.json','references.f32'].map(async (file)=>{
@@ -273,11 +348,29 @@ export function warmPrecisionV451(){
   }
   return warm451
 }
+let warm46
+export function warmPrecisionV46(){
+  if(!warm46){
+    warm46=Promise.all([batchSession(),loadPrecisionAssets('v46')]).then(async ([session,assets])=>{
+      const count=Math.min(precisionRegions(assets.heads,assets.presence).size,inferenceBatchSize())
+      const input=new ort.Tensor('float32',new Float32Array(count*3*224*224),[count,3,224,224])
+      try {
+        const outputs=await session.run({[session.inputNames[0]]:input})
+        for(const output of Object.values(outputs)) output.dispose()
+      } finally {
+        input.dispose()
+      }
+    }).catch(error=>{warm46=null;throw error})
+  }
+  return warm46
+}
 
 async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version){
   const start=performance.now()
   // Reuse a running warm-up. A failed preload must not block a real inspection.
   if(headVersion==='v451' && warm451) await warm451.catch(()=>{})
+  if(headVersion==='v46-ppt136' && warm46Ppt136) await warm46Ppt136.catch(()=>{})
+  if(headVersion==='v46' && warm46) await warm46.catch(()=>{})
   const {baseHead,heads,gates,presence}=await loadPrecisionAssets(headVersion)
   const colors={}, features={}
   const requiredKeys=precisionRegions(heads,presence)
@@ -381,6 +474,23 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
       details[item].presenceRejected=score<head.threshold
       if(details[item].presenceRejected)items[item]='NG'
     }
+  }
+  // V4.6 supplement for visibly exposed skin at either glove cuff. The
+  // lightweight colour check uses the same YCrCb bounds already used by the
+  // feature pipeline and does not add another neural inference.
+  if(headVersion==='v46'){
+    const wristSkin=Object.fromEntries(['wristL','wristR'].map(key=>[key,skinCoverage(views[key])]))
+    const maxWristSkin=Math.max(...Object.values(wristSkin))
+    details['手套'].wristSkinCoverage=wristSkin
+    details['手套'].wristSkinThreshold=.10
+    details['手套'].wristSkinRejected=maxWristSkin>=.10
+    if(details['手套'].wristSkinRejected)items['手套']='NG'
+    const shoeRed=Object.fromEntries(['shoeL','shoeR'].map(key=>[key,redCoverage(views[key])]))
+    const maxShoeRed=Math.max(...Object.values(shoeRed))
+    details['鞋套'].redShoeCoverage=shoeRed
+    details['鞋套'].redShoeThreshold=.18
+    details['鞋套'].redShoeRejected=maxShoeRed>=.18
+    if(details['鞋套'].redShoeRejected)items['鞋套']='NG'
   }
   if(legacyRules){
     applyV3Policy(items,scores,views)
