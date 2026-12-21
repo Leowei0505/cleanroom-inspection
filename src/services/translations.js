@@ -15,6 +15,25 @@ const rows = `
 管理此裝置的基本設定與分析資料。|Manage device preferences and analysis data.|Quản lý cài đặt thiết bị và dữ liệu phân tích.
 照片與歷史紀錄|Photos and history|Ảnh và lịch sử
 保留期限|Retention period|Thời gian lưu
+EXTERNAL DEVICE|EXTERNAL DEVICE|THIẾT BỊ NGOÀI
+外部設備連線|External device connection|Kết nối thiết bị ngoài
+預留繼電器連線設定。儲存資料不會直接連線或控制設備。|Relay connection settings are reserved here. Saving does not connect to or control the device.|Khu vực dành cho cài đặt kết nối rơ-le. Lưu cài đặt không kết nối hoặc điều khiển thiết bị.
+連線方式|Connection type|Phương thức kết nối
+區域網路 IP／PORT|Local network IP/PORT|Mạng nội bộ IP/PORT
+藍牙|Bluetooth|Bluetooth
+設備 IP 位址|Device IP address|Địa chỉ IP thiết bị
+通訊埠 PORT|Port|Cổng PORT
+藍牙連線功能已預留|Bluetooth connection is reserved|Đã dự trù kết nối Bluetooth
+待確認控制器的藍牙規格與通訊協定，目前不會搜尋或連接設備。|Waiting for the controller's Bluetooth specifications and protocol. Device discovery and connection are not active yet.|Đang chờ xác nhận thông số và giao thức Bluetooth của bộ điều khiển. Tính năng tìm kiếm và kết nối thiết bị chưa hoạt động.
+儲存連線設定|Save connection settings|Lưu cài đặt kết nối
+連線設定尚未儲存。|Connection settings have not been saved.|Cài đặt kết nối chưa được lưu.
+已儲存藍牙模式；設備尚未連線。|Bluetooth mode saved. The device is not connected.|Đã lưu chế độ Bluetooth. Thiết bị chưa kết nối.
+連線資料已儲存在此裝置，尚未連接繼電器。|Connection details are saved on this device. The relay is not connected.|Thông tin kết nối đã lưu trên thiết bị này. Rơ-le chưa được kết nối.
+已儲存區網模式，請補上 IP 與 PORT 後再設定。|Local network mode saved. Add the IP and port to continue setup.|Đã lưu chế độ mạng nội bộ. Hãy nhập IP và PORT để tiếp tục cài đặt.
+請同時填寫 IP 位址與 PORT。|Enter both an IP address and port.|Vui lòng nhập cả địa chỉ IP và PORT.
+IP 位址格式不正確，請輸入 IPv4 位址。|Invalid IP address. Enter an IPv4 address.|Địa chỉ IP không hợp lệ. Vui lòng nhập địa chỉ IPv4.
+PORT 必須是 1 至 65535 的整數。|Port must be an integer from 1 to 65535.|PORT phải là số nguyên từ 1 đến 65535.
+無法儲存連線設定，請檢查裝置儲存空間後再試。|Unable to save connection settings. Check device storage and try again.|Không thể lưu cài đặt kết nối. Hãy kiểm tra bộ nhớ thiết bị rồi thử lại.
 永久保留|Keep indefinitely|Lưu vĩnh viễn
 30 天|30 days|30 ngày
 90 天|90 days|90 ngày

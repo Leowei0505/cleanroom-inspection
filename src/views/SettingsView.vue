@@ -48,6 +48,53 @@
       </div>
     </section>
 
+    <section class="settings-card panel settings-relay" aria-labelledby="relay-title">
+      <div class="settings-icon settings-icon--blue" aria-hidden="true">⌁</div>
+      <div class="settings-relay__content">
+        <span class="section-kicker">{{ $tr("EXTERNAL DEVICE") }}</span>
+        <h2 id="relay-title">{{ $tr("外部設備連線") }}</h2>
+        <p>{{ $tr("預留繼電器連線設定。儲存資料不會直接連線或控制設備。") }}</p>
+
+        <fieldset class="relay-mode-options">
+          <legend>{{ $tr("連線方式") }}</legend>
+          <label :class="{ selected: relaySettings.mode === 'lan' }">
+            <input v-model="relaySettings.mode" type="radio" value="lan">
+            {{ $tr("區域網路 IP／PORT") }}
+          </label>
+          <label :class="{ selected: relaySettings.mode === 'bluetooth' }">
+            <input v-model="relaySettings.mode" type="radio" value="bluetooth">
+            {{ $tr("藍牙") }}
+          </label>
+        </fieldset>
+
+        <div v-if="relaySettings.mode === 'lan'" class="relay-lan-fields">
+          <label class="settings-control">
+            <span>{{ $tr("設備 IP 位址") }}</span>
+            <input v-model.trim="relaySettings.ipAddress" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.1.100" :aria-label="$tr('設備 IP 位址')">
+          </label>
+          <label class="settings-control">
+            <span>PORT</span>
+            <input v-model.trim="relaySettings.port" type="number" inputmode="numeric" min="1" max="65535" placeholder="例如 5000" :aria-label="$tr('通訊埠 PORT')">
+          </label>
+        </div>
+
+        <div v-else class="relay-bluetooth-note" role="status">
+          <span class="relay-status-dot" aria-hidden="true"></span>
+          <div>
+            <strong>{{ $tr("藍牙連線功能已預留") }}</strong>
+            <p>{{ $tr("待確認控制器的藍牙規格與通訊協定，目前不會搜尋或連接設備。") }}</p>
+          </div>
+        </div>
+
+        <div class="relay-actions">
+          <button class="action-button action-button--primary" type="button" @click="saveRelaySettings">
+            {{ $tr("儲存連線設定") }}
+          </button>
+          <span class="relay-saved-state" role="status">{{ $tr(relayStatus) }}</span>
+        </div>
+      </div>
+    </section>
+
     <section class="settings-card panel settings-diagnostics" aria-labelledby="diagnostics-title">
       <div class="settings-icon">↗</div>
       <div class="settings-diagnostics__copy">
@@ -91,12 +138,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
 import { cleanupExpiredInspections } from '../services/database'
 import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import '../assets/styles/SettingsView.css'
 import { theme, language } from '../services/displayPreferences.js'
+import { getRelayConnectionSettings, saveRelayConnectionSettings as persistRelayConnectionSettings } from '../services/relayConnectionSettings.js'
 
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const latestReport = ref(null)
@@ -105,6 +153,8 @@ const reportStatus = ref('')
 const retentionDays = ref(0)
 const autoSaveGallery = ref(false)
 const retentionStatus = ref('')
+const relaySettings = reactive(getRelayConnectionSettings())
+const relayStatus = ref('連線設定尚未儲存。')
 const activeDecisionMethods = [
   { id: 'hood', label: '頭套判定方法', value: 'MobileNet 特徵 + KNN（headwear-knn-v9）' },
   { id: 'mask', label: '口罩判定方法', value: 'MobileNet 嘴部覆蓋分類 v1（鼻子露出可接受）' },
@@ -145,6 +195,17 @@ async function saveRetention() {
 function saveGallerySetting() {
   configureGalleryAutoSave(autoSaveGallery.value)
   retentionStatus.value = autoSaveGallery.value ? '拍攝照片會在確認檢查結果時一併存入相簿。' : '相簿自動儲存已關閉。'
+}
+
+function saveRelaySettings() {
+  const result = persistRelayConnectionSettings(relaySettings)
+  relayStatus.value = result.ok
+    ? relaySettings.mode === 'bluetooth'
+      ? '已儲存藍牙模式；設備尚未連線。'
+      : relaySettings.ipAddress && relaySettings.port
+        ? '連線資料已儲存在此裝置，尚未連接繼電器。'
+        : '已儲存區網模式，請補上 IP 與 PORT 後再設定。'
+    : result.error
 }
 
 async function exportReport() {

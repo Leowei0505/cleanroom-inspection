@@ -29,6 +29,31 @@
   min-width:0;
 }
 
+.settings-relay__content { flex:1; min-width:0; }
+.relay-mode-options { display:flex; flex-wrap:wrap; gap:9px; margin:16px 0 0; padding:0; border:0; }
+.relay-mode-options legend { width:100%; margin-bottom:8px; color:#71817b; font-size:13px; }
+.relay-mode-options label {
+  display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 13px;
+  border:1px solid var(--line); border-radius:10px; background:var(--raised-bg, #f5f7f6);
+  color:var(--text-ui, #385b50); cursor:pointer;
+}
+.relay-mode-options label.selected { border-color:var(--accent-ui, var(--green)); background:var(--accent-surface, rgba(20,121,103,.1)); }
+.relay-mode-options input { accent-color:var(--accent-ui, var(--green)); }
+.relay-lan-fields { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(120px,.8fr); gap:12px; margin-top:4px; }
+.settings-control input[type="text"], .settings-control input[type="number"] {
+  width:min(100%, 260px); min-width:0; padding:9px 12px; border:1px solid var(--line);
+  border-radius:8px; background:var(--raised-bg, #fff); color:var(--text-ui, inherit); font:inherit;
+}
+.relay-bluetooth-note {
+  display:flex; align-items:flex-start; gap:10px; margin-top:16px; padding:13px 15px;
+  border:1px solid var(--line); border-radius:10px; background:var(--raised-bg, #f5f7f6);
+}
+.relay-bluetooth-note strong { display:block; margin-bottom:4px; color:var(--text-ui, #385b50); font-size:14px; }
+.relay-bluetooth-note p { line-height:1.5; }
+.relay-status-dot { flex:none; width:9px; height:9px; margin-top:5px; border-radius:50%; background:#a2aaa7; }
+.relay-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; }
+.relay-saved-state { color:#71817b; font-size:13px; }
+
 .settings-retention__content > p {
   margin-top:12px;
 }
@@ -278,6 +303,10 @@
   .settings-control select {
     width:100%;
   }
+
+  .relay-lan-fields { grid-template-columns:1fr; }
+  .relay-lan-fields .settings-control { flex-direction:row; align-items:center; }
+  .relay-lan-fields .settings-control input { width:min(62%, 260px); }
 
   .settings-toggle {
     align-items:center;
