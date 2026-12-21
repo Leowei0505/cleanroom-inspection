@@ -1,5 +1,5 @@
 <template>
-  <svg class="pose-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label="人體姿勢關鍵點與骨架">
+  <svg class="pose-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" role="img" :aria-label="$tr(&quot;人體姿勢關鍵點與骨架&quot;)">
     <g class="pose-overlay__skeleton">
       <line
         v-for="(connection, index) in visibleConnections"
@@ -21,7 +21,7 @@
         :class="{ 'pose-overlay__landmark--low-confidence': landmark.point.visibility <= visibilityThreshold }"
         vector-effect="non-scaling-stroke"
       >
-        <title>{{ landmark.title }}</title>
+        <title>{{ $tr((landmark.title)) }}</title>
       </circle>
     </g>
   </svg>

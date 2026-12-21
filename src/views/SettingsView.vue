@@ -1,44 +1,65 @@
 <template>
   <section class="page-view settings-view">
+    <RouterLink class="back-link" to="/statistics">{{ $tr("← 返回統計總覽") }}</RouterLink>
     <div class="page-heading">
-      <div><p class="eyebrow">DEVICE PREFERENCES</p><h1>系統設定</h1><p>管理此裝置的基本設定與分析資料。</p></div>
+      <div><p class="eyebrow">{{ $tr("DEVICE PREFERENCES") }}</p><h1>{{ $tr("系統設定") }}</h1><p>{{ $tr("管理此裝置的基本設定與分析資料。") }}</p></div>
     </div>
+
+    <section class="settings-card panel display-settings" aria-labelledby="display-title">
+      <div class="settings-icon">◐</div>
+      <div class="settings-retention__content">
+        <h2 id="display-title">{{ $tr("顯示與語言") }}</h2>
+        <fieldset class="theme-options">
+          <legend>{{ $tr("介面主題") }}</legend>
+          <label :class="{ selected: theme === 'dark' }"><input v-model="theme" type="radio" value="dark"> {{ $tr("深色") }}</label>
+          <label :class="{ selected: theme === 'light' }"><input v-model="theme" type="radio" value="light"> {{ $tr("白色") }}</label>
+        </fieldset>
+        <label class="settings-control language-control">
+          <span>{{ $tr("介面語言") }}</span>
+          <select v-model="language">
+            <option value="zh-TW">{{ $tr("繁體中文") }}</option>
+            <option value="en">English</option>
+            <option value="vi">Tiếng Việt</option>
+          </select>
+        </label>
+      </div>
+    </section>
 
     <section class="settings-card panel settings-retention" aria-labelledby="retention-title">
       <div class="settings-icon">▣</div>
       <div class="settings-retention__content">
-        <span class="section-kicker">PHOTO STORAGE</span>
-        <h2 id="retention-title">照片與歷史紀錄</h2>
+        <span class="section-kicker">{{ $tr("PHOTO STORAGE") }}</span>
+        <h2 id="retention-title">{{ $tr("照片與歷史紀錄") }}</h2>
         <label class="settings-control">
-          <span>保留期限</span>
+          <span>{{ $tr("保留期限") }}</span>
           <select v-model.number="retentionDays" @change="saveRetention">
-            <option :value="0">永久保留</option>
-            <option :value="30">30 天</option>
-            <option :value="90">90 天</option>
-            <option :value="180">180 天</option>
+            <option :value="0">{{ $tr("永久保留") }}</option>
+            <option :value="30">{{ $tr("30 天") }}</option>
+            <option :value="90">{{ $tr("90 天") }}</option>
+            <option :value="180">{{ $tr("180 天") }}</option>
           </select>
         </label>
         <label class="settings-toggle">
-          <span><strong>拍照後自動存入平板相簿</strong><small>只儲存相機拍攝的照片，預設關閉。</small></span>
+          <span><strong>{{ $tr("拍照後自動存入平板相簿") }}</strong><small>{{ $tr("只儲存相機拍攝的照片，預設關閉。") }}</small></span>
           <input v-model="autoSaveGallery" type="checkbox" @change="saveGallerySetting">
         </label>
-        <p>到期時會一併刪除歷史紀錄與 App 內照片；相簿副本不受此期限影響。</p>
-        <p v-if="retentionStatus" class="settings-feedback" role="status">{{ retentionStatus }}</p>
+        <p>{{ $tr("到期時會一併刪除歷史紀錄與 App 內照片；相簿副本不受此期限影響。") }}</p>
+        <p v-if="retentionStatus" class="settings-feedback" role="status">{{ $tr((retentionStatus)) }}</p>
       </div>
     </section>
 
     <section class="settings-card panel settings-diagnostics" aria-labelledby="diagnostics-title">
       <div class="settings-icon">↗</div>
       <div class="settings-diagnostics__copy">
-        <span class="section-kicker">DIAGNOSTICS</span>
-        <h2 id="diagnostics-title">最近一次 AI 分析報告</h2>
-        <p>{{ reportDescription }}</p>
-        <p v-if="reportStatus" class="settings-feedback" role="status">{{ reportStatus }}</p>
+        <span class="section-kicker">{{ $tr("DIAGNOSTICS") }}</span>
+        <h2 id="diagnostics-title">{{ $tr("最近一次 AI 分析報告") }}</h2>
+        <p>{{ $tr((reportDescription)) }}</p>
+        <p v-if="reportStatus" class="settings-feedback" role="status">{{ $tr((reportStatus)) }}</p>
       </div>
       <button class="action-button action-button--primary" type="button" :disabled="!hasReport || exporting" @click="exportReport">
-        {{ exporting ? '準備檔案中…' : '匯出 JSON' }}
+        {{ $tr((exporting ? '準備檔案中…' : '匯出 JSON')) }}
       </button>
-      <button class="action-button action-button--compact" type="button" :disabled="!hasReport" @click="copyReport">複製 JSON</button>
+      <button class="action-button action-button--compact" type="button" :disabled="!hasReport" @click="copyReport">{{ $tr("複製 JSON") }}</button>
     </section>
 
     <details v-if="isDevelopmentBuild" class="settings-card panel settings-developer">
@@ -46,25 +67,25 @@
       <span class="settings-icon settings-icon--blue">⌁</span>
       <div class="settings-developer__heading">
         <div class="settings-developer__body">
-          <span class="section-kicker">DEVELOPER TOOLS</span>
-          <h2 id="developer-title">開發工具</h2>
-          <p>查看目前正式使用的 PPE 判定方法。</p>
+          <span class="section-kicker">{{ $tr("DEVELOPER TOOLS") }}</span>
+          <h2 id="developer-title">{{ $tr("開發工具") }}</h2>
+          <p>{{ $tr("查看目前正式使用的 PPE 判定方法。") }}</p>
         </div>
       </div>
       <span class="settings-developer__chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="settings-developer__content">
-        <div class="settings-method-list" aria-label="正式 PPE 判定方法">
+        <div class="settings-method-list" :aria-label="$tr(&quot;正式 PPE 判定方法&quot;)">
           <div v-for="method in activeDecisionMethods" :key="method.id">
-            <span>{{ method.label }}</span>
-            <strong>{{ method.value }}</strong>
+            <span>{{ $tr((method.label)) }}</span>
+            <strong>{{ $tr((method.value)) }}</strong>
           </div>
         </div>
       </div>
     </details>
 
     <div class="settings-card panel">
-      <div class="settings-icon settings-icon--blue">⌁</div><div><span class="section-kicker">ABOUT</span><h2>關於系統</h2><p>無塵衣穿戴檢查系統 · v0.1.0</p></div><span class="version-label">v0.1.0</span>
+      <div class="settings-icon settings-icon--blue">⌁</div><div><span class="section-kicker">{{ $tr("ABOUT") }}</span><h2>{{ $tr("關於系統") }}</h2><p>{{ $tr("無塵衣穿戴檢查系統 · v0.1.0") }}</p></div><span class="version-label">v0.1.0</span>
     </div>
   </section>
 </template>
@@ -75,6 +96,7 @@ import { getLatestDiagnosticReport, exportLatestDiagnosticReport, copyLatestDiag
 import { cleanupExpiredInspections } from '../services/database'
 import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import '../assets/styles/SettingsView.css'
+import { theme, language } from '../services/displayPreferences.js'
 
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const latestReport = ref(null)

@@ -16,6 +16,7 @@ export async function selectImage(file) {
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
+    analysisSource: preview.sourceImage,
     sourceBlob: file,
     width: preview.width,
     height: preview.height,
@@ -68,12 +69,12 @@ function getTrackFacingMode(stream, fallback) {
   return stream.getVideoTracks()[0]?.getSettings?.().facingMode || fallback
 }
 
-export function getCameraVideoConstraints(facingMode, portraitViewport = window.matchMedia('(orientation: portrait)').matches) {
+export function getCameraVideoConstraints(facingMode) {
   return {
     facingMode: { ideal: facingMode },
-    width: { ideal: portraitViewport ? 720 : 1280 },
-    height: { ideal: portraitViewport ? 1280 : 720 },
-    aspectRatio: { ideal: portraitViewport ? 9 / 16 : 16 / 9 },
+    width: { ideal: 1280 },
+    height: { ideal: 720 },
+    aspectRatio: { ideal: 16 / 9 },
     resizeMode: { ideal: 'none' },
   }
 }
@@ -83,21 +84,7 @@ async function requestCameraStream(facingMode) {
     throw new Error('iPad 即時相機需要 HTTPS 網址；目前連線無法使用相機串流。')
   }
 
-  const portraitViewport = window.matchMedia?.('(orientation: portrait)').matches
-    ?? window.innerHeight > window.innerWidth
-
-  const preferred = getCameraVideoConstraints(facingMode, portraitViewport)
-  if (portraitViewport) {
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { ...preferred, aspectRatio: { exact: 9 / 16 }, resizeMode: { exact: 'none' } },
-      })
-    } catch (error) {
-      if (error.name !== 'OverconstrainedError' && error.name !== 'NotFoundError') throw error
-    }
-  }
-  return navigator.mediaDevices.getUserMedia({ audio: false, video: preferred })
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: getCameraVideoConstraints(facingMode) })
 }
 
 async function attachCameraStream(stream, videoElement) {
@@ -230,6 +217,7 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82, coordinate
       resolve({
         previewUrl: canvas.toDataURL('image/jpeg', quality),
         drawable: canvas,
+        sourceImage: image,
         width: image.naturalWidth,
         height: image.naturalHeight,
         coordinateTransform: createImageCoordinateTransform(

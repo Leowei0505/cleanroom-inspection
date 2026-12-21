@@ -2,12 +2,12 @@
   <section class="page-view statistics-view" aria-labelledby="statistics-title">
     <header class="statistics-header">
       <div class="statistics-heading">
-        <p class="eyebrow">STATISTICS OVERVIEW</p>
-        <h1 id="statistics-title">統計總覽</h1>
+        <p class="eyebrow">{{ $tr("STATISTICS OVERVIEW") }}</p>
+        <h1 id="statistics-title">{{ $tr("統計總覽") }}</h1>
       </div>
 
-      <div class="statistics-period" aria-label="統計期間篩選">
-        <div class="statistics-period__presets" role="group" aria-label="快速選擇期間">
+      <div class="statistics-period" :aria-label="$tr(&quot;統計期間篩選&quot;)">
+        <div class="statistics-period__presets" role="group" :aria-label="$tr(&quot;快速選擇期間&quot;)">
           <button
             v-for="option in periodOptions"
             :key="option.value"
@@ -17,46 +17,46 @@
             :aria-pressed="selectedPeriod === option.value"
             @click="selectPeriod(option.value)"
           >
-            {{ option.label }}
+            {{ $tr((option.label)) }}
           </button>
         </div>
         <div v-if="selectedPeriod === 'custom'" class="statistics-period__custom">
           <label>
-            <span>開始</span>
+            <span>{{ $tr("開始") }}</span>
             <input v-model="customStartDate" type="date" @change="loadCustomPeriod" />
           </label>
           <span class="statistics-period__separator">～</span>
           <label>
-            <span>結束</span>
+            <span>{{ $tr("結束") }}</span>
             <input v-model="customEndDate" type="date" @change="loadCustomPeriod" />
           </label>
         </div>
-        <p class="statistics-period__range">{{ periodLabel }}</p>
+        <p class="statistics-period__range">{{ $tr((periodLabel)) }}</p>
         <p v-if="validationMessage" class="statistics-message statistics-message--error" role="alert">
-          {{ validationMessage }}
+          {{ $tr((validationMessage)) }}
         </p>
       </div>
     </header>
 
-    <div class="statistics-summary" aria-label="檢查統計摘要">
+    <div class="statistics-summary" :aria-label="$tr(&quot;檢查統計摘要&quot;)">
       <article class="statistics-summary-card">
-        <span class="statistics-summary-card__label">總檢查筆數</span>
-        <strong class="statistics-summary-card__value">{{ summary.total }}</strong>
-        <span class="statistics-summary-card__note">目前統計期間</span>
+        <span class="statistics-summary-card__label">{{ $tr("總檢查筆數") }}</span>
+        <strong class="statistics-summary-card__value">{{ $tr((summary.total)) }}</strong>
+        <span class="statistics-summary-card__note">{{ $tr("目前統計期間") }}</span>
       </article>
       <article class="statistics-summary-card statistics-summary-card--passed">
-        <span class="statistics-summary-card__label">通過筆數</span>
-        <strong class="statistics-summary-card__value">{{ summary.passed }}</strong>
-        <span class="statistics-summary-card__note">檢查結果通過</span>
+        <span class="statistics-summary-card__label">{{ $tr("通過筆數") }}</span>
+        <strong class="statistics-summary-card__value">{{ $tr((summary.passed)) }}</strong>
+        <span class="statistics-summary-card__note">{{ $tr("檢查結果通過") }}</span>
       </article>
       <article class="statistics-summary-card statistics-summary-card--failed">
-        <span class="statistics-summary-card__label">未通過筆數</span>
-        <strong class="statistics-summary-card__value">{{ summary.failed }}</strong>
-        <span class="statistics-summary-card__note">需要留意的紀錄</span>
+        <span class="statistics-summary-card__label">{{ $tr("未通過筆數") }}</span>
+        <strong class="statistics-summary-card__value">{{ $tr((summary.failed)) }}</strong>
+        <span class="statistics-summary-card__note">{{ $tr("需要留意的紀錄") }}</span>
       </article>
       <article class="statistics-summary-card">
-        <span class="statistics-summary-card__label">通過率</span>
-        <strong class="statistics-summary-card__value">{{ summary.passRate === null ? '—' : summary.passRate }}<small v-if="summary.passRate !== null">%</small></strong>
+        <span class="statistics-summary-card__label">{{ $tr("通過率") }}</span>
+        <strong class="statistics-summary-card__value">{{ $tr((summary.passRate === null ? '—' : summary.passRate)) }}<small v-if="summary.passRate !== null">%</small></strong>
         <span class="statistics-summary-card__note">PASS / (PASS + NG)</span>
       </article>
     </div>
@@ -65,42 +65,42 @@
       <section class="statistics-panel statistics-panel--reasons" aria-labelledby="ng-statistics-title">
         <header class="statistics-panel__header">
           <div>
-            <p class="section-kicker">FAILURE BREAKDOWN</p>
-            <h2 id="ng-statistics-title">NG 原因統計</h2>
+            <p class="section-kicker">{{ $tr("FAILURE BREAKDOWN") }}</p>
+            <h2 id="ng-statistics-title">{{ $tr("NG 原因統計") }}</h2>
           </div>
-          <span class="statistics-panel__caption">依未通過項目計數</span>
+          <span class="statistics-panel__caption">{{ $tr("依未通過項目計數") }}</span>
         </header>
 
         <p v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">
-          {{ errorMessage }}
+          {{ $tr((errorMessage)) }}
         </p>
         <div v-else class="statistics-reason-list" :aria-busy="loading">
           <div v-for="item in ngItems" :key="item.key" class="statistics-reason-row">
-            <span class="statistics-reason-row__label">{{ item.label }}</span>
+            <span class="statistics-reason-row__label">{{ $tr((item.label)) }}</span>
             <div class="statistics-reason-row__track" aria-hidden="true">
               <span :style="{ width: `${item.width}%` }"></span>
             </div>
-            <strong class="statistics-reason-row__count">{{ item.count }}</strong>
+            <strong class="statistics-reason-row__count">{{ $tr((item.count)) }}</strong>
           </div>
-          <p v-if="loading" class="statistics-loading">正在讀取統計資料…</p>
+          <p v-if="loading" class="statistics-loading">{{ $tr("正在讀取統計資料…") }}</p>
         </div>
       </section>
 
       <section class="statistics-panel statistics-panel--recent" aria-labelledby="recent-failures-title">
         <header class="statistics-panel__header">
           <div>
-            <p class="section-kicker">RECENT FAILED CHECKS</p>
-            <h2 id="recent-failures-title">最近未通過紀錄</h2>
+            <p class="section-kicker">{{ $tr("RECENT FAILED CHECKS") }}</p>
+            <h2 id="recent-failures-title">{{ $tr("最近未通過紀錄") }}</h2>
           </div>
-          <span class="statistics-panel__caption">最多顯示 5 筆</span>
+          <span class="statistics-panel__caption">{{ $tr("最多顯示 5 筆") }}</span>
         </header>
 
         <p v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">
-          {{ errorMessage }}
+          {{ $tr((errorMessage)) }}
         </p>
-        <div v-else-if="loading" class="statistics-empty" aria-live="polite">正在讀取紀錄…</div>
+        <div v-else-if="loading" class="statistics-empty" aria-live="polite">{{ $tr("正在讀取紀錄…") }}</div>
         <div v-else-if="recentFailures.length === 0" class="statistics-empty">
-          目前期間沒有未通過紀錄
+          {{ $tr("目前期間沒有未通過紀錄") }}
         </div>
         <div v-else class="statistics-failure-list">
           <RouterLink
@@ -110,10 +110,10 @@
             :to="`/history/${record.id}`"
           >
             <time class="statistics-failure-row__time" :datetime="record.inspectTime">
-              {{ formatInspectionTime(record.inspectTime) }}
+              {{ $tr((formatInspectionTime(record.inspectTime))) }}
             </time>
-            <span class="statistics-failure-row__operator">{{ formatOperatorNo(record.operatorNo) }}</span>
-            <span class="statistics-failure-row__reason">{{ record.ngReason }}</span>
+            <span class="statistics-failure-row__operator">{{ $tr((formatOperatorNo(record.operatorNo))) }}</span>
+            <span class="statistics-failure-row__reason">{{ $tr((record.ngReason)) }}</span>
             <span class="statistics-failure-row__arrow" aria-hidden="true">→</span>
           </RouterLink>
         </div>
@@ -121,14 +121,14 @@
       <section class="statistics-panel statistics-panel--trend" aria-labelledby="daily-trend-title">
         <header class="statistics-panel__header">
           <div>
-            <p class="section-kicker">DAILY INSPECTION TREND</p>
-            <h2 id="daily-trend-title">每日檢查結果</h2>
+            <p class="section-kicker">{{ $tr("DAILY INSPECTION TREND") }}</p>
+            <h2 id="daily-trend-title">{{ $tr("每日檢查結果") }}</h2>
           </div>
-          <span class="statistics-panel__caption">PASS · NG（點日期查看單日）</span>
+          <span class="statistics-panel__caption">{{ $tr("PASS · NG（點日期查看單日）") }}</span>
         </header>
-        <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ errorMessage }}</div>
-        <div v-else-if="loading" class="statistics-empty" aria-live="polite">正在讀取統計資料…</div>
-        <div v-else-if="dailyTrend.length === 0" class="statistics-empty">目前期間沒有檢查紀錄</div>
+        <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ $tr((errorMessage)) }}</div>
+        <div v-else-if="loading" class="statistics-empty" aria-live="polite">{{ $tr("正在讀取統計資料…") }}</div>
+        <div v-else-if="dailyTrend.length === 0" class="statistics-empty">{{ $tr("目前期間沒有檢查紀錄") }}</div>
         <div v-else class="statistics-trend-list">
           <button
             v-for="day in dailyTrendItems"
@@ -139,13 +139,13 @@
             :aria-pressed="rangeStart === day.date && rangeEnd === day.date"
             @click="selectTrendDay(day.date)"
           >
-            <time :datetime="day.date">{{ formatDate(day.date) }}</time>
-            <div class="statistics-trend-track" :aria-label="`PASS ${day.passed}、NG ${day.failed}`">
+            <time :datetime="day.date">{{ $tr((formatDate(day.date))) }}</time>
+            <div class="statistics-trend-track" :aria-label="$tr((`PASS ${day.passed}、NG ${day.failed}`))">
               <span class="statistics-trend-track__passed" :style="{ width: `${day.passedWidth}%` }"></span>
               <span class="statistics-trend-track__failed" :style="{ width: `${day.failedWidth}%` }"></span>
             </div>
-            <strong>{{ day.total }}</strong>
-            <small>通過 {{ day.passed }} · 未通過 {{ day.failed }}</small>
+            <strong>{{ $tr((day.total)) }}</strong>
+            <small>{{ $tr("通過") }} {{ $tr((day.passed)) }} {{ $tr("· 未通過") }} {{ $tr((day.failed)) }}</small>
           </button>
         </div>
       </section>

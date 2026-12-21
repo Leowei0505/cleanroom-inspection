@@ -4,6 +4,8 @@ import { defineCustomElements } from 'jeep-sqlite/loader'
 import App from './App.vue'
 import router from './router'
 import { initializeDatabase } from './services/database'
+import { translate } from './services/displayPreferences.js'
+import './assets/styles/DisplayTheme.css'
 
 async function prepareWebDatabase() {
   defineCustomElements(window)
@@ -36,7 +38,9 @@ function startApp() {
     })
   }
 
-  createApp(App).use(router).mount('#app')
+  const app = createApp(App)
+  app.config.globalProperties.$tr = translate
+  app.use(router).mount('#app')
   // The inspection page prepares its own models in sequence. Avoid a second
   // concurrent warmup on mobile browsers, where memory is more constrained.
   if (import.meta.env.VITE_GITHUB_PAGES !== 'true') {

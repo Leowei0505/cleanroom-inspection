@@ -129,19 +129,13 @@
   aspect-ratio:16 / 9;
 }
 
-.camera-stage--portrait {
-  width:min(100%, calc((100dvh - 280px) * .75));
-  align-self:center;
-  aspect-ratio:3 / 4;
-}
-
 .camera-stage--photo {
   width:100%;
   height:auto;
   min-height:0;
   max-height:none;
-  aspect-ratio:auto;
-  padding:14px;
+  aspect-ratio:16 / 9;
+  padding:0;
 }
 
 .camera-stage--roi-selected {
@@ -220,6 +214,9 @@
   z-index:1;
   width:min(30%,240px);
   height:82%;
+  border:0;
+  border-radius:0;
+  background:transparent;
 }
 
 .camera-position-status {

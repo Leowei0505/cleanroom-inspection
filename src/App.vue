@@ -1,24 +1,41 @@
 <template>
-<div class="app-shell" :class="{ 'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings' }">
-    <AppHeader />
+<div class="app-shell" :class="{
+  'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings',
+  'app-shell--inspection': route.name === 'inspection',
+}">
+    <RouterLink v-if="route.name !== 'settings' && route.name !== 'inspection'" class="preferences-entry" to="/settings" :aria-label="$tr('系統設定')" :title="$tr('系統設定')">
+      <CameraIcon name="settings" />
+    </RouterLink>
     <main class="app-main">
       <RouterView />
     </main>
-    <BottomNavigation v-if="route.name !== 'settings'" />
-    <div v-if="route.name === 'inspection'" class="portrait-orientation-notice" role="status">
-      <span aria-hidden="true">↻</span>
-      <strong>請將手機轉直</strong>
-      <small>穿戴檢查固定使用直向畫面</small>
-    </div>
+    <BottomNavigation />
   </div>
 </template>
 
 <script setup>
-import AppHeader from './components/common/AppHeader.vue'
+import CameraIcon from './components/inspection/CameraIcon.vue'
 import BottomNavigation from './components/common/BottomNavigation.vue'
+import { onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const route = useRoute()
+const inspectionOrientation = registerPlugin('InspectionOrientation')
+
+watch(() => route.name === 'inspection', (enabled) => {
+  if (Capacitor.getPlatform() === 'android') {
+    void inspectionOrientation.setInspectionMode({ enabled }).catch(error => {
+      console.warn('無法更新穿戴檢查畫面方向：', error)
+    })
+  }
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  if (Capacitor.getPlatform() === 'android') {
+    void inspectionOrientation.setInspectionMode({ enabled: false }).catch(() => {})
+  }
+})
 </script>
 
 <style>
@@ -32,24 +49,27 @@ const route = useRoute()
 .app-shell--with-bottom-navigation .app-main {
   padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
 }
-.portrait-orientation-notice { display: none; }
-@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
-  .portrait-orientation-notice {
+.app-shell--inspection {
+  --inspection-control-rotation: var(--inspection-physical-glyph-rotation, var(--inspection-glyph-rotation, 0deg));
+}
+@media (pointer: coarse) and (max-width: 600px), (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection {
     position: fixed;
-    z-index: 100;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    background: #080808;
-    color: #fff;
-    text-align: center;
+    isolation: isolate;
+    overflow: hidden;
   }
-  .portrait-orientation-notice span { font-size: 52px; }
-  .portrait-orientation-notice strong { font-size: 25px; }
-  .portrait-orientation-notice small { color: #bbb; }
+  .app-shell--inspection .bottom-navigation--inspection {
+    position: fixed;
+    left: 50%;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(340px, calc(100% - 112px));
+    transform: translateX(-50%);
+  }
+}
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  .app-shell--inspection { inset: 0; width: 100%; height: 100dvh; min-height: 0; }
 }
 
 :root {

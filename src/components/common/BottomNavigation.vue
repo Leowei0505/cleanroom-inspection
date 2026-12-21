@@ -1,10 +1,10 @@
 <template>
-  <nav class="bottom-navigation" aria-label="底部導覽" :style="{ '--active-index': activeIndex }">
+  <nav class="bottom-navigation" :class="{ 'bottom-navigation--inspection': route.name === 'inspection' }" :aria-label="$tr(&quot;底部導覽&quot;)" :style="{ '--active-index': activeIndex }">
     <span v-if="activeIndex >= 0" class="bottom-navigation__indicator" aria-hidden="true"></span>
     <RouterLink v-for="link in links" :key="link.to" :to="link.to"
       class="bottom-navigation__link" :class="{ 'bottom-navigation__link--active': isActive(link.to) }">
-      <CameraIcon :name="link.icon" />
-      <span>{{ link.label }}</span>
+      <span class="rotating-icon"><CameraIcon :name="link.icon" /></span>
+      <RotatingLabel :text="link.label" />
     </RouterLink>
   </nav>
 </template>
@@ -13,6 +13,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import CameraIcon from '../inspection/CameraIcon.vue'
+import RotatingLabel from './RotatingLabel.vue'
 
 const route = useRoute()
 const links = [
@@ -83,7 +84,7 @@ const activeIndex = computed(() => links.findIndex(link => isActive(link.to)))
   .bottom-navigation__link svg { width: 19px; height: 19px; }
 }
 @media (orientation: landscape) and (pointer: coarse) {
-  .bottom-navigation {
+  .bottom-navigation:not(.bottom-navigation--inspection) {
     left: calc(100vw - 38px - env(safe-area-inset-right, 0px));
     top: 50%;
     bottom: auto;

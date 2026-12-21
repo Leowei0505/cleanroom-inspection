@@ -16,7 +16,8 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
     return groups.flatMap(([key, label, names]) => {
       const item = items[key]
       const status = item?.status || (item?.passed === true ? 'PASS' : item?.passed === false ? 'NG' : 'UNKNOWN')
-      if (!['NG', 'UNKNOWN'].includes(status)) return []
+      // Formal photos mark confirmed violations only. Uncertain items remain explicit in the result list.
+      if (status !== 'NG') return []
       const boxes = names.map(name => precision.rois[name]).filter(Boolean)
       if (!boxes.length) return []
       const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y))
@@ -43,7 +44,7 @@ export function buildFormalInspectionOverlays(result, displayRois, isResult = tr
   ]
   const overlays = parts.flatMap(([id, label, status, roiIds]) => {
     const roi = roiIds.map((roiId) => roiById.get(roiId)).find(Boolean)
-    if (!roi || !['NG', 'UNKNOWN'].includes(status)) return []
+    if (!roi || status !== 'NG') return []
     return [{ ...roi, id: `formal-${id}`, label: `${label} ${status === 'UNKNOWN' ? '無法判定' : 'NG'}`, status }]
   })
   const unique = new Map()
