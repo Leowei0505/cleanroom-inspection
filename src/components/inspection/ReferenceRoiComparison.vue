@@ -1,219 +1,219 @@
 <template>
   <details class="reference-roi-panel">
     <summary class="reference-roi-panel__summary">
-      <span>開發／模型研究工具</span>
-      <small>ROI、SSIM、MobileNet 與 Patch 驗證 · 不改變正式判定</small>
+      <span>{{ $tr("開發／模型研究工具") }}</span>
+      <small>{{ $tr("ROI、SSIM、MobileNet 與 Patch 驗證 · 不改變正式判定") }}</small>
     </summary>
 
     <div class="reference-roi-panel__content">
       <div class="reference-roi-panel__toolbar">
         <p class="reference-roi-panel__status" :class="{ 'reference-roi-panel__status--error': statusKind === 'error' }" role="status" aria-live="polite">
-          {{ referenceStatus }}
+          {{ $tr((referenceStatus)) }}
         </p>
         <div class="reference-roi-panel__buttons">
           <button class="action-button action-button--compact" type="button" :disabled="busy || !frontAvailable" @click="buildReference">
-            {{ manifest ? '重建正面標準 ROI' : '建立正面標準 ROI' }}
+            {{ $tr((manifest ? '重建正面標準 ROI' : '建立正面標準 ROI')) }}
           </button>
           <button class="action-button action-button--compact" type="button" :disabled="busy || !manifest" @click="runSelfComparison">
-            正面標準自比對
+            {{ $tr("正面標準自比對") }}
           </button>
           <button v-if="manifest" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportManifest">
-            下載 manifest
+            {{ $tr("下載 manifest") }}
           </button>
           <button class="action-button action-button--compact action-button--primary" type="button" :disabled="busy || !manifest || !canCompareCurrent" @click="compareCurrent">
-            比對目前正面照
+            {{ $tr("比對目前正面照") }}
           </button>
         </div>
       </div>
 
-      <div class="reference-roi-panel__photo-status" aria-label="廠商參考照片狀態">
+      <div class="reference-roi-panel__photo-status" :aria-label="$tr(&quot;廠商參考照片狀態&quot;)">
         <span v-for="photo in referenceChecks" :key="photo.id" :class="{ 'reference-roi-panel__photo-status--missing': !photo.available }">
-          {{ photo.fileName }}：{{ photo.available ? '已找到' : '缺少' }}{{ photo.active ? ' · 正面標準' : ' · 僅保存' }}
+          {{ $tr((photo.fileName)) }}：{{ $tr((photo.available ? '已找到' : '缺少')) }}{{ $tr((photo.active ? ' · 正面標準' : ' · 僅保存')) }}
         </span>
       </div>
 
       <details class="reference-roi-panel__video-tools">
-        <summary>開發工具：確認影片正面影格並建立多參考特徵</summary>
-        <p class="reference-roi-panel__note">只處理人工標記為 front 且 selected 的影格。請先使用 scripts/extract-vendor-reference-frames.py 產生 metadata 與影格資料夾；側面、背面及 unknown 不會加入正面集合。</p>
+        <summary>{{ $tr("開發工具：確認影片正面影格並建立多參考特徵") }}</summary>
+        <p class="reference-roi-panel__note">{{ $tr("只處理人工標記為 front 且 selected 的影格。請先使用 scripts/extract-vendor-reference-frames.py 產生 metadata 與影格資料夾；側面、背面及 unknown 不會加入正面集合。") }}</p>
         <div class="reference-roi-panel__video-inputs">
-          <button v-if="isDevelopmentBuild" class="action-button action-button--compact" type="button" :disabled="busy" @click="loadLocalExtractedCandidates">載入專案內候選影格（僅開發）</button>
-          <label>影格索引 metadata.json <input type="file" accept="application/json,.json" :disabled="busy" @change="loadVideoMetadata"></label>
-          <label>候選影格資料夾 <input type="file" webkitdirectory directory multiple accept="image/jpeg,image/png" :disabled="busy" @change="loadVideoFrameDirectory"></label>
-          <span>{{ reviewMetadata ? `索引 ${reviewFrames.length} 幀` : '尚未載入索引' }} · {{ videoFrameFiles.length }} 個影格檔案</span>
-          <button class="action-button action-button--compact" type="button" :disabled="busy || !reviewMetadata" @click="downloadReviewedMetadata">下載已確認索引</button>
+          <button v-if="isDevelopmentBuild" class="action-button action-button--compact" type="button" :disabled="busy" @click="loadLocalExtractedCandidates">{{ $tr("載入專案內候選影格（僅開發）") }}</button>
+          <label>{{ $tr("影格索引 metadata.json") }} <input type="file" accept="application/json,.json" :disabled="busy" @change="loadVideoMetadata"></label>
+          <label>{{ $tr("候選影格資料夾") }} <input type="file" webkitdirectory directory multiple accept="image/jpeg,image/png" :disabled="busy" @change="loadVideoFrameDirectory"></label>
+          <span>{{ $tr((reviewMetadata ? `索引 ${reviewFrames.length} 幀` : '尚未載入索引')) }} · {{ $tr((videoFrameFiles.length)) }} {{ $tr("個影格檔案") }}</span>
+          <button class="action-button action-button--compact" type="button" :disabled="busy || !reviewMetadata" @click="downloadReviewedMetadata">{{ $tr("下載已確認索引") }}</button>
           <button class="action-button action-button--compact action-button--primary" type="button" :disabled="busy || !manifest || !selectedFrontFrames.length || !reviewFilesReady" @click="buildVideoReferences">
-            {{ videoBuildProgress ? `${videoBuildProgress.index}/${videoBuildProgress.total} ${videoBuildProgress.frameId}` : `建立 ${selectedFrontFrames.length} 幀正面參考` }}
+            {{ $tr((videoBuildProgress ? `${videoBuildProgress.index}/${videoBuildProgress.total} ${videoBuildProgress.frameId}` : `建立 ${selectedFrontFrames.length} 幀正面參考`)) }}
           </button>
         </div>
-        <div v-if="reviewFrames.length" class="reference-roi-panel__frame-review" aria-label="候選影格角度與選取狀態">
+        <div v-if="reviewFrames.length" class="reference-roi-panel__frame-review" :aria-label="$tr(&quot;候選影格角度與選取狀態&quot;)">
           <article v-for="frame in reviewFrames" :key="frame.frame_id" class="reference-roi-panel__frame-row">
-            <img v-if="reviewPreviewUrls[frame.image_file]" :src="reviewPreviewUrls[frame.image_file]" :alt="`${frame.frame_id} ${frame.timestamp_seconds}s`">
-            <span v-else class="reference-roi-panel__frame-missing">缺影格</span>
-            <span class="reference-roi-panel__frame-info">{{ frame.frame_id }} · {{ Number(frame.timestamp_seconds).toFixed(2) }}s<br>清晰度 {{ displayMs(frame.sharpness_score) }}{{ frame.rejection_reason ? ` · ${frame.rejection_reason}` : '' }}</span>
-            <select v-model="frame.view" :disabled="busy" :aria-label="`${frame.frame_id} 角度`" @change="handleFrameViewChange(frame)">
+            <img v-if="reviewPreviewUrls[frame.image_file]" :src="reviewPreviewUrls[frame.image_file]" :alt="$tr((`${frame.frame_id} ${frame.timestamp_seconds}s`))">
+            <span v-else class="reference-roi-panel__frame-missing">{{ $tr("缺影格") }}</span>
+            <span class="reference-roi-panel__frame-info">{{ $tr((frame.frame_id)) }} · {{ $tr((Number(frame.timestamp_seconds).toFixed(2))) }}s<br>{{ $tr("清晰度") }} {{ $tr((displayMs(frame.sharpness_score))) }}{{ $tr((frame.rejection_reason ? ` · ${frame.rejection_reason}` : '')) }}</span>
+            <select v-model="frame.view" :disabled="busy" :aria-label="$tr((`${frame.frame_id} 角度`))" @change="handleFrameViewChange(frame)">
               <option value="unknown">unknown</option><option value="front">front</option><option value="left_side">left_side</option><option value="right_side">right_side</option><option value="back">back</option>
             </select>
-            <label class="reference-roi-panel__frame-select"><input v-model="frame.selected" type="checkbox" :disabled="busy || frame.view !== 'front'">選取</label>
+            <label class="reference-roi-panel__frame-select"><input v-model="frame.selected" type="checkbox" :disabled="busy || frame.view !== 'front'">{{ $tr("選取") }}</label>
           </article>
         </div>
         <div v-if="multiReferenceManifest" class="reference-roi-panel__multiref-status">
-          已載入 {{ multiReferenceSource }} · 正面影片幀 {{ multiReferenceManifest.counts.selected_front_frames }} · Pose 失敗 {{ multiReferenceManifest.counts.pose_failed_frames }} · 六區 embedding {{ multiReferenceManifest.counts.video_embeddings }}
-          <button v-if="multiReferenceSource === '本次開發工作階段'" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportMultiReferenceManifest">下載多參考 manifest</button>
+          {{ $tr("已載入") }} {{ $tr((multiReferenceSource)) }} {{ $tr("· 正面影片幀") }} {{ $tr((multiReferenceManifest.counts.selected_front_frames)) }} {{ $tr("· Pose 失敗") }} {{ $tr((multiReferenceManifest.counts.pose_failed_frames)) }} {{ $tr("· 六區 embedding") }} {{ $tr((multiReferenceManifest.counts.video_embeddings)) }}
+          <button v-if="multiReferenceSource === '本次開發工作階段'" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportMultiReferenceManifest">{{ $tr("下載多參考 manifest") }}</button>
         </div>
       </details>
 
       <details class="reference-roi-panel__hand-tools" :open="isDevelopmentBuild">
-        <summary>Hand Patch Anomaly 實驗 · 不參與正式 PASS/NG</summary>
-        <p class="reference-roi-panel__note">只比較左右手 ROI。分數是局部特徵距離，不是 NG 機率；左右 Patch Bank 分開保存，不做鏡像或左右混用。</p>
+        <summary>{{ $tr("Hand Patch Anomaly 實驗 · 不參與正式 PASS/NG") }}</summary>
+        <p class="reference-roi-panel__note">{{ $tr("只比較左右手 ROI。分數是局部特徵距離，不是 NG 機率；左右 Patch Bank 分開保存，不做鏡像或左右混用。") }}</p>
         <div class="reference-roi-panel__hand-toolbar">
-          <span v-if="handPatchBank">Patch Bank 已載入：LEFT {{ handPatchBank.counts.left_hand_patches }} patches / {{ handPatchBank.counts.left_hand_sources }} sources · RIGHT {{ handPatchBank.counts.right_hand_patches }} / {{ handPatchBank.counts.right_hand_sources }}</span>
-          <span v-else>Patch Bank 尚未載入；需使用開發工具，以廠商正面照及已選影片影格預先建立。</span>
-          <span>MobileNet {{ handFeatureLayer }} · Feature Map {{ handFeatureMapLabel }} · pooling {{ handPatchGridLabel }} · 每手上限 {{ handPatchMaxPatches }}</span>
+          <span v-if="handPatchBank">{{ $tr("Patch Bank 已載入：LEFT") }} {{ $tr((handPatchBank.counts.left_hand_patches)) }} patches / {{ $tr((handPatchBank.counts.left_hand_sources)) }} sources · RIGHT {{ $tr((handPatchBank.counts.right_hand_patches)) }} / {{ $tr((handPatchBank.counts.right_hand_sources)) }}</span>
+          <span v-else>{{ $tr("Patch Bank 尚未載入；需使用開發工具，以廠商正面照及已選影片影格預先建立。") }}</span>
+          <span>MobileNet {{ $tr((handFeatureLayer)) }} · Feature Map {{ $tr((handFeatureMapLabel)) }} · pooling {{ $tr((handPatchGridLabel)) }} {{ $tr("· 每手上限") }} {{ $tr((handPatchMaxPatches)) }}</span>
           <div v-if="isDevelopmentBuild" class="reference-roi-panel__buttons">
-            <button class="action-button action-button--compact" type="button" :disabled="busy || !multiReferenceManifest" @click="loadLocalExtractedCandidates">載入本機廠商影格</button>
+            <button class="action-button action-button--compact" type="button" :disabled="busy || !multiReferenceManifest" @click="loadLocalExtractedCandidates">{{ $tr("載入本機廠商影格") }}</button>
             <button class="action-button action-button--compact action-button--primary" type="button" :disabled="busy || !manifest || !multiReferenceManifest || !videoFrameFiles.length" @click="buildHandPatchBank">
-              {{ handPatchBuildProgress ? `建立中 ${handPatchBuildProgress.index}/${handPatchBuildProgress.total} ${handPatchBuildProgress.frameId}` : '建立左右手 Patch Bank' }}
+              {{ $tr((handPatchBuildProgress ? `建立中 ${handPatchBuildProgress.index}/${handPatchBuildProgress.total} ${handPatchBuildProgress.frameId}` : '建立左右手 Patch Bank')) }}
             </button>
-            <button v-if="handPatchBank && handPatchBankSource === '本次開發工作階段'" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandPatchBank">下載 Patch Bank manifest</button>
-            <button class="action-button action-button--compact" type="button" :disabled="busy || !manifest" @click="runBareHandSample">測試既有未戴手套照片</button>
-            <button class="action-button action-button--compact" type="button" :disabled="busy || !manifest || !multiReferenceManifest || !handPatchBank" @click="measureHandPatchOverhead">測量 Patch 額外耗時</button>
+            <button v-if="handPatchBank && handPatchBankSource === '本次開發工作階段'" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandPatchBank">{{ $tr("下載 Patch Bank manifest") }}</button>
+            <button class="action-button action-button--compact" type="button" :disabled="busy || !manifest" @click="runBareHandSample">{{ $tr("測試既有未戴手套照片") }}</button>
+            <button class="action-button action-button--compact" type="button" :disabled="busy || !manifest || !multiReferenceManifest || !handPatchBank" @click="measureHandPatchOverhead">{{ $tr("測量 Patch 額外耗時") }}</button>
             <button class="action-button action-button--compact action-button--primary" type="button" :disabled="busy || !manifest || !multiReferenceManifest" @click="runHandCrossValidation">
-              {{ handValidationProgress || '執行 Leave-One-Out 驗證' }}
+              {{ $tr((handValidationProgress || '執行 Leave-One-Out 驗證')) }}
             </button>
           </div>
-          <span v-if="handPatchBank" class="reference-roi-panel__hand-bank-meta">來源：{{ handPatchBankSource }} · 檔案估算 {{ formatBytes(handPatchBankBytes) }} · cosine distance 1 − cosine · Top-K {{ handPatchTopKCount }} patches</span>
-          <span v-if="handPatchBank?.timings" class="reference-roi-panel__hand-bank-meta">標準建置 Pose {{ displayMs(handPatchBank.timings.pose_ms) }} ms · crop {{ displayMs(handPatchBank.timings.roi_crop_ms) }} ms · MobileNet {{ displayMs(handPatchBank.timings.feature_inference_ms) }} ms · Patch 轉換 {{ displayMs(handPatchBank.timings.patch_conversion_ms) }} ms · total {{ displayMs(handPatchBank.timings.total_ms) }} ms（{{ initializationLabel(handPatchBank.timings.model_initialization_state) }}）</span>
-          <span v-if="handPatchBank?.rejected_sources?.length" class="reference-roi-panel__hand-bank-meta">排除來源 {{ handPatchBank.rejected_sources.length }} 筆；請檢視 manifest rejected_sources。</span>
+          <span v-if="handPatchBank" class="reference-roi-panel__hand-bank-meta">{{ $tr("來源：") }}{{ $tr((handPatchBankSource)) }} {{ $tr("· 檔案估算") }} {{ $tr((formatBytes(handPatchBankBytes))) }} · cosine distance 1 − cosine · Top-K {{ $tr((handPatchTopKCount)) }} patches</span>
+          <span v-if="handPatchBank?.timings" class="reference-roi-panel__hand-bank-meta">{{ $tr("標準建置 Pose") }} {{ $tr((displayMs(handPatchBank.timings.pose_ms))) }} ms · crop {{ $tr((displayMs(handPatchBank.timings.roi_crop_ms))) }} ms · MobileNet {{ $tr((displayMs(handPatchBank.timings.feature_inference_ms))) }} {{ $tr("ms · Patch 轉換") }} {{ $tr((displayMs(handPatchBank.timings.patch_conversion_ms))) }} ms · total {{ $tr((displayMs(handPatchBank.timings.total_ms))) }} ms（{{ $tr((initializationLabel(handPatchBank.timings.model_initialization_state))) }}）</span>
+          <span v-if="handPatchBank?.rejected_sources?.length" class="reference-roi-panel__hand-bank-meta">{{ $tr("排除來源") }} {{ $tr((handPatchBank.rejected_sources.length)) }} {{ $tr("筆；請檢視 manifest rejected_sources。") }}</span>
         </div>
-        <p v-if="handPatchMessage" class="reference-roi-panel__note" role="status" aria-live="polite">{{ handPatchMessage }}</p>
-        <p v-if="handPatchError" class="reference-roi-panel__error" role="alert">{{ handPatchError }}</p>
+        <p v-if="handPatchMessage" class="reference-roi-panel__note" role="status" aria-live="polite">{{ $tr((handPatchMessage)) }}</p>
+        <p v-if="handPatchError" class="reference-roi-panel__error" role="alert">{{ $tr((handPatchError)) }}</p>
         <details v-if="isDevelopmentBuild" class="reference-roi-panel__validation" :open="isDevelopmentBuild || Boolean(handValidationReport)">
-          <summary>Leave-One-Out / Group Holdout 驗證</summary>
-          <p class="reference-roi-panel__note">每輪都從指定來源重新建置暫存 Patch Bank，再以同一個 Bank 評估留出 PASS 與兩張 NG。測試照片需通過目前正面 Pose 與完整人體 ROI 驗證；未通過時只記錄原因，不做手部 fallback、不當作手套 NG。執行期間暫時卸載 App 內建 Bank；每輪結束即釋放暫存 Bank。</p>
+          <summary>{{ $tr("Leave-One-Out / Group Holdout 驗證") }}</summary>
+          <p class="reference-roi-panel__note">{{ $tr("每輪都從指定來源重新建置暫存 Patch Bank，再以同一個 Bank 評估留出 PASS 與兩張 NG。測試照片需通過目前正面 Pose 與完整人體 ROI 驗證；未通過時只記錄原因，不做手部 fallback、不當作手套 NG。執行期間暫時卸載 App 內建 Bank；每輪結束即釋放暫存 Bank。") }}</p>
           <div class="reference-roi-panel__buttons">
-            <button v-if="handValidationReport" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandValidation('json')">下載 JSON 報告</button>
-            <button v-if="handValidationReport" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandValidation('csv')">下載 CSV 明細</button>
+            <button v-if="handValidationReport" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandValidation('json')">{{ $tr("下載 JSON 報告") }}</button>
+            <button v-if="handValidationReport" class="action-button action-button--compact" type="button" :disabled="busy" @click="exportHandValidation('csv')">{{ $tr("下載 CSV 明細") }}</button>
           </div>
-          <p v-if="handValidationProgress" class="reference-roi-panel__hand-bank-meta" role="status">{{ handValidationProgress }}</p>
+          <p v-if="handValidationProgress" class="reference-roi-panel__hand-bank-meta" role="status">{{ $tr((handValidationProgress)) }}</p>
           <div v-if="handValidationReport" class="reference-roi-panel__validation-results">
-            <p class="reference-roi-panel__hand-bank-meta">完成 {{ handValidationReport.evaluations.length }} 組：LOO 4 輪 · Leave-Video-Group-Out 1 組 · Leave-Photo-Out 1 組 · 全批 {{ displayMs(handValidationReport.total_ms) }} ms。結果僅作診斷，沒有正式門檻。</p>
-            <p class="reference-roi-panel__note">{{ handValidationReport.source_groups.dependency_warning }}</p>
-            <p v-if="handValidationUnavailableReasons.length" class="reference-roi-panel__hand-bank-meta">無法評估原因：{{ handValidationUnavailableReasons.join('；') }}</p>
+            <p class="reference-roi-panel__hand-bank-meta">{{ $tr("完成") }} {{ $tr((handValidationReport.evaluations.length)) }} {{ $tr("組：LOO 4 輪 · Leave-Video-Group-Out 1 組 · Leave-Photo-Out 1 組 · 全批") }} {{ $tr((displayMs(handValidationReport.total_ms))) }} {{ $tr("ms。結果僅作診斷，沒有正式門檻。") }}</p>
+            <p class="reference-roi-panel__note">{{ $tr((handValidationReport.source_groups.dependency_warning)) }}</p>
+            <p v-if="handValidationUnavailableReasons.length" class="reference-roi-panel__hand-bank-meta">{{ $tr("無法評估原因：") }}{{ $tr((handValidationUnavailableReasons.join('；'))) }}</p>
             <div class="reference-roi-panel__validation-table-wrap">
               <table class="reference-roi-panel__validation-table">
-                <thead><tr><th>Round</th><th>測試來源</th><th>左手 PASS Spatial Top-5</th><th>右手 PASS Spatial Top-5</th><th>左手 NG 範圍</th><th>右手 NG 範圍</th><th>結果</th></tr></thead>
+                <thead><tr><th>Round</th><th>{{ $tr("測試來源") }}</th><th>{{ $tr("左手 PASS Spatial Top-5") }}</th><th>{{ $tr("右手 PASS Spatial Top-5") }}</th><th>{{ $tr("左手 NG 範圍") }}</th><th>{{ $tr("右手 NG 範圍") }}</th><th>{{ $tr("結果") }}</th></tr></thead>
                 <tbody>
                   <tr v-for="evaluation in looEvaluations" :key="evaluation.roundId">
-                    <td>{{ evaluation.roundId }}</td>
-                    <td>{{ evaluation.excludedSources.map((source) => `${source.id}: ${source.name}`).join('；') }}</td>
-                    <td>{{ validationPassScore(evaluation, 'leftHand') }}</td>
-                    <td>{{ validationPassScore(evaluation, 'rightHand') }}</td>
-                    <td>{{ validationNgRange(evaluation, 'leftHand') }}</td>
-                    <td>{{ validationNgRange(evaluation, 'rightHand') }}</td>
-                    <td>{{ validationSeparation(evaluation, 'leftHand') }} / {{ validationSeparation(evaluation, 'rightHand') }}</td>
+                    <td>{{ $tr((evaluation.roundId)) }}</td>
+                    <td>{{ $tr((evaluation.excludedSources.map((source) => `${source.id}: ${source.name}`).join('；'))) }}</td>
+                    <td>{{ $tr((validationPassScore(evaluation, 'leftHand'))) }}</td>
+                    <td>{{ $tr((validationPassScore(evaluation, 'rightHand'))) }}</td>
+                    <td>{{ $tr((validationNgRange(evaluation, 'leftHand'))) }}</td>
+                    <td>{{ $tr((validationNgRange(evaluation, 'rightHand'))) }}</td>
+                    <td>{{ $tr((validationSeparation(evaluation, 'leftHand'))) }} / {{ $tr((validationSeparation(evaluation, 'rightHand'))) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div class="reference-roi-panel__validation-groups">
               <article v-for="evaluation in groupEvaluations" :key="evaluation.roundId">
-                <strong>{{ evaluation.evaluationType }}</strong>
-                <span>測試 PASS：{{ evaluation.sampleResults.filter((sample) => sample.label === 'PASS').map((sample) => sample.testImage).join('、') || '無' }}</span>
-                <span>Patch Bank：{{ evaluation.actualBankSources.join('、') || '無' }} · {{ evaluation.bankPatchCount?.leftHand ?? '—' }} / {{ evaluation.bankPatchCount?.rightHand ?? '—' }} patches · 建庫 {{ displayMs(evaluation.bankBuildMs) }} ms</span>
-                <span>Spatial Top-5：LEFT PASS {{ validationPassScore(evaluation, 'leftHand') }} · NG {{ validationNgRange(evaluation, 'leftHand') }}；RIGHT PASS {{ validationPassScore(evaluation, 'rightHand') }} · NG {{ validationNgRange(evaluation, 'rightHand') }}</span>
-                <span>Spatial Top-5 separation：LEFT {{ validationSeparation(evaluation, 'leftHand') }} · RIGHT {{ validationSeparation(evaluation, 'rightHand') }}</span>
+                <strong>{{ $tr((evaluation.evaluationType)) }}</strong>
+                <span>{{ $tr("測試 PASS：") }}{{ $tr((evaluation.sampleResults.filter((sample) => sample.label === 'PASS').map((sample) => sample.testImage).join('、') || '無')) }}</span>
+                <span>Patch Bank：{{ $tr((evaluation.actualBankSources.join('、') || '無')) }} · {{ $tr((evaluation.bankPatchCount?.leftHand ?? '—')) }} / {{ $tr((evaluation.bankPatchCount?.rightHand ?? '—')) }} {{ $tr("patches · 建庫") }} {{ $tr((displayMs(evaluation.bankBuildMs))) }} ms</span>
+                <span>Spatial Top-5：LEFT PASS {{ $tr((validationPassScore(evaluation, 'leftHand'))) }} · NG {{ $tr((validationNgRange(evaluation, 'leftHand'))) }}；RIGHT PASS {{ $tr((validationPassScore(evaluation, 'rightHand'))) }} · NG {{ $tr((validationNgRange(evaluation, 'rightHand'))) }}</span>
+                <span>Spatial Top-5 separation：LEFT {{ $tr((validationSeparation(evaluation, 'leftHand'))) }} · RIGHT {{ $tr((validationSeparation(evaluation, 'rightHand'))) }}</span>
               </article>
             </div>
-            <p class="reference-roi-panel__hand-bank-meta">JSON 內含四種指標（Global Mean / Top-5、Spatial Mean / Top-5）、各手耗時、圖像 SHA-256、建庫來源、排除清單及每組分離間隔。</p>
+            <p class="reference-roi-panel__hand-bank-meta">{{ $tr("JSON 內含四種指標（Global Mean / Top-5、Spatial Mean / Top-5）、各手耗時、圖像 SHA-256、建庫來源、排除清單及每組分離間隔。") }}</p>
           </div>
         </details>
-        <p v-if="handBenchmark" class="reference-roi-panel__hand-bank-meta">標準正面照 {{ handBenchmark.repetitions }} 組配對實驗：MobileNet 區域比較（原／加 Patch）{{ displayMs(handBenchmark.average.baselineMobileNetCompareMs) }} / {{ displayMs(handBenchmark.average.withPatchMobileNetCompareMs) }} ms；含 ROI、SSIM、特徵與 Patch 的比較總時間（原／加 Patch）{{ displayMs(handBenchmark.average.baselineTotalMs) }} / {{ displayMs(handBenchmark.average.withPatchTotalMs) }} ms，配對差異 {{ displayMs(handBenchmark.average.comparisonStageDeltaMs) }} ms。Patch distance {{ displayMs(handBenchmark.average.patchDistanceMs) }} ms + aggregation {{ displayMs(handBenchmark.average.patchAggregationMs) }} ms。共用 Pose {{ displayMs(handBenchmark.commonTimings.poseWallMs) }} ms、解碼 {{ displayMs(handBenchmark.commonTimings.photoDecodeMs) }} ms、ROI 建立 {{ displayMs(handBenchmark.commonTimings.roiBuildMs) }} ms；本配對量測不是端到端拍攝時間。</p>
+        <p v-if="handBenchmark" class="reference-roi-panel__hand-bank-meta">{{ $tr("標準正面照") }} {{ $tr((handBenchmark.repetitions)) }} {{ $tr("組配對實驗：MobileNet 區域比較（原／加 Patch）") }}{{ $tr((displayMs(handBenchmark.average.baselineMobileNetCompareMs))) }} / {{ $tr((displayMs(handBenchmark.average.withPatchMobileNetCompareMs))) }} {{ $tr("ms；含 ROI、SSIM、特徵與 Patch 的比較總時間（原／加 Patch）") }}{{ $tr((displayMs(handBenchmark.average.baselineTotalMs))) }} / {{ $tr((displayMs(handBenchmark.average.withPatchTotalMs))) }} {{ $tr("ms，配對差異") }} {{ $tr((displayMs(handBenchmark.average.comparisonStageDeltaMs))) }} ms。Patch distance {{ $tr((displayMs(handBenchmark.average.patchDistanceMs))) }} ms + aggregation {{ $tr((displayMs(handBenchmark.average.patchAggregationMs))) }} {{ $tr("ms。共用 Pose") }} {{ $tr((displayMs(handBenchmark.commonTimings.poseWallMs))) }} {{ $tr("ms、解碼") }} {{ $tr((displayMs(handBenchmark.commonTimings.photoDecodeMs))) }} {{ $tr("ms、ROI 建立") }} {{ $tr((displayMs(handBenchmark.commonTimings.roiBuildMs))) }} {{ $tr("ms；本配對量測不是端到端拍攝時間。") }}</p>
         <div v-if="handExperimentRegions.length" class="reference-roi-panel__hand-grid">
           <article v-for="region in handExperimentRegions" :key="region.id" class="reference-roi-panel__hand-card">
-            <h3>{{ region.label }}</h3>
+            <h3>{{ $tr((region.label)) }}</h3>
             <div class="reference-roi-panel__hand-images">
-              <figure><img v-if="region.referencePreviewUrl" :src="region.referencePreviewUrl" :alt="`${region.label} 廠商標準 ROI`"><span v-else>無標準 ROI</span><figcaption>廠商標準</figcaption></figure>
-              <figure><img v-if="region.currentPreviewUrl" :src="region.currentPreviewUrl" :alt="`${region.label} 測試 ROI`"><span v-else>尚無現場 ROI</span><figcaption>{{ handSampleRun?.available ? '未戴手套測試照' : '目前 ROI' }}</figcaption></figure>
+              <figure><img v-if="region.referencePreviewUrl" :src="region.referencePreviewUrl" :alt="$tr((`${region.label} 廠商標準 ROI`))"><span v-else>{{ $tr("無標準 ROI") }}</span><figcaption>{{ $tr("廠商標準") }}</figcaption></figure>
+              <figure><img v-if="region.currentPreviewUrl" :src="region.currentPreviewUrl" :alt="$tr((`${region.label} 測試 ROI`))"><span v-else>{{ $tr("尚無現場 ROI") }}</span><figcaption>{{ $tr((handSampleRun?.available ? '未戴手套測試照' : '目前 ROI')) }}</figcaption></figure>
             </div>
             <template v-if="region.mobileNetAvailable">
-              <p class="reference-roi-panel__hand-score">整體特徵：Single {{ region.singleCosine.toFixed(6) }} · Max {{ region.maxCosine.toFixed(6) }}</p>
-              <p v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__hand-score">全域 Patch Bank：Mean {{ region.handPatchAnomaly.global.meanPatchAnomaly.toFixed(6) }} · Top-K {{ region.handPatchAnomaly.global.topKPatchAnomaly.toFixed(6) }} · Max {{ region.handPatchAnomaly.global.maximumPatchAnomaly.toFixed(6) }}</p>
-              <p v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__hand-score">空間限制 Patch：Mean {{ region.handPatchAnomaly.spatial.meanPatchAnomaly.toFixed(6) }} · Top-K {{ region.handPatchAnomaly.spatial.topKPatchAnomaly.toFixed(6) }} · Max {{ region.handPatchAnomaly.spatial.maximumPatchAnomaly.toFixed(6) }}</p>
-              <p class="reference-roi-panel__hand-time">Hand map {{ displayMs(region.handFeatureExtractionMs) }} ms · MobileNet {{ displayMs(region.inferenceMs) }} ms · Patch 距離 {{ displayMs(region.handPatchAnomaly?.timings?.patchDistanceMs) }} ms · aggregation {{ displayMs(region.handPatchAnomaly?.timings?.anomalyAggregationMs) }} ms</p>
-              <div v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__heatmap" :aria-label="`${region.label} patch anomaly heatmap, research only`">
-                <span v-for="(score, index) in region.handPatchAnomaly.heatmap.spatial" :key="index" :title="`spatial anomaly ${score.toFixed(4)}`" :style="heatmapStyle(score, region.handPatchAnomaly.spatial.maximumPatchAnomaly)"></span>
+              <p class="reference-roi-panel__hand-score">{{ $tr("整體特徵：Single") }} {{ $tr((region.singleCosine.toFixed(6))) }} · Max {{ $tr((region.maxCosine.toFixed(6))) }}</p>
+              <p v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__hand-score">{{ $tr("全域 Patch Bank：Mean") }} {{ $tr((region.handPatchAnomaly.global.meanPatchAnomaly.toFixed(6))) }} · Top-K {{ $tr((region.handPatchAnomaly.global.topKPatchAnomaly.toFixed(6))) }} · Max {{ $tr((region.handPatchAnomaly.global.maximumPatchAnomaly.toFixed(6))) }}</p>
+              <p v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__hand-score">{{ $tr("空間限制 Patch：Mean") }} {{ $tr((region.handPatchAnomaly.spatial.meanPatchAnomaly.toFixed(6))) }} · Top-K {{ $tr((region.handPatchAnomaly.spatial.topKPatchAnomaly.toFixed(6))) }} · Max {{ $tr((region.handPatchAnomaly.spatial.maximumPatchAnomaly.toFixed(6))) }}</p>
+              <p class="reference-roi-panel__hand-time">Hand map {{ $tr((displayMs(region.handFeatureExtractionMs))) }} ms · MobileNet {{ $tr((displayMs(region.inferenceMs))) }} {{ $tr("ms · Patch 距離") }} {{ $tr((displayMs(region.handPatchAnomaly?.timings?.patchDistanceMs))) }} ms · aggregation {{ $tr((displayMs(region.handPatchAnomaly?.timings?.anomalyAggregationMs))) }} ms</p>
+              <div v-if="region.handPatchAnomaly?.available" class="reference-roi-panel__heatmap" :aria-label="$tr((`${region.label} patch anomaly heatmap, research only`))">
+                <span v-for="(score, index) in region.handPatchAnomaly.heatmap.spatial" :key="index" :title="$tr((`spatial anomaly ${score.toFixed(4)}`))" :style="heatmapStyle(score, region.handPatchAnomaly.spatial.maximumPatchAnomaly)"></span>
               </div>
             </template>
-            <p v-else class="reference-roi-panel__hand-time">{{ region.mobileNetReason || region.handPatchReason || region.reason || '無法比較' }}</p>
+            <p v-else class="reference-roi-panel__hand-time">{{ $tr((region.mobileNetReason || region.handPatchReason || region.reason || '無法比較')) }}</p>
           </article>
         </div>
         <div v-if="handSampleRun" class="reference-roi-panel__hand-sample" role="status">
-          <strong>NG 測試照片（既有未戴手套自拍）</strong>
-          <span v-if="handSampleRun.available">Pose {{ displayMs(handSampleRun.timings.poseWallMs) }} ms · ROI {{ displayMs(handSampleRun.timings.roiBuildMs) }} ms · 含比對 {{ displayMs(handSampleRun.timings.totalMs) }} ms。{{ handSampleRun.pose.complete_body ? '' : '此 PoC 僅取可靠手部 ROI；未通過完整人體驗證，正式檢查不受影響。' }}此為單一探索樣本，不足以設定門檻。</span>
-          <span v-else>無法比較：{{ handSampleRun.reason }} · Pose {{ displayMs(handSampleRun.timings.poseWallMs) }} ms</span>
+          <strong>{{ $tr("NG 測試照片（既有未戴手套自拍）") }}</strong>
+          <span v-if="handSampleRun.available">Pose {{ $tr((displayMs(handSampleRun.timings.poseWallMs))) }} ms · ROI {{ $tr((displayMs(handSampleRun.timings.roiBuildMs))) }} {{ $tr("ms · 含比對") }} {{ $tr((displayMs(handSampleRun.timings.totalMs))) }} ms。{{ $tr((handSampleRun.pose.complete_body ? '' : '此 PoC 僅取可靠手部 ROI；未通過完整人體驗證，正式檢查不受影響。')) }}{{ $tr("此為單一探索樣本，不足以設定門檻。") }}</span>
+          <span v-else>{{ $tr("無法比較：") }}{{ $tr((handSampleRun.reason)) }} · Pose {{ $tr((displayMs(handSampleRun.timings.poseWallMs))) }} ms</span>
         </div>
-        <div v-if="lastRun" class="reference-roi-panel__hand-footnote">目前照片 Patch 距離 {{ displayMs(lastRun.timings.handPatchDistanceMs) }} ms · aggregation {{ displayMs(lastRun.timings.handPatchAggregationMs) }} ms · Feature Map conversion {{ displayMs(lastRun.timings.handFeatureExtractionMs) }} ms。異常分數高代表特徵差異較大，不直接判定未戴手套。</div>
+        <div v-if="lastRun" class="reference-roi-panel__hand-footnote">{{ $tr("目前照片 Patch 距離") }} {{ $tr((displayMs(lastRun.timings.handPatchDistanceMs))) }} ms · aggregation {{ $tr((displayMs(lastRun.timings.handPatchAggregationMs))) }} ms · Feature Map conversion {{ $tr((displayMs(lastRun.timings.handFeatureExtractionMs))) }} {{ $tr("ms。異常分數高代表特徵差異較大，不直接判定未戴手套。") }}</div>
       </details>
 
-      <p v-if="errorMessage" class="reference-roi-panel__error" role="alert">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="reference-roi-panel__error" role="alert">{{ $tr((errorMessage)) }}</p>
       <p v-if="comparisonEnabled && !frontFacingCheck.valid" class="reference-roi-panel__error" role="status">
-        目前照片未通過正面姿態檢查，側面或背面照片不參與比較：{{ frontFacingCheck.reason }}
+        {{ $tr("目前照片未通過正面姿態檢查，側面或背面照片不參與比較：") }}{{ $tr((frontFacingCheck.reason)) }}
       </p>
       <p v-if="lastRun?.selfComparison" class="reference-roi-panel__note">
-        正面廠商照片自身比對只確認解碼、裁切與 SSIM 資料流程；不代表準確率或現場辨識能力。
+        {{ $tr("正面廠商照片自身比對只確認解碼、裁切與 SSIM 資料流程；不代表準確率或現場辨識能力。") }}
       </p>
       <p v-if="lastRun && !lastRun.selfComparison" class="reference-roi-panel__note">
-        SSIM 對姿勢、位置、背景及光線敏感；HEAD 是整體頭部 ROI，CHEST 相似度不驗證拉鍊。之後需研究 headHat、headMask、zipper 子 ROI。此數值不轉成 PASS/NG。
+        {{ $tr("SSIM 對姿勢、位置、背景及光線敏感；HEAD 是整體頭部 ROI，CHEST 相似度不驗證拉鍊。之後需研究 headHat、headMask、zipper 子 ROI。此數值不轉成 PASS/NG。") }}
       </p>
 
-      <div v-if="manifest" class="reference-roi-panel__metrics" aria-label="參考資料及效能">
-        <span>參考：{{ manifest.referenceFile }} · {{ manifest.sourceWidth }}×{{ manifest.sourceHeight }} · {{ manifest.rois.filter((roi) => roi.available).length }}/6 ROI</span>
-        <span>標準 Pose：{{ manifest.pose.wallMs }} ms（推論 {{ manifest.pose.inferenceMs }} ms）</span>
-        <span>標準 Dynamic ROI：{{ manifest.timings.roiGenerationMs }} ms · 原圖裁切/前處理 {{ manifest.timings.roiPreparationMs }} ms</span>
-        <span>Pose 模型初始化紀錄 {{ displayMs(lastRun?.timings.modelInitializationMs ?? props.poseInitializationMs ?? manifest.pose.initializationMs) }} ms · {{ modelInitializationLabel }}</span>
-        <span v-if="lastRun">照片解碼 {{ displayMs(lastRun.selfComparison ? lastRun.timings.photoDecodeMs : props.photoDecodeMs ?? lastRun.timings.photoDecodeMs) }} ms · ROI 裁切/前處理 {{ lastRun.timings.roiPreparationMs }} ms · SSIM {{ lastRun.timings.ssimMs }} ms</span>
-        <span v-if="lastRun">目前 Pose {{ displayMs(lastRun.timings.poseWallMs ?? props.poseWallMs) }} ms（推論 {{ displayMs(lastRun.timings.poseInferenceMs ?? props.poseInferenceMs) }} ms）· Dynamic ROI {{ displayMs(lastRun.timings.roiBuildMs ?? props.currentRoiMs) }} ms</span>
-        <span v-if="lastRun">MobileNet 六個 ROI 前處理 {{ displayMs(lastRun.timings.mobileNetPreprocessMs) }} ms · 現場推論 {{ displayMs(lastRun.timings.mobileNetInferenceMs) }} ms · 標準向量計算 {{ displayMs(lastRun.timings.mobileNetReferencePreprocessMs) }}/{{ displayMs(lastRun.timings.mobileNetReferenceInferenceMs) }} ms · cosine {{ displayMs(lastRun.timings.mobileNetCosineMs) }} ms</span>
-        <span v-if="lastRun">比較方法耗時 Single {{ displayMs(lastRun.timings.singleCosineMs) }} ms · Max {{ displayMs(lastRun.timings.maxCosineMs) }} ms · Top-K Mean {{ displayMs(lastRun.timings.topKMeanMs) }} ms · 多參考 {{ multiReferenceManifest ? '啟用' : '未載入' }}</span>
-        <span v-if="multiReferenceManifest">正面標準來源：原廠正面照 + {{ multiReferenceManifest.counts.selected_front_frames }} 個影片候選幀（僅成功 ROI 會加入）；特徵接近程度不等於 PASS 機率，Max 可能增加錯誤接受風險。</span>
-        <span v-if="lastRun">模型下載 {{ displayMs(lastRun.timings.mobileNetDownloadMs ?? modelMetrics?.modelDownloadMs) }} ms · 初始化 {{ displayMs(lastRun.timings.mobileNetInitializationMs ?? modelMetrics?.initializationMs) }} ms（{{ lastRun.timings.mobileNetInitializationState === 'cold-start' ? '冷啟動' : '已暖機' }}）· 模型大小 {{ formatBytes(lastRun.timings.mobileNetModelBytes ?? modelMetrics?.modelBytes) }} · MobileNet 比較 {{ displayMs(lastRun.timings.mobileNetCompareMs) }} ms</span>
-        <span v-if="lastRun">{{ lastRun.totalLabel }} {{ lastRun.endToEndMs }} ms · 比較函式 {{ lastRun.timings.totalMs }} ms · 含 UI 顯示完成</span>
-        <span v-else>MobileNet 模型下載 {{ displayMs(modelMetrics?.modelDownloadMs) }} ms · 初始化 {{ displayMs(modelMetrics?.initializationMs) }} ms（{{ modelMetrics?.initializationState === 'cold-start' ? '冷啟動' : '已暖機' }}）· 六個標準向量 {{ modelMetrics?.referenceVectorCount ?? 0 }}/6 · 模型大小 {{ formatBytes(modelMetrics?.modelBytes) }}</span>
-        <span>MobileNetV3-Small：{{ MOBILE_NET_STATUS }}</span>
-        <span>模型狀態：{{ modelError ? `載入失敗：${modelError}` : modelLoading ? '載入本機模型中…' : modelReady ? '已載入本機模型' : '模型未載入' }}{{ modelStatusNote ? ` · ${modelStatusNote}` : '' }}</span>
+      <div v-if="manifest" class="reference-roi-panel__metrics" :aria-label="$tr(&quot;參考資料及效能&quot;)">
+        <span>{{ $tr("參考：") }}{{ $tr((manifest.referenceFile)) }} · {{ $tr((manifest.sourceWidth)) }}×{{ $tr((manifest.sourceHeight)) }} · {{ $tr((manifest.rois.filter((roi) => roi.available).length)) }}/6 ROI</span>
+        <span>{{ $tr("標準 Pose：") }}{{ $tr((manifest.pose.wallMs)) }} {{ $tr("ms（推論") }} {{ $tr((manifest.pose.inferenceMs)) }} ms）</span>
+        <span>{{ $tr("標準 Dynamic ROI：") }}{{ $tr((manifest.timings.roiGenerationMs)) }} {{ $tr("ms · 原圖裁切/前處理") }} {{ $tr((manifest.timings.roiPreparationMs)) }} ms</span>
+        <span>{{ $tr("Pose 模型初始化紀錄") }} {{ $tr((displayMs(lastRun?.timings.modelInitializationMs ?? props.poseInitializationMs ?? manifest.pose.initializationMs))) }} ms · {{ $tr((modelInitializationLabel)) }}</span>
+        <span v-if="lastRun">{{ $tr("照片解碼") }} {{ $tr((displayMs(lastRun.selfComparison ? lastRun.timings.photoDecodeMs : props.photoDecodeMs ?? lastRun.timings.photoDecodeMs))) }} {{ $tr("ms · ROI 裁切/前處理") }} {{ $tr((lastRun.timings.roiPreparationMs)) }} ms · SSIM {{ $tr((lastRun.timings.ssimMs)) }} ms</span>
+        <span v-if="lastRun">{{ $tr("目前 Pose") }} {{ $tr((displayMs(lastRun.timings.poseWallMs ?? props.poseWallMs))) }} {{ $tr("ms（推論") }} {{ $tr((displayMs(lastRun.timings.poseInferenceMs ?? props.poseInferenceMs))) }} ms）· Dynamic ROI {{ $tr((displayMs(lastRun.timings.roiBuildMs ?? props.currentRoiMs))) }} ms</span>
+        <span v-if="lastRun">{{ $tr("MobileNet 六個 ROI 前處理") }} {{ $tr((displayMs(lastRun.timings.mobileNetPreprocessMs))) }} {{ $tr("ms · 現場推論") }} {{ $tr((displayMs(lastRun.timings.mobileNetInferenceMs))) }} {{ $tr("ms · 標準向量計算") }} {{ $tr((displayMs(lastRun.timings.mobileNetReferencePreprocessMs))) }}/{{ $tr((displayMs(lastRun.timings.mobileNetReferenceInferenceMs))) }} ms · cosine {{ $tr((displayMs(lastRun.timings.mobileNetCosineMs))) }} ms</span>
+        <span v-if="lastRun">{{ $tr("比較方法耗時 Single") }} {{ $tr((displayMs(lastRun.timings.singleCosineMs))) }} ms · Max {{ $tr((displayMs(lastRun.timings.maxCosineMs))) }} ms · Top-K Mean {{ $tr((displayMs(lastRun.timings.topKMeanMs))) }} {{ $tr("ms · 多參考") }} {{ $tr((multiReferenceManifest ? '啟用' : '未載入')) }}</span>
+        <span v-if="multiReferenceManifest">{{ $tr("正面標準來源：原廠正面照 +") }} {{ $tr((multiReferenceManifest.counts.selected_front_frames)) }} {{ $tr("個影片候選幀（僅成功 ROI 會加入）；特徵接近程度不等於 PASS 機率，Max 可能增加錯誤接受風險。") }}</span>
+        <span v-if="lastRun">{{ $tr("模型下載") }} {{ $tr((displayMs(lastRun.timings.mobileNetDownloadMs ?? modelMetrics?.modelDownloadMs))) }} {{ $tr("ms · 初始化") }} {{ $tr((displayMs(lastRun.timings.mobileNetInitializationMs ?? modelMetrics?.initializationMs))) }} ms（{{ $tr((lastRun.timings.mobileNetInitializationState === 'cold-start' ? '冷啟動' : '已暖機')) }}{{ $tr("）· 模型大小") }} {{ $tr((formatBytes(lastRun.timings.mobileNetModelBytes ?? modelMetrics?.modelBytes))) }} {{ $tr("· MobileNet 比較") }} {{ $tr((displayMs(lastRun.timings.mobileNetCompareMs))) }} ms</span>
+        <span v-if="lastRun">{{ $tr((lastRun.totalLabel)) }} {{ $tr((lastRun.endToEndMs)) }} {{ $tr("ms · 比較函式") }} {{ $tr((lastRun.timings.totalMs)) }} {{ $tr("ms · 含 UI 顯示完成") }}</span>
+        <span v-else>{{ $tr("MobileNet 模型下載") }} {{ $tr((displayMs(modelMetrics?.modelDownloadMs))) }} {{ $tr("ms · 初始化") }} {{ $tr((displayMs(modelMetrics?.initializationMs))) }} ms（{{ $tr((modelMetrics?.initializationState === 'cold-start' ? '冷啟動' : '已暖機')) }}{{ $tr("）· 六個標準向量") }} {{ $tr((modelMetrics?.referenceVectorCount ?? 0)) }}{{ $tr("/6 · 模型大小") }} {{ $tr((formatBytes(modelMetrics?.modelBytes))) }}</span>
+        <span>MobileNetV3-Small：{{ $tr((MOBILE_NET_STATUS)) }}</span>
+        <span>{{ $tr("模型狀態：") }}{{ $tr((modelError ? `載入失敗：${modelError}` : modelLoading ? '載入本機模型中…' : modelReady ? '已載入本機模型' : '模型未載入')) }}{{ $tr((modelStatusNote ? ` · ${modelStatusNote}` : '')) }}</span>
       </div>
 
-      <div v-if="manifest" class="reference-roi-panel__grid" aria-label="六個標準與目前影像 ROI">
+      <div v-if="manifest" class="reference-roi-panel__grid" :aria-label="$tr(&quot;六個標準與目前影像 ROI&quot;)">
         <article v-for="region in visibleRegions" :key="region.id" class="reference-roi-card">
-          <h3>{{ region.label }}</h3>
+          <h3>{{ $tr((region.label)) }}</h3>
           <div class="reference-roi-card__images">
             <figure>
-              <img v-if="region.referencePreviewUrl" :src="region.referencePreviewUrl" :alt="`${region.label} 廠商標準 ROI`">
-              <span v-else class="reference-roi-card__empty">無法建立</span>
-              <figcaption>廠商標準</figcaption>
+              <img v-if="region.referencePreviewUrl" :src="region.referencePreviewUrl" :alt="$tr((`${region.label} 廠商標準 ROI`))">
+              <span v-else class="reference-roi-card__empty">{{ $tr("無法建立") }}</span>
+              <figcaption>{{ $tr("廠商標準") }}</figcaption>
             </figure>
             <figure>
-              <img v-if="region.currentPreviewUrl" :src="region.currentPreviewUrl" :alt="`${region.label} 目前 ROI`">
-              <span v-else class="reference-roi-card__empty">{{ region.currentUnavailable || '尚未比較' }}</span>
-              <figcaption>目前照片</figcaption>
+              <img v-if="region.currentPreviewUrl" :src="region.currentPreviewUrl" :alt="$tr((`${region.label} 目前 ROI`))">
+              <span v-else class="reference-roi-card__empty">{{ $tr((region.currentUnavailable || '尚未比較')) }}</span>
+              <figcaption>{{ $tr("目前照片") }}</figcaption>
             </figure>
           </div>
-          <p v-if="Number.isFinite(region.ssim)" class="reference-roi-card__score">SSIM {{ region.ssim.toFixed(4) }}</p>
-          <p v-if="region.mobileNetAvailable" class="reference-roi-card__score">MobileNet cosine {{ region.cosine.toFixed(6) }} · 前處理 {{ displayMs(region.preprocessMs) }} ms · 推論 {{ displayMs(region.inferenceMs) }} ms · cosine {{ displayMs(region.cosineMs) }} ms</p>
+          <p v-if="Number.isFinite(region.ssim)" class="reference-roi-card__score">SSIM {{ $tr((region.ssim.toFixed(4))) }}</p>
+          <p v-if="region.mobileNetAvailable" class="reference-roi-card__score">MobileNet cosine {{ $tr((region.cosine.toFixed(6))) }} {{ $tr("· 前處理") }} {{ $tr((displayMs(region.preprocessMs))) }} {{ $tr("ms · 推論") }} {{ $tr((displayMs(region.inferenceMs))) }} ms · cosine {{ $tr((displayMs(region.cosineMs))) }} ms</p>
           <div v-if="region.mobileNetAvailable" class="reference-roi-card__methods">
-            <span>Single {{ region.singleCosine.toFixed(6) }} (1 組)</span>
-            <span>Max {{ region.maxCosine.toFixed(6) }} ({{ region.multiReferenceCount }} 組) · {{ region.maximumReference?.frame_id }} {{ formatTimestamp(region.maximumReference?.timestamp_seconds) }}</span>
-            <span>Top-{{ region.topK }} Mean {{ region.topKMeanCosine.toFixed(6) }} ({{ region.multiReferenceCount }} 組)</span>
-            <span>比較耗時 S/M/K {{ displayMs(region.singleCompareMs) }}/{{ displayMs(region.maxCompareMs) }}/{{ displayMs(region.topKMeanMs) }} ms</span>
+            <span>Single {{ $tr((region.singleCosine.toFixed(6))) }} {{ $tr("(1 組)") }}</span>
+            <span>Max {{ $tr((region.maxCosine.toFixed(6))) }} ({{ $tr((region.multiReferenceCount)) }} {{ $tr("組) ·") }} {{ $tr((region.maximumReference?.frame_id)) }} {{ $tr((formatTimestamp(region.maximumReference?.timestamp_seconds))) }}</span>
+            <span>Top-{{ $tr((region.topK)) }} Mean {{ $tr((region.topKMeanCosine.toFixed(6))) }} ({{ $tr((region.multiReferenceCount)) }} {{ $tr("組)") }}</span>
+            <span>{{ $tr("比較耗時 S/M/K") }} {{ $tr((displayMs(region.singleCompareMs))) }}/{{ $tr((displayMs(region.maxCompareMs))) }}/{{ $tr((displayMs(region.topKMeanMs))) }} ms</span>
           </div>
-          <p v-else-if="region.mobileNetReason" class="reference-roi-card__reason">MobileNet：{{ region.mobileNetReason }}</p>
-          <p v-else-if="region.reason" class="reference-roi-card__reason">{{ region.reason }}</p>
+          <p v-else-if="region.mobileNetReason" class="reference-roi-card__reason">MobileNet：{{ $tr((region.mobileNetReason)) }}</p>
+          <p v-else-if="region.reason" class="reference-roi-card__reason">{{ $tr((region.reason)) }}</p>
           <p v-else class="reference-roi-card__score reference-roi-card__score--pending">SSIM —</p>
         </article>
       </div>
 
       <div v-if="missingReferences.length" class="reference-roi-panel__missing" role="status">
-        找不到參考照片：{{ missingReferences.map((photo) => photo.fileName).join('、') }}。請放回 `public/reference/` 後重新載入。
+        {{ $tr("找不到參考照片：") }}{{ $tr((missingReferences.map((photo) => photo.fileName).join('、'))) }}{{ $tr("。請放回 `public/reference/` 後重新載入。") }}
       </div>
     </div>
   </details>

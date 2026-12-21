@@ -1,23 +1,23 @@
 <template>
-  <section class="precision" aria-label="V3 本機比對">
-    <header><strong>V3 本機比對</strong>
-      <button type="button" @click="enabled = !enabled">{{ enabled ? '關閉比對' : '啟用比對' }}</button>
+  <section class="precision" :aria-label="$tr(&quot;V3 本機比對&quot;)">
+    <header><strong>{{ $tr("V3 本機比對") }}</strong>
+      <button type="button" @click="enabled = !enabled">{{ $tr((enabled ? '關閉比對' : '啟用比對')) }}</button>
     </header>
     <template v-if="enabled">
-      <small role="status">{{ message }}</small>
-      <button v-if="failed" type="button" @click="retry++">重試</button>
+      <small role="status">{{ $tr((message)) }}</small>
+      <button v-if="failed" type="button" @click="retry++">{{ $tr("重試") }}</button>
       <table v-if="report">
-        <thead><tr><th>檢查項目</th><th>V3</th><th>正式</th></tr></thead>
+        <thead><tr><th>{{ $tr("檢查項目") }}</th><th>V3</th><th>{{ $tr("正式") }}</th></tr></thead>
         <tbody>
           <tr v-for="[name,key] in entries" :key="key">
-            <td>{{ name }}</td>
-            <td :class="{bad:report.items[name]==='NG'}">{{ report.items[name] }}</td>
-            <td>{{ official(key) }}</td>
+            <td>{{ $tr((name)) }}</td>
+            <td :class="{bad:report.items[name]==='NG'}">{{ $tr((report.items[name])) }}</td>
+            <td>{{ $tr((official(key))) }}</td>
           </tr>
         </tbody>
       </table>
-      <small v-if="report?.items?.鞋套 === '待確認'">腳部定位或藍色鞋套可見範圍不足，請讓雙鞋完整入鏡。</small>
-      <small>僅供試用。下方正式結果用於儲存，V3 不寫入紀錄。</small>
+      <small v-if="report?.items?.鞋套 === '待確認'">{{ $tr("腳部定位或藍色鞋套可見範圍不足，請讓雙鞋完整入鏡。") }}</small>
+      <small>{{ $tr("僅供試用。下方正式結果用於儲存，V3 不寫入紀錄。") }}</small>
     </template>
   </section>
 </template>

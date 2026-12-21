@@ -1,15 +1,15 @@
 <template>
 <header class="app-header">
-    <RouterLink class="brand" to="/statistics" aria-label="無塵衣穿戴檢查系統統計總覽">
+    <RouterLink class="brand" to="/statistics" :aria-label="$tr(&quot;無塵衣穿戴檢查系統統計總覽&quot;)">
       <span class="brand-mark" aria-hidden="true">＋</span>
-      <span class="brand-copy"><strong>無塵衣穿戴檢查系統</strong><small>Cleanroom Inspection</small></span>
+      <span class="brand-copy"><strong>{{ $tr("無塵衣穿戴檢查系統") }}</strong><small>Cleanroom Inspection</small></span>
     </RouterLink>
-    <nav class="primary-nav" aria-label="主要導覽">
+    <nav class="primary-nav" :aria-label="$tr(&quot;主要導覽&quot;)">
       <RouterLink v-for="link in links" :key="link.to" class="primary-nav__link" :to="link.to" :class="{ 'primary-nav__link--active': route.path === link.to || (link.to === '/history' && route.path.startsWith('/history/')) }">
-        {{ link.label }}
+        {{ $tr((link.label)) }}
       </RouterLink>
     </nav>
-    <span class="connection-status"><i></i> 本機模式</span>
+    <span class="connection-status"><i></i> {{ $tr("本機模式") }}</span>
   </header>
 </template>
 

@@ -2,60 +2,94 @@
 <div class="app-shell" :class="{
   'app-shell--with-bottom-navigation': route.name !== 'inspection' && route.name !== 'settings',
   'app-shell--inspection': route.name === 'inspection',
+  'app-shell--inspection-portrait-fallback': inspectionPortraitFallback,
 }">
-    <AppHeader />
     <main class="app-main">
       <RouterView />
     </main>
-    <BottomNavigation v-if="route.name !== 'settings'" />
   </div>
+  <BottomNavigation />
+  <SettingsSheet />
 </template>
 
 <script setup>
-import AppHeader from './components/common/AppHeader.vue'
 import BottomNavigation from './components/common/BottomNavigation.vue'
-import { onBeforeUnmount, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import SettingsSheet from './components/common/SettingsSheet.vue'
+import { openSettingsPanel } from './services/settingsPanel.js'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 
 const route = useRoute()
+const router = useRouter()
+const inspectionOrientation = registerPlugin('InspectionOrientation')
+const inspectionPortraitFallback = ref(false)
+const phoneLandscapeQuery = window.matchMedia('(orientation: landscape) and (pointer: coarse) and (max-height: 600px)')
 
-function syncInspectionOrientation() {
-  const root = document.documentElement
-  const isLandscape = window.matchMedia('(orientation: landscape)').matches
-  const legacyAngle = Number(window.orientation)
-  const screenAngle = Number(screen.orientation?.angle ?? 0)
-  const shellRotation = !isLandscape
-    ? 0
-    : Number.isFinite(window.orientation) && legacyAngle === -90
-      ? 90
-      : Number.isFinite(window.orientation) && legacyAngle === 90
-        ? -90
-        : screenAngle === 90
-          ? 90
-          : screenAngle === 270
-            ? -90
-            : 90
-
-  if (isLandscape) {
-    root.style.removeProperty('--inspection-physical-glyph-rotation')
-    root.style.removeProperty('--inspection-physical-order')
+function removeInspectionPortraitFallbackStyles() {
+  for (const property of [
+    '--inspection-page-rotation',
+    '--inspection-page-counter-rotation',
+    '--inspection-page-left',
+    '--inspection-page-top',
+  ]) {
+    document.documentElement.style.removeProperty(property)
   }
-  root.style.setProperty('--inspection-label-order', shellRotation < 0 ? 'row-reverse' : 'row')
-  root.style.setProperty('--inspection-shell-rotation', `${shellRotation}deg`)
-  root.style.setProperty('--inspection-glyph-rotation', `${-shellRotation}deg`)
 }
 
+function syncInspectionPortraitFallback() {
+  const shouldUseFallback = route.name === 'inspection'
+    && Capacitor.getPlatform() !== 'android'
+    && phoneLandscapeQuery.matches
+
+  inspectionPortraitFallback.value = shouldUseFallback
+  if (!shouldUseFallback) {
+    removeInspectionPortraitFallbackStyles()
+    return
+  }
+
+  const rawAngle = Number(window.screen.orientation?.angle ?? window.orientation ?? 90)
+  const angle = ((rawAngle % 360) + 360) % 360
+  const rotateClockwise = angle === 270
+  const pageRotation = rotateClockwise ? '90deg' : '-90deg'
+  document.documentElement.style.setProperty('--inspection-page-rotation', pageRotation)
+  document.documentElement.style.setProperty('--inspection-page-counter-rotation', rotateClockwise ? '-90deg' : '90deg')
+  document.documentElement.style.setProperty('--inspection-page-left', rotateClockwise ? '100dvw' : '0px')
+  document.documentElement.style.setProperty('--inspection-page-top', rotateClockwise ? '0px' : '100dvh')
+}
+
+watch(() => route.query.settings, (value) => {
+  if (value !== '1') return
+  openSettingsPanel()
+  const query = { ...route.query }
+  delete query.settings
+  void router.replace({ path: route.path, query, hash: route.hash })
+}, { immediate: true })
+
+watch(() => route.name, (name) => {
+  syncInspectionPortraitFallback()
+  if (Capacitor.getPlatform() === 'android') {
+    void inspectionOrientation.setInspectionMode({ enabled: name === 'inspection' }).catch(error => {
+      console.warn('無法更新穿戴檢查畫面方向：', error)
+    })
+  }
+}, { immediate: true })
+
 onMounted(() => {
-  syncInspectionOrientation()
-  window.addEventListener('resize', syncInspectionOrientation)
-  window.addEventListener('orientationchange', syncInspectionOrientation)
-  screen.orientation?.addEventListener?.('change', syncInspectionOrientation)
+  window.addEventListener('resize', syncInspectionPortraitFallback)
+  window.addEventListener('orientationchange', syncInspectionPortraitFallback)
+  window.screen.orientation?.addEventListener('change', syncInspectionPortraitFallback)
+  syncInspectionPortraitFallback()
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', syncInspectionOrientation)
-  window.removeEventListener('orientationchange', syncInspectionOrientation)
-  screen.orientation?.removeEventListener?.('change', syncInspectionOrientation)
+  window.removeEventListener('resize', syncInspectionPortraitFallback)
+  window.removeEventListener('orientationchange', syncInspectionPortraitFallback)
+  window.screen.orientation?.removeEventListener('change', syncInspectionPortraitFallback)
+  removeInspectionPortraitFallbackStyles()
+  if (Capacitor.getPlatform() === 'android') {
+    void inspectionOrientation.setInspectionMode({ enabled: false }).catch(() => {})
+  }
 })
 </script>
 
@@ -80,32 +114,9 @@ onBeforeUnmount(() => {
     isolation: isolate;
     overflow: hidden;
   }
-  .app-shell--inspection .bottom-navigation--inspection {
-    position: absolute;
-    left: 50%;
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    width: min(340px, calc(100% - 112px));
-    transform: translateX(-50%);
-  }
 }
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
   .app-shell--inspection { inset: 0; width: 100%; height: 100dvh; min-height: 0; }
-}
-@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
-  .app-shell--inspection {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    right: auto;
-    bottom: auto;
-    width: 100dvh;
-    height: 100dvw;
-    min-height: 0;
-    transform: translate(-50%, -50%) rotate(var(--inspection-shell-rotation, 90deg));
-    transform-origin: center;
-    transition: none;
-  }
 }
 
 :root {

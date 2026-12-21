@@ -11,33 +11,24 @@
     }">
       <section class="camera-section" aria-labelledby="camera-section-title">
         <div class="panel-heading">
-          <h2 id="camera-section-title">拍攝區域</h2>
+          <h2 id="camera-section-title">{{ $tr("拍攝區域") }}</h2>
           <div class="camera-heading-tools">
             <details class="inspection-camera-settings">
-              <summary>相機設定</summary>
+              <summary>{{ $tr("相機設定") }}</summary>
               <div>
-                <label>拍攝倒數
+                <label>{{ $tr("拍攝倒數") }}
                   <select v-model.number="captureDelay">
-                    <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ seconds === 0 ? '立即拍攝' : seconds + ' 秒' }}</option>
+                    <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
                   </select>
                 </label>
-                <label><input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"> 自動儲存照片</label>
+                <label><input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"> {{ $tr("自動儲存照片") }}</label>
               </div>
             </details>
             <span class="camera-state" :class="{ 'camera-state--active': cameraStream }" role="status">
-              <i aria-hidden="true"></i>{{ cameraStatus }}
+              <i aria-hidden="true"></i>{{ $tr((cameraStatus)) }}
             </span>
-            <small v-if="debugViewEnabled && poseState === 'failed'" class="pose-debug-reason">人體定位原因：{{ poseResult?.reason || 'unknown' }}</small>
-            <div class="inspection-view-mode" role="group" aria-label="檢查畫面模式">
-              <button type="button" :aria-pressed="!debugViewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled }" @click="debugViewEnabled = false">正式</button>
-              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="debugViewEnabled = true">Debug</button>
-            </div>
+            <small v-if="debugViewEnabled && poseState === 'failed'" class="pose-debug-reason">{{ $tr("人體定位原因：") }}{{ $tr((poseResult?.reason || 'unknown')) }}</small>
           </div>
-        </div>
-
-        <div class="classifier-version-switch">
-          <span>判讀模型</span>
-          <span class="classifier-version-switch__button classifier-version-switch__button--active">V4.5.1 正式</span>
         </div>
 
         <div ref="cameraStage" class="camera-stage" :style="{ '--camera-zoom': cameraZoom }"
@@ -59,12 +50,12 @@
             autoplay
             muted
             playsinline
-            aria-label="即時相機畫面"
+            :aria-label="$tr(&quot;即時相機畫面&quot;)"
           ></video>
           <canvas v-show="!cameraSwitching && useCameraCanvas" ref="cameraUprightCanvas"
             class="inspection-camera-video camera-upright-canvas"
             :class="{ 'inspection-camera-video--mirrored': currentFacingMode === 'user' }"
-            aria-label="轉正後的即時相機畫面"></canvas>
+            :aria-label="$tr(&quot;轉正後的即時相機畫面&quot;)"></canvas>
           <div
             v-if="cameraStream"
             ref="cameraGuide"
@@ -72,7 +63,7 @@
             aria-hidden="true"
           ></div>
           <DetectionOverlay
-            v-if="cameraStream && !cameraSwitching && !rotatePortraitCamera"
+            v-if="cameraStream && !cameraSwitching"
             :fit="phonePreview ? 'cover' : 'contain'"
             :style="{ transform: 'scale(' + cameraZoom + ')' }"
             :source-width="cameraVideoSize.width || 1"
@@ -81,6 +72,7 @@
             :pose="livePoseResult"
             :roi-set="livePositioning.roiSet"
             :mirrored="currentFacingMode === 'user'"
+            :rotate-clockwise="rotatePortraitCamera"
             :layers="debugViewEnabled ? undefined : productionPersonOverlayLayers"
             :person-status="debugViewEnabled ? 'debug' : 'pending'"
             :show-person-label="debugViewEnabled"
@@ -88,13 +80,13 @@
           </div>
           </div>
           <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
-            <strong>{{ cameraCountdown }}</strong>
-            <span>秒後拍攝</span>
+            <strong>{{ $tr((cameraCountdown)) }}</strong>
+            <span>{{ $tr("秒後拍攝") }}</span>
           </div>
-          <div v-if="cameraStream" class="camera-zoom-control" aria-label="鏡頭縮放">
-            <button type="button" aria-label="縮小" :disabled="cameraZoom <= 1" @click="setCameraZoom(cameraZoom - .5)">−</button>
-            <button type="button" aria-label="重設為一倍" @click="setCameraZoom(1)">{{ cameraZoom.toFixed(1).replace(/\.0$/, '') }}×</button>
-            <button type="button" aria-label="放大" :disabled="cameraZoom >= 5" @click="setCameraZoom(cameraZoom + .5)">＋</button>
+          <div v-if="cameraStream" class="camera-zoom-control" :aria-label="$tr(&quot;鏡頭縮放&quot;)">
+            <button type="button" :aria-label="$tr(&quot;縮小&quot;)" :disabled="cameraZoom <= 1" @click="setCameraZoom(cameraZoom - .5)">−</button>
+            <button type="button" :aria-label="$tr(&quot;重設為一倍&quot;)" @click="setCameraZoom(1)">{{ $tr((cameraZoom.toFixed(1).replace(/\.0$/, ''))) }}×</button>
+            <button type="button" :aria-label="$tr(&quot;放大&quot;)" :disabled="cameraZoom >= 5" @click="setCameraZoom(cameraZoom + .5)">＋</button>
           </div>
           <div
           v-if="!cameraStream && displayedImage && !imageUnavailable && selectedImage?.width && selectedImage?.height"
@@ -104,7 +96,7 @@
             <img
               class="inspection-preview-image"
               :src="displayedImage"
-              alt="穿戴檢查照片預覽"
+              :alt="$tr(&quot;穿戴檢查照片預覽&quot;)"
               @error="imageUnavailable = true"
             >
             <DetectionOverlay
@@ -114,7 +106,7 @@
               :position="passPersonOverlayPosition"
               :layers="productionPersonOverlayLayers"
               person-status="pass"
-              person-label="穿戴檢查通過"
+              :person-label="$tr(&quot;穿戴檢查通過&quot;)"
             />
             <RoiOverlay
               v-if="debugViewEnabled && overlayViewMode === 'parts' && analysisOverlayRois.length"
@@ -164,19 +156,19 @@
             />
           </div>
           <p v-if="debugViewEnabled && cameraStream && yoloPoseExperimentEnabled" class="camera-position-status" :class="`camera-position-status--${livePositioning.status}`" role="status" aria-live="polite">
-            {{ livePositioning.message }}<small v-if="livePositioning.stableFrameCount"> · 穩定 {{ livePositioning.stableFrameCount }}/{{ positioningConfig.stableFramesRequired }} 幀</small>
+            {{ $tr((livePositioning.message)) }}<small v-if="livePositioning.stableFrameCount"> {{ $tr("· 穩定") }} {{ $tr((livePositioning.stableFrameCount)) }}/{{ $tr((positioningConfig.stableFramesRequired)) }} {{ $tr("幀") }}</small>
           </p>
           <p v-if="debugViewEnabled && cameraStream && !yoloPoseExperimentEnabled" class="camera-person-detection-status" :class="`camera-person-detection-status--${livePersonDetectionState}`" role="status" aria-live="polite">
-            {{ livePersonDetectionMessage }}
+            {{ $tr((livePersonDetectionMessage)) }}
           </p>
           <p v-if="cameraStream && livePersonCount > 1" class="camera-multiple-people-warning" role="status" aria-live="assertive">
-            偵測到 {{ livePersonCount }} 個人，請讓畫面中只留一人。
+            {{ $tr("偵測到") }} {{ $tr((livePersonCount)) }} {{ $tr("個人，請讓畫面中只留一人。") }}
           </p>
           <img
             v-if="!cameraStream && displayedImage && !imageUnavailable && !(selectedImage?.width && selectedImage?.height)"
             class="inspection-preview-image"
             :src="displayedImage"
-            alt="穿戴檢查照片預覽"
+            :alt="$tr(&quot;穿戴檢查照片預覽&quot;)"
             @error="imageUnavailable = true"
           >
           <div v-if="!cameraStream && (!displayedImage || imageUnavailable)" class="camera-empty-state">
@@ -186,21 +178,21 @@
               <span class="camera-guide__corner camera-guide__corner--bottom-left"></span>
               <span class="camera-guide__corner camera-guide__corner--bottom-right"></span>
             </div>
-            <button class="camera-glyph" type="button" aria-label="啟用相機" :disabled="inspectionState === 'analyzing' || cameraStarting" @click="startCamera"><CameraIcon name="camera" /></button>
-            <strong>{{ cameraMessage ? '無法啟用即時相機' : modelPreparation === 'loading' ? '正在準備辨識模型' : modelPreparation === 'error' ? '辨識模型準備失敗' : imageUnavailable ? '照片無法顯示' : '啟動相機開始檢查' }}</strong>
-            <small>{{ cameraMessage || '也可以從相簿選擇照片' }}</small>
-            <button v-if="modelPreparation !== 'ready'" class="action-button" type="button" @click="selectImage">從相簿選照片</button>
-            <button v-if="cameraMessage" class="action-button" type="button" @click="openSystemCamera">使用裝置相機</button>
-            <button v-if="modelPreparation === 'error'" class="action-button" type="button" @click="prepareInspectionModels">重新載入模型</button>
+            <button class="camera-glyph" type="button" :aria-label="$tr(&quot;啟用相機&quot;)" :disabled="inspectionState === 'analyzing' || cameraStarting" @click="startCamera"><CameraIcon name="camera" /></button>
+            <strong>{{ $tr((cameraMessage ? '無法啟用即時相機' : modelPreparation === 'loading' ? '正在準備辨識模型' : modelPreparation === 'error' ? '辨識模型準備失敗' : imageUnavailable ? '照片無法顯示' : '啟動相機開始檢查')) }}</strong>
+            <small>{{ $tr((cameraMessage || '也可以從相簿選擇照片')) }}</small>
+            <button v-if="modelPreparation !== 'ready'" class="action-button" type="button" @click="selectImage">{{ $tr("從相簿選照片") }}</button>
+            <button v-if="cameraMessage" class="action-button" type="button" @click="openSystemCamera">{{ $tr("使用裝置相機") }}</button>
+            <button v-if="modelPreparation === 'error'" class="action-button" type="button" @click="prepareInspectionModels">{{ $tr("重新載入模型") }}</button>
             <details v-if="modelPreparation === 'error'" class="model-error-details">
-              <summary>查看錯誤資訊</summary>
-              <small>{{ modelPreparationDetail }}</small>
+              <summary>{{ $tr("查看錯誤資訊") }}</summary>
+              <small>{{ $tr((modelPreparationDetail)) }}</small>
             </details>
           </div>
           <template v-if="!debugViewEnabled && (inspectionState === 'idle' || cameraStream)">
             <div class="camera-grid" aria-hidden="true"></div>
             <div class="camera-quick-tools">
-              <button type="button" class="camera-tool" aria-label="設定拍攝倒數" @click="cameraSettingsOpen = true">
+              <button type="button" class="camera-tool" :aria-label="$tr(&quot;設定拍攝倒數&quot;)" @click="cameraSettingsOpen = true">
                 <span class="rotating-icon"><CameraIcon name="timer" /></span> <RotatingLabel :text="captureDelay ? captureDelay + ' 秒' : '立即'" />
               </button>
               <button type="button" class="camera-tool" :aria-pressed="autoSaveGallery" @click="toggleGalleryAutoSave">
@@ -208,25 +200,25 @@
               </button>
             </div>
             <div class="camera-side-controls">
-              <button type="button" class="camera-tool camera-tool--menu" aria-label="相機選項" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
-              <button type="button" class="camera-shutter" :aria-label="cameraStream ? '拍攝並檢查' : '啟動相機'"
+              <button type="button" class="camera-tool camera-tool--menu" :aria-label="$tr(&quot;相機選項&quot;)" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
+              <button type="button" class="camera-shutter" :aria-label="$tr((cameraStream ? '拍攝並檢查' : '啟動相機'))"
                 :disabled="cameraStarting || cameraSwitching || cameraCountdown !== null"
                 @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
-              <button type="button" class="camera-tool" aria-label="切換前後鏡頭" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
-              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" aria-label="關閉相機" @click="stopCamera"><RotatingLabel text="關閉" /></button>
+              <button type="button" class="camera-tool" :aria-label="$tr(&quot;切換前後鏡頭&quot;)" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
+              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" :aria-label="$tr(&quot;關閉相機&quot;)" @click="stopCamera"><RotatingLabel text="關閉" /></button>
             </div>
           </template>
           <div v-if="cameraStream && debugViewEnabled" class="camera-live-controls">
-            <button class="camera-control-button" type="button" aria-label="切換前後鏡頭" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">↻</button>
-            <button class="camera-control-button" type="button" aria-label="關閉相機" :disabled="cameraSwitching" @click="stopCamera">×</button>
+            <button class="camera-control-button" type="button" :aria-label="$tr(&quot;切換前後鏡頭&quot;)" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">↻</button>
+            <button class="camera-control-button" type="button" :aria-label="$tr(&quot;關閉相機&quot;)" :disabled="cameraSwitching" @click="stopCamera">×</button>
           </div>
           <div v-if="!debugViewEnabled && inspectionState === 'result' && inspectionResult?.overallStatus === 'PASS'" class="camera-pass-mark" role="status">
-            <span aria-hidden="true">✓</span> 合格
+            <span aria-hidden="true">✓</span> {{ $tr("合格") }}
           </div>
-          <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ cameraMessage }}</p>
+          <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ $tr((cameraMessage)) }}</p>
           <div v-if="!cameraStream && displayedImage && !imageUnavailable" class="camera-overlay" aria-hidden="true"></div>
         </div>
-        <div v-if="debugViewEnabled && selectedImage && !cameraStream" class="inspection-overlay-controls" role="group" aria-label="開發影像檢視模式">
+        <div v-if="debugViewEnabled && selectedImage && !cameraStream" class="inspection-overlay-controls" role="group" :aria-label="$tr(&quot;開發影像檢視模式&quot;)">
           <button
             v-for="mode in overlayViewModes"
             :key="mode.id"
@@ -235,84 +227,84 @@
             type="button"
             :aria-pressed="overlayViewMode === mode.id"
             @click="overlayViewMode = mode.id"
-          >{{ mode.label }}</button>
+          >{{ $tr((mode.label)) }}</button>
           <label v-if="overlayViewMode === 'parts'" class="inspection-overlay-toggle">
             <input v-model="showOtherRoiLines" type="checkbox">
-            顯示其他 ROI 線（共四種）
+            {{ $tr("顯示其他 ROI 線（共四種）") }}
           </label>
-          <small v-if="shoeRoiModeDescription" class="inspection-shoe-roi-mode" :title="shoeRoiModeDetails">
-            {{ shoeRoiModeDescription }}
+          <small v-if="shoeRoiModeDescription" class="inspection-shoe-roi-mode" :title="$tr((shoeRoiModeDetails))">
+            {{ $tr((shoeRoiModeDescription)) }}
           </small>
-          <div v-if="overlayViewMode === 'parts' && calibrationOverlayRois.length" class="inspection-roi-legend" aria-label="ROI 顏色圖例">
-            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__target"></i>紅色：人工目標（限已標註原圖）</span>
-            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__baseline"></i>黃色虛線：校正前候選</span>
-            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__calibrated"></i>青色實線：校正後候選</span>
-            <span><i class="inspection-roi-legend__analysis"></i>紫色虛線：實際 Analysis ROI</span>
+          <div v-if="overlayViewMode === 'parts' && calibrationOverlayRois.length" class="inspection-roi-legend" :aria-label="$tr(&quot;ROI 顏色圖例&quot;)">
+            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__target"></i>{{ $tr("紅色：人工目標（限已標註原圖）") }}</span>
+            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__baseline"></i>{{ $tr("黃色虛線：校正前候選") }}</span>
+            <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__calibrated"></i>{{ $tr("青色實線：校正後候選") }}</span>
+            <span><i class="inspection-roi-legend__analysis"></i>{{ $tr("紫色虛線：實際 Analysis ROI") }}</span>
           </div>
         </div>
-        <section v-if="debugViewEnabled && selectedRoi" class="roi-info-panel" aria-live="polite" aria-label="ROI 區域資訊">
+        <section v-if="debugViewEnabled && selectedRoi" class="roi-info-panel" aria-live="polite" :aria-label="$tr(&quot;ROI 區域資訊&quot;)">
           <div class="roi-info-panel__heading">
             <div>
-              <strong>{{ selectedRoi.label }}</strong>
-              <span>對應項目：{{ selectedRoiItems }}</span>
+              <strong>{{ $tr((selectedRoi.label)) }}</strong>
+              <span>{{ $tr("對應項目：") }}{{ $tr((selectedRoiItems)) }}</span>
             </div>
-            <button class="roi-info-panel__close" type="button" aria-label="關閉 ROI 資訊" @click="clearRoiSelection">×</button>
+            <button class="roi-info-panel__close" type="button" :aria-label="$tr(&quot;關閉 ROI 資訊&quot;)" @click="clearRoiSelection">×</button>
           </div>
           <div class="roi-info-panel__details">
-            <span>人體定位：{{ selectedRoiPositionLabel }}</span>
-            <span>穿戴判定：{{ statusLabel(selectedRoi.status) }}</span>
-            <small v-if="selectedRoi.id === 'collar'">此框只定位領口；尚無專用扣合判定模型。</small>
-            <div v-if="debugViewEnabled && selectedRoi.id === 'collar'" class="collar-style-control" role="group" aria-label="領口 ROI 樣式">
-              <span>領口框樣式</span>
+            <span>{{ $tr("人體定位：") }}{{ $tr((selectedRoiPositionLabel)) }}</span>
+            <span>{{ $tr("穿戴判定：") }}{{ $tr((statusLabel(selectedRoi.status))) }}</span>
+            <small v-if="selectedRoi.id === 'collar'">{{ $tr("此框只定位領口；尚無專用扣合判定模型。") }}</small>
+            <div v-if="debugViewEnabled && selectedRoi.id === 'collar'" class="collar-style-control" role="group" :aria-label="$tr(&quot;領口 ROI 樣式&quot;)">
+              <span>{{ $tr("領口框樣式") }}</span>
               <button v-for="(style, id) in collarRoiStyles" :key="id" type="button"
                 :aria-pressed="collarRoiStyle === id" :class="{ 'collar-style-control__button--active': collarRoiStyle === id }"
-                @click="collarRoiStyle = id">{{ style.label }}</button>
-              <small>依照片選擇樣式；此版本不會自動辨識領口款式。</small>
+                @click="collarRoiStyle = id">{{ $tr((style.label)) }}</button>
+              <small>{{ $tr("依照片選擇樣式；此版本不會自動辨識領口款式。") }}</small>
             </div>
-            <img v-if="selectedRoiPreview" :src="selectedRoiPreview" alt="選取 ROI 裁切預覽">
+            <img v-if="selectedRoiPreview" :src="selectedRoiPreview" :alt="$tr(&quot;選取 ROI 裁切預覽&quot;)">
           </div>
         </section>
         <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
-          <strong>{{ poseMessage }}</strong>
-          <span v-if="poseState === 'failed'">{{ poseFailureHint }}</span>
+          <strong>{{ $tr((poseMessage)) }}</strong>
+          <span v-if="poseState === 'failed'">{{ $tr((poseFailureHint)) }}</span>
           <small v-if="debugViewEnabled && inspectionRoiSet?.partial && poseResult?.landmarks">
-            部分定位點可見度不足 · {{ validateCompleteBody(poseResult.landmarks).missing.map(name => `${name} ${Number(poseResult.landmarks[name]?.visibility || 0).toFixed(2)}`).join('、') }}
+            {{ $tr("部分定位點可見度不足 ·") }} {{ $tr((validateCompleteBody(poseResult.landmarks).missing.map(name => `${name} ${Number(poseResult.landmarks[name]?.visibility || 0).toFixed(2)}`).join('、'))) }}
           </small>
-          <small v-if="debugViewEnabled && showPoseDebug && poseInferenceMs !== null">Pose：{{ poseInferenceMs }} ms</small>
+          <small v-if="debugViewEnabled && showPoseDebug && poseInferenceMs !== null">Pose：{{ $tr((poseInferenceMs)) }} ms</small>
         </div>
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
-          {{ gallerySaveMessage }}
+          {{ $tr((gallerySaveMessage)) }}
         </p>
         <input
           ref="imageInput"
           class="camera-file-input"
           type="file"
           accept="image/*"
-          aria-label="選擇照片"
+          :aria-label="$tr(&quot;選擇照片&quot;)"
           @change="handleImageSelected"
         >
         <input ref="nativeCameraInput" class="camera-file-input" type="file"
-          accept="image/*" capture="environment" aria-label="使用裝置相機拍照"
+          accept="image/*" capture="environment" :aria-label="$tr(&quot;使用裝置相機拍照&quot;)"
           @change="handleImageSelected">
       </section>
 
-        <div class="camera-actions" aria-label="相機操作">
+        <div class="camera-actions" :aria-label="$tr(&quot;相機操作&quot;)">
           <div v-if="modelPreparation !== 'ready'" role="status" aria-live="polite">
-            {{ modelPreparation === 'error' ? '模型準備失敗，請重試' : '正在準備辨識模型，完成後即可拍照' }}
-            <button v-if="modelPreparation === 'error'" type="button" class="action-button" @click="prepareInspectionModels">重新載入</button>
+            {{ $tr((modelPreparation === 'error' ? '模型準備失敗，請重試' : '正在準備辨識模型，完成後即可拍照')) }}
+            <button v-if="modelPreparation === 'error'" type="button" class="action-button" @click="prepareInspectionModels">{{ $tr("重新載入") }}</button>
           </div>
           <template v-if="cameraStream">
             <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching || cameraCountdown !== null" @click="captureCameraPhoto">
-              {{ cameraCountdown === null ? '拍照' : `拍攝倒數 ${cameraCountdown} 秒` }}
+              {{ $tr((cameraCountdown === null ? '拍照' : `拍攝倒數 ${cameraCountdown} 秒`)) }}
             </button>
-            <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">關閉相機</button>
+            <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">{{ $tr("關閉相機") }}</button>
           </template>
         <template v-else-if="poseState === 'failed'">
-          <button class="action-button action-button--primary" type="button" @click="retakePhoto">重新拍攝</button>
-          <button class="action-button" type="button" @click="selectImage">重新選擇照片</button>
+          <button class="action-button action-button--primary" type="button" @click="retakePhoto">{{ $tr("重新拍攝") }}</button>
+          <button class="action-button" type="button" @click="selectImage">{{ $tr("重新選擇照片") }}</button>
         </template>
         <template v-else-if="inspectionState === 'result'">
-            <button class="action-button" type="button" :disabled="isSaving || cameraStarting" @click="retakePhoto">再檢查一張</button>
+            <button class="action-button" type="button" :disabled="isSaving || cameraStarting" @click="retakePhoto">{{ $tr("再檢查一張") }}</button>
           <button
             v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'available' || gallerySaveState === 'failed')"
             class="action-button action-button--compact"
@@ -320,21 +312,21 @@
             :disabled="gallerySaveState === 'saving'"
             @click="saveCurrentPhotoToGallery"
           >
-            {{ gallerySaveButtonLabel }}
+            {{ $tr((gallerySaveButtonLabel)) }}
           </button>
           </template>
           <template v-else>
             <button class="action-button action-button--primary" type="button" :disabled="cameraStarting || poseState === 'processing' || inspectionState === 'analyzing'" @click="startCamera">
-              {{ cameraStarting ? '正在啟動…' : '啟動相機' }}
+              {{ $tr((cameraStarting ? '正在啟動…' : '啟動相機')) }}
             </button>
-            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">選擇照片</button>
+            <button class="action-button" type="button" :disabled="poseState === 'processing' || inspectionState === 'analyzing'" @click="selectImage">{{ $tr("選擇照片") }}</button>
             <button
               v-if="selectedImage && poseState === 'success' && inspectionState === 'preview'"
               class="action-button action-button--primary"
               type="button"
               :disabled="isSaving"
               @click="runFormalInspection"
-            >執行穿戴判定</button>
+            >{{ $tr("執行穿戴判定") }}</button>
             <button
               v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'available' || gallerySaveState === 'failed')"
               class="action-button action-button--compact"
@@ -342,7 +334,7 @@
               :disabled="gallerySaveState === 'saving'"
               @click="saveCurrentPhotoToGallery"
             >
-              {{ gallerySaveButtonLabel }}
+              {{ $tr((gallerySaveButtonLabel)) }}
             </button>
           </template>
         </div>
@@ -350,26 +342,26 @@
       <aside class="inspection-panel" aria-labelledby="inspection-panel-title">
         <div class="panel-heading">
           <div>
-            <h2 id="inspection-panel-title">檢查項目 <span>05</span></h2>
+            <h2 id="inspection-panel-title">{{ $tr("檢查項目") }} <span>05</span></h2>
           </div>
         </div>
         <div class="inspection-result-summary">
           <span class="pending-badge" :class="resultBadgeClass" role="status" aria-live="polite">
-            <span class="pending-badge__icon" aria-hidden="true">{{ resultIcon }}</span>
+            <span class="pending-badge__icon" aria-hidden="true">{{ $tr((resultIcon)) }}</span>
             <span class="pending-badge__copy">
-              <strong class="pending-badge__title">{{ resultTitle }}</strong>
-              <small class="pending-badge__description">{{ resultDescription }}</small>
+              <strong class="pending-badge__title">{{ $tr((resultTitle)) }}</strong>
+              <small class="pending-badge__description">{{ $tr((resultDescription)) }}</small>
             </span>
           </span>
         </div>
         <p v-if="inspectionState === 'result' && !debugViewEnabled" class="inspection-result-count" role="status">
-          {{ resultCountLabel }}
+          {{ $tr((resultCountLabel)) }}
         </p>
         <p v-if="inspectionResult?.source === 'manual_simulation'" class="decision-source-note" role="note">
-          手動模擬結果，非 AI 判定；不會寫入正式檢查紀錄。
+          {{ $tr("手動模擬結果，非 AI 判定；不會寫入正式檢查紀錄。") }}
         </p>
         <p v-else-if="inspectionResult?.source === 'ai' && inspectionResult.overallStatus === 'UNKNOWN'" class="decision-source-note" role="note">
-          {{ poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : inspectionResult.overallReason || '有項目缺少可分析的 ROI、模型特徵或有效分數。' }}
+          {{ $tr((poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : inspectionResult.overallReason || '有項目缺少可分析的 ROI、模型特徵或有效分數。')) }}
         </p>
 
         <ol class="inspection-items">
@@ -380,190 +372,188 @@
             :role="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? 'button' : undefined"
             :tabindex="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? 0 : undefined"
             :aria-pressed="inspectionState === 'result' && !debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' ? focusedResultItem === itemKeys[index] : undefined"
-            :aria-label="`${item}，${itemResult(itemKeys[index])}${itemStatus(itemKeys[index]) === 'NG' ? `，${itemReason(itemKeys[index])}，選取以放大照片位置` : ''}`"
+            :aria-label="$tr((`${item}，${itemResult(itemKeys[index])}${itemStatus(itemKeys[index]) === 'NG' ? `，${itemReason(itemKeys[index])}，選取以放大照片位置` : ''}`))"
             @click="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
             @keydown.enter.prevent="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
             @keydown.space.prevent="!debugViewEnabled && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])">
-            <span class="inspection-item__index">0{{ index + 1 }}</span>
+            <span class="inspection-item__index">0{{ $tr((index + 1)) }}</span>
             <span class="inspection-item__name">
-              {{ item }}
-              <small v-if="debugViewEnabled && itemKeys[index] === 'mask'" class="inspection-item__subresults">口罩配戴與嘴部遮覆判定；鼻子露出可接受</small>
+              {{ $tr((item)) }}
+              <small v-if="debugViewEnabled && itemKeys[index] === 'mask'" class="inspection-item__subresults">{{ $tr("口罩配戴與嘴部遮覆判定；鼻子露出可接受") }}</small>
               <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
-                <span>{{ itemReason(itemKeys[index]) }}</span>
+                <span>{{ $tr((itemReason(itemKeys[index]))) }}</span>
               </small>
               <small v-else class="inspection-item__state" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
-                {{ itemResult(itemKeys[index]) }}
+                {{ $tr((itemResult(itemKeys[index]))) }}
               </small>
               <small v-if="debugViewEnabled && ['suit', 'gloves', 'shoes'].includes(itemKeys[index])" class="inspection-item__subresults">
-                {{ itemRegionSummary(itemKeys[index]) }}
+                {{ $tr((itemRegionSummary(itemKeys[index]))) }}
               </small>
             </span>
-            <span class="inspection-item__status-indicator" :class="`inspection-item__status-indicator--${itemStatus(itemKeys[index]).toLowerCase()}`" aria-hidden="true">{{ itemIndicator(itemKeys[index]) || '○' }}</span>
+            <span class="inspection-item__status-indicator" :class="`inspection-item__status-indicator--${itemStatus(itemKeys[index]).toLowerCase()}`" aria-hidden="true">{{ $tr((itemIndicator(itemKeys[index]) || '○')) }}</span>
           </li>
         </ol>
 
-        <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" aria-label="無塵衣部位比對">
-          <h3>無塵衣部位 <small>新版比對</small></h3>
-          <small>衣襟樣式、衣襟與領口顯示候選結果。結果供核對，不影響上方正式判定。</small>
+        <section v-if="inspectionState === 'result' && inspectionResult?.garmentPartsPreview" class="classifier-result" :aria-label="$tr(&quot;無塵衣部位比對&quot;)">
+          <h3>{{ $tr("無塵衣部位") }} <small>{{ $tr("新版比對") }}</small></h3>
+          <small>{{ $tr("衣襟樣式、衣襟與領口顯示候選結果。結果供核對，不影響上方正式判定。") }}</small>
           <small v-for="(part, id) in inspectionResult.garmentPartsPreview" :key="id">
-            {{ garmentPartNames[id] }} · {{ part.styleCandidate ? part.styleCandidate === 'SHIRT' ? '襯衫式候選' : '黏貼式候選' : part.referenceOnly ? '合格參考' : statusLabel(part.status) }}
-            <template v-if="Number.isFinite(part.score)"> · {{ part.referenceOnly ? '相似度' : '分數' }} {{ part.score.toFixed(3) }} / 門檻 {{ part.threshold.toFixed(3) }}</template>
-            <template v-else-if="part.reason"> · {{ part.reason }}</template>
-            <template v-if="id === 'style' && part.reason"> · {{ part.reason }}</template>
-            <template v-if="id === 'shirtReview' && part.reason"> · {{ part.reason }}</template>
+            {{ $tr((garmentPartNames[id])) }} · {{ $tr((part.styleCandidate ? part.styleCandidate === 'SHIRT' ? '襯衫式候選' : '黏貼式候選' : part.referenceOnly ? '合格參考' : statusLabel(part.status))) }}
+            <template v-if="Number.isFinite(part.score)"> · {{ $tr((part.referenceOnly ? '相似度' : '分數')) }} {{ $tr((part.score.toFixed(3))) }} {{ $tr("/ 門檻") }} {{ $tr((part.threshold.toFixed(3))) }}</template>
+            <template v-else-if="part.reason"> · {{ $tr((part.reason)) }}</template>
+            <template v-if="id === 'style' && part.reason"> · {{ $tr((part.reason)) }}</template>
+            <template v-if="id === 'shirtReview' && part.reason"> · {{ $tr((part.reason)) }}</template>
           </small>
         </section>
 
         <section v-if="debugViewEnabled && (inspectionResult?.precisionV3 || inspectionResult?.precisionV4)" class="classifier-result">
-          <h3>{{ inspectionResult.classifierMethod }} 判定證據</h3>
+          <h3>{{ $tr((inspectionResult.classifierMethod)) }} {{ $tr("判定證據") }}</h3>
           <small v-if="inspectionResult.precisionV4 && inspectionResult.timings">
-            完整判定 {{ Math.round(inspectionResult.timings.endToEndMs) }} ms ·
-            Pose {{ Math.round(inspectionResult.timings.poseInferenceMs || 0) }} ms ·
-            裁切 {{ Math.round(inspectionResult.timings.classifierStages?.cropMs || 0) }} ms ·
-            色彩 {{ Math.round(inspectionResult.timings.classifierStages?.colorMs || 0) }} ms ·
-            MobileNet {{ Math.round(inspectionResult.timings.classifierStages?.mobileMs || 0) }} ms
+            {{ $tr("完整判定") }} {{ $tr((Math.round(inspectionResult.timings.endToEndMs))) }} ms ·
+            Pose {{ $tr((Math.round(inspectionResult.timings.poseInferenceMs || 0))) }} {{ $tr("ms · 裁切") }} {{ $tr((Math.round(inspectionResult.timings.classifierStages?.cropMs || 0))) }} {{ $tr("ms · 色彩") }} {{ $tr((Math.round(inspectionResult.timings.classifierStages?.colorMs || 0))) }} ms ·
+            MobileNet {{ $tr((Math.round(inspectionResult.timings.classifierStages?.mobileMs || 0))) }} ms
           </small>
-          <p>以下分數為模型判別值，非正確率百分比。</p>
+          <p>{{ $tr("以下分數為模型判別值，非正確率百分比。") }}</p>
           <article v-for="(entry, name) in (inspectionResult.precisionV4 || inspectionResult.precisionV3).evidence" :key="name" class="debug-score-entry">
-            <b>{{ name }} · {{ entry.status || (entry.margin >= 0 ? '合格' : 'NG') }}</b>
-            <small>模型 {{ entry.model }} · 分數 {{ formatEvidenceScore(entry.score) }} · 門檻 {{ formatEvidenceScore(entry.threshold) }}</small>
-            <small>分數差 {{ formatEvidenceScore(entry.margin) }}</small>
-            <small v-if="Number.isFinite(entry.similarity)">合格參考相似度 {{ formatEvidenceScore(entry.similarity) }} · 最低 {{ formatEvidenceScore(entry.minimumSimilarity) }}</small>
-            <small v-if="Number.isFinite(entry.referenceDifference)">合格相似度 {{ formatEvidenceScore(entry.positiveSimilarity) }} · NG 相似度 {{ formatEvidenceScore(entry.negativeSimilarity) }} · 差值 {{ formatEvidenceScore(entry.referenceDifference) }} · 門檻 {{ formatEvidenceScore(entry.referenceThreshold) }}</small>
-            <small v-if="entry.presenceScore !== undefined">裝備分數 {{ entry.presenceScore.toFixed(3) }}，門檻 {{ entry.presenceThreshold.toFixed(3) }}。{{ entry.presenceRejected ? '裝備特徵不足，判為 NG。' : '裝備分數達標，並依穿戴規則判定。' }}</small>
-            <small v-else>{{ entry.referenceDecision ? '依合格與 NG 參考相似度差值判定。' : entry.gateRejected && entry.status === '待確認' ? '合格分數達標，參考相似度不足，請人工確認。' : entry.gateRejected ? '與合格參考差距過大，判為 NG。' : entry.ruleAdjusted ? '結果經額外規則調整，請檢查可見度。' : entry.margin < 0 ? '分數低於合格門檻，判為 NG。' : '分數達到合格門檻，判為合格。' }}</small>
-            <small v-if="entry.regions">分析區域 {{ entry.regions.map(regionEvidenceLabel).join('、') }}</small>
-            <small v-if="entry.limitingRegion">最低局部分數區域 {{ regionEvidenceLabel(entry.limitingRegion) }} · {{ formatEvidenceScore(entry.localScore) }}</small>
+            <b>{{ $tr((name)) }} · {{ $tr((entry.status || (entry.margin >= 0 ? '合格' : 'NG'))) }}</b>
+            <small>{{ $tr("模型") }} {{ $tr((entry.model)) }} {{ $tr("· 分數") }} {{ $tr((formatEvidenceScore(entry.score))) }} {{ $tr("· 門檻") }} {{ $tr((formatEvidenceScore(entry.threshold))) }}</small>
+            <small>{{ $tr("分數差") }} {{ $tr((formatEvidenceScore(entry.margin))) }}</small>
+            <small v-if="Number.isFinite(entry.similarity)">{{ $tr("合格參考相似度") }} {{ $tr((formatEvidenceScore(entry.similarity))) }} {{ $tr("· 最低") }} {{ $tr((formatEvidenceScore(entry.minimumSimilarity))) }}</small>
+            <small v-if="Number.isFinite(entry.referenceDifference)">{{ $tr("合格相似度") }} {{ $tr((formatEvidenceScore(entry.positiveSimilarity))) }} {{ $tr("· NG 相似度") }} {{ $tr((formatEvidenceScore(entry.negativeSimilarity))) }} {{ $tr("· 差值") }} {{ $tr((formatEvidenceScore(entry.referenceDifference))) }} {{ $tr("· 門檻") }} {{ $tr((formatEvidenceScore(entry.referenceThreshold))) }}</small>
+            <small v-if="entry.presenceScore !== undefined">{{ $tr("裝備分數") }} {{ $tr((entry.presenceScore.toFixed(3))) }}{{ $tr("，門檻") }} {{ $tr((entry.presenceThreshold.toFixed(3))) }}。{{ $tr((entry.presenceRejected ? '裝備特徵不足，判為 NG。' : '裝備分數達標，並依穿戴規則判定。')) }}</small>
+            <small v-else>{{ $tr((entry.referenceDecision ? '依合格與 NG 參考相似度差值判定。' : entry.gateRejected && entry.status === '待確認' ? '合格分數達標，參考相似度不足，請人工確認。' : entry.gateRejected ? '與合格參考差距過大，判為 NG。' : entry.ruleAdjusted ? '結果經額外規則調整，請檢查可見度。' : entry.margin < 0 ? '分數低於合格門檻，判為 NG。' : '分數達到合格門檻，判為合格。')) }}</small>
+            <small v-if="entry.regions">{{ $tr("分析區域") }} {{ $tr((entry.regions.map(regionEvidenceLabel).join('、'))) }}</small>
+            <small v-if="entry.limitingRegion">{{ $tr("最低局部分數區域") }} {{ $tr((regionEvidenceLabel(entry.limitingRegion))) }} · {{ $tr((formatEvidenceScore(entry.localScore))) }}</small>
           </article>
         </section>
 
         <section v-if="debugViewEnabled && inspectionResult?.regions?.mask?.analysisEvidence?.maskReview" class="classifier-result">
-          <h3>口罩重訓比對 <small>候選模型</small></h3>
-          <small>分數 {{ inspectionResult.regions.mask.analysisEvidence.maskReview.score?.toFixed(4) ?? '—' }} · 門檻 {{ inspectionResult.regions.mask.analysisEvidence.maskReview.threshold?.toFixed(4) ?? '—' }}</small>
-          <small>{{ inspectionResult.regions.mask.analysisEvidence.maskReview.reason }}</small>
+          <h3>{{ $tr("口罩重訓比對") }} <small>{{ $tr("候選模型") }}</small></h3>
+          <small>{{ $tr("分數") }} {{ $tr((inspectionResult.regions.mask.analysisEvidence.maskReview.score?.toFixed(4) ?? '—')) }} {{ $tr("· 門檻") }} {{ $tr((inspectionResult.regions.mask.analysisEvidence.maskReview.threshold?.toFixed(4) ?? '—')) }}</small>
+          <small>{{ $tr((inspectionResult.regions.mask.analysisEvidence.maskReview.reason)) }}</small>
         </section>
 
-        <section v-if="inspectionState === 'result' && inspectionResult?.teacherRegionEvaluation" class="classifier-result" aria-label="新版區域模型結果">
-          <h3>新版區域模型 <small>比對結果</small></h3>
-          <small>以下為原始 PPT 訓練模型的判讀。正式檢查結果顯示於上方。</small>
+        <section v-if="inspectionState === 'result' && inspectionResult?.teacherRegionEvaluation" class="classifier-result" :aria-label="$tr(&quot;新版區域模型結果&quot;)">
+          <h3>{{ $tr("新版區域模型") }} <small>{{ $tr("比對結果") }}</small></h3>
+          <small>{{ $tr("以下為原始 PPT 訓練模型的判讀。正式檢查結果顯示於上方。") }}</small>
           <small v-for="(region, id) in inspectionResult.teacherRegionEvaluation.regions" :key="id">
-            {{ teacherRegionNames[id] || id }} · {{ statusLabel(region.status) }}
-            <template v-if="Number.isFinite(region.score)"> · 分數 {{ region.score.toFixed(3) }} / 門檻 {{ region.threshold.toFixed(3) }}</template>
-            <template v-else-if="region.reason"> · {{ region.reason }}</template>
+            {{ $tr((teacherRegionNames[id] || id)) }} · {{ $tr((statusLabel(region.status))) }}
+            <template v-if="Number.isFinite(region.score)"> {{ $tr("· 分數") }} {{ $tr((region.score.toFixed(3))) }} {{ $tr("/ 門檻") }} {{ $tr((region.threshold.toFixed(3))) }}</template>
+            <template v-else-if="region.reason"> · {{ $tr((region.reason)) }}</template>
           </small>
         </section>
 
-        <section v-if="debugViewEnabled && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" aria-label="頭套研究結果">
-          <h3>頭套辨識 <small>新辨識方式建置中</small></h3>
-          <p>判定結果：<b>無法判定</b></p>
-          <small>不再用外觀相似度判頭套；目前尚未能辨認無塵帽種類和頭髮是否露出。</small>
+        <section v-if="debugViewEnabled && inspectionState === 'result' && !hasHeadwearClassifierEvidence" class="classifier-result" :aria-label="$tr(&quot;頭套研究結果&quot;)">
+          <h3>{{ $tr("頭套辨識") }} <small>{{ $tr("新辨識方式建置中") }}</small></h3>
+          <p>{{ $tr("判定結果：") }}<b>{{ $tr("無法判定") }}</b></p>
+          <small>{{ $tr("不再用外觀相似度判頭套；目前尚未能辨認無塵帽種類和頭髮是否露出。") }}</small>
         </section>
 
-        <section v-for="evidence in debugViewEnabled ? classifierEvidenceRows : []" :key="evidence.id" class="classifier-result" :aria-label="`${evidence.title}辨識結果`">
-            <h3>{{ evidence.title }} <small>{{ evidence.result.calibrationStatus === 'small_person_group_cross_validation' ? '小樣本回測；不確定時需覆核' : evidence.result.calibrationStatus === 'small_dataset_not_group_validated' ? '研究模型；不確定時需覆核' : evidence.result.calibrationStatus === 'small_local_prototype_not_independently_validated' ? '小樣本原型；不確定時需覆核' : '已納入本次檢查' }}</small></h3>
-          <p>判定結果：<b>{{ statusLabel(evidence.result.status) }}</b></p>
-          <small>{{ evidence.result.modelVersion }} · 分數 {{ evidence.result.score ?? '—' }} · logit {{ evidence.result.logit ?? '—' }} · ROI {{ evidence.result.roi?.widthPx ?? '—' }} × {{ evidence.result.roi?.heightPx ?? '—' }} px · 分類頭 {{ evidence.result.inferenceMs }} ms</small>
-          <small>{{ evidence.result.reason }}</small>
+        <section v-for="evidence in debugViewEnabled ? classifierEvidenceRows : []" :key="evidence.id" class="classifier-result" :aria-label="$tr((`${evidence.title}辨識結果`))">
+            <h3>{{ $tr((evidence.title)) }} <small>{{ $tr((evidence.result.calibrationStatus === 'small_person_group_cross_validation' ? '小樣本回測；不確定時需覆核' : evidence.result.calibrationStatus === 'small_dataset_not_group_validated' ? '研究模型；不確定時需覆核' : evidence.result.calibrationStatus === 'small_local_prototype_not_independently_validated' ? '小樣本原型；不確定時需覆核' : '已納入本次檢查')) }}</small></h3>
+          <p>{{ $tr("判定結果：") }}<b>{{ $tr((statusLabel(evidence.result.status))) }}</b></p>
+          <small>{{ $tr((evidence.result.modelVersion)) }} {{ $tr("· 分數") }} {{ $tr((evidence.result.score ?? '—')) }} · logit {{ $tr((evidence.result.logit ?? '—')) }} · ROI {{ $tr((evidence.result.roi?.widthPx ?? '—')) }} × {{ $tr((evidence.result.roi?.heightPx ?? '—')) }} {{ $tr("px · 分類頭") }} {{ $tr((evidence.result.inferenceMs)) }} ms</small>
+          <small>{{ $tr((evidence.result.reason)) }}</small>
         </section>
 
-        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="頭套與領口裁切比對">
-          <h3>頭套與領口裁切比對</h3>
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" :aria-label="$tr(&quot;頭套與領口裁切比對&quot;)">
+          <h3>{{ $tr("頭套與領口裁切比對") }}</h3>
           <div class="region-crop-review">
             <div v-for="entry in regionCropReviews" :key="entry.id">
-              <strong>{{ entry.label }} · {{ statusLabel(entry.status) }}</strong>
-              <img v-if="entry.preview" :src="entry.preview" :alt="entry.label + '模型輸入裁切'" />
-              <small>分數 {{ entry.score }} · 門檻 {{ entry.threshold }}</small>
-              <small v-if="entry.reason">{{ entry.reason }}</small>
+              <strong>{{ $tr((entry.label)) }} · {{ $tr((statusLabel(entry.status))) }}</strong>
+              <img v-if="entry.preview" :src="entry.preview" :alt="$tr((entry.label + '模型輸入裁切'))" />
+              <small>{{ $tr("分數") }} {{ $tr((entry.score)) }} {{ $tr("· 門檻") }} {{ $tr((entry.threshold)) }}</small>
+              <small v-if="entry.reason">{{ $tr((entry.reason)) }}</small>
             </div>
           </div>
         </section>
 
-        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="無塵衣辨識結果">
-          <h3>無塵衣辨識 <small>衣身、上衣與領口</small></h3>
-          <p>判定結果：<b>{{ statusLabel(itemStatus('suit')) }}</b></p>
-          <small>衣服型態：{{ garmentTypeLabel(inspectionResult.regions?.fullSuit?.garmentType) }}<template v-if="inspectionResult.regions?.fullSuit?.garmentTypeScore != null">（信心 {{ inspectionResult.regions.fullSuit.garmentTypeScore.toFixed(2) }}）</template></small>
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" :aria-label="$tr(&quot;無塵衣辨識結果&quot;)">
+          <h3>{{ $tr("無塵衣辨識") }} <small>{{ $tr("衣身、上衣與領口") }}</small></h3>
+          <p>{{ $tr("判定結果：") }}<b>{{ $tr((statusLabel(itemStatus('suit')))) }}</b></p>
+          <small>{{ $tr("衣服型態：") }}{{ $tr((garmentTypeLabel(inspectionResult.regions?.fullSuit?.garmentType))) }}<template v-if="inspectionResult.regions?.fullSuit?.garmentTypeScore != null">{{ $tr("（信心") }} {{ $tr((inspectionResult.regions.fullSuit.garmentTypeScore.toFixed(2))) }}）</template></small>
           <template v-if="inspectionResult.regions?.fullSuit?.garmentType === 'TWO_PIECE'">
-            <small>無塵上衣：{{ statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.upperGarment?.reason"> · {{ inspectionResult.regions.upperGarment.reason }}</template></small>
-            <small>褲子：不列入判定</small>
+            <small>{{ $tr("無塵上衣：") }}{{ $tr((statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.upperGarment?.reason"> · {{ $tr((inspectionResult.regions.upperGarment.reason)) }}</template></small>
+            <small>{{ $tr("褲子：不列入判定") }}</small>
           </template>
           <template v-else>
-            <small>整件衣身：{{ statusLabel(inspectionResult.regions?.fullSuit?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.fullSuit?.reason"> · {{ inspectionResult.regions.fullSuit.reason }}</template></small>
+            <small>{{ $tr("整件衣身：") }}{{ $tr((statusLabel(inspectionResult.regions?.fullSuit?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.fullSuit?.reason"> · {{ $tr((inspectionResult.regions.fullSuit.reason)) }}</template></small>
             <template v-if="inspectionResult.regions?.fullSuit?.garmentType !== 'ONE_PIECE'">
-              <small>上衣（型態不確定時一併檢查）：{{ statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN') }}</small>
+              <small>{{ $tr("上衣（型態不確定時一併檢查）：") }}{{ $tr((statusLabel(inspectionResult.regions?.upperGarment?.status || 'UNKNOWN'))) }}</small>
             </template>
           </template>
-          <small>領口：{{ statusLabel(inspectionResult.regions?.collar?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.collar?.reason"> · {{ inspectionResult.regions.collar.reason }}</template></small>
-          <small>左袖：{{ statusLabel(inspectionResult.regions?.leftSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftSleeve?.reason"> · {{ inspectionResult.regions.leftSleeve.reason }}</template></small>
-          <small>右袖：{{ statusLabel(inspectionResult.regions?.rightSleeve?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightSleeve?.reason"> · {{ inspectionResult.regions.rightSleeve.reason }}</template></small>
-          <small>衣身 {{ suitDebugText('fullSuit') }}；上衣 {{ suitDebugText('upperGarment') }}；領口 {{ suitDebugText('collar') }}；左袖 {{ suitDebugText('leftSleeve') }}；右袖 {{ suitDebugText('rightSleeve') }}</small>
-          <small>褲子與拉鍊／扣子不列入判定；非白色服裝依規則判 NG。</small>
+          <small>{{ $tr("領口：") }}{{ $tr((statusLabel(inspectionResult.regions?.collar?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.collar?.reason"> · {{ $tr((inspectionResult.regions.collar.reason)) }}</template></small>
+          <small>{{ $tr("左袖：") }}{{ $tr((statusLabel(inspectionResult.regions?.leftSleeve?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.leftSleeve?.reason"> · {{ $tr((inspectionResult.regions.leftSleeve.reason)) }}</template></small>
+          <small>{{ $tr("右袖：") }}{{ $tr((statusLabel(inspectionResult.regions?.rightSleeve?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.rightSleeve?.reason"> · {{ $tr((inspectionResult.regions.rightSleeve.reason)) }}</template></small>
+          <small>{{ $tr("衣身") }} {{ $tr((suitDebugText('fullSuit'))) }}{{ $tr("；上衣") }} {{ $tr((suitDebugText('upperGarment'))) }}{{ $tr("；領口") }} {{ $tr((suitDebugText('collar'))) }}{{ $tr("；左袖") }} {{ $tr((suitDebugText('leftSleeve'))) }}{{ $tr("；右袖") }} {{ $tr((suitDebugText('rightSleeve'))) }}</small>
+          <small>{{ $tr("褲子與拉鍊／扣子不列入判定；非白色服裝依規則判 NG。") }}</small>
         </section>
 
-        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="手套辨識結果">
-          <h3>手套辨識 <small>左右手分開判定</small></h3>
-          <p>判定結果：<b>{{ statusLabel(itemStatus('gloves')) }}</b></p>
-          <small>左手套：{{ statusLabel(inspectionResult.regions?.leftHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftHand?.reason"> · {{ inspectionResult.regions.leftHand.reason }}</template><template v-else-if="inspectionResult.regions?.leftHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
-          <small>右手套：{{ statusLabel(inspectionResult.regions?.rightHand?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightHand?.reason"> · {{ inspectionResult.regions.rightHand.reason }}</template><template v-else-if="inspectionResult.regions?.rightHand?.status === 'UNKNOWN'"> · 證據不足，請人工覆核。</template></small>
-          <small>辨識模型：{{ inspectionResult.regions?.leftHand?.method || '—' }}／{{ inspectionResult.regions?.rightHand?.method || '—' }}</small>
-          <small>診斷：左 {{ gloveDebugText('leftHand') }}；右 {{ gloveDebugText('rightHand') }}</small>
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" :aria-label="$tr(&quot;手套辨識結果&quot;)">
+          <h3>{{ $tr("手套辨識") }} <small>{{ $tr("左右手分開判定") }}</small></h3>
+          <p>{{ $tr("判定結果：") }}<b>{{ $tr((statusLabel(itemStatus('gloves')))) }}</b></p>
+          <small>{{ $tr("左手套：") }}{{ $tr((statusLabel(inspectionResult.regions?.leftHand?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.leftHand?.reason"> · {{ $tr((inspectionResult.regions.leftHand.reason)) }}</template><template v-else-if="inspectionResult.regions?.leftHand?.status === 'UNKNOWN'"> {{ $tr("· 證據不足，請人工覆核。") }}</template></small>
+          <small>{{ $tr("右手套：") }}{{ $tr((statusLabel(inspectionResult.regions?.rightHand?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.rightHand?.reason"> · {{ $tr((inspectionResult.regions.rightHand.reason)) }}</template><template v-else-if="inspectionResult.regions?.rightHand?.status === 'UNKNOWN'"> {{ $tr("· 證據不足，請人工覆核。") }}</template></small>
+          <small>{{ $tr("辨識模型：") }}{{ $tr((inspectionResult.regions?.leftHand?.method || '—')) }}／{{ $tr((inspectionResult.regions?.rightHand?.method || '—')) }}</small>
+          <small>{{ $tr("診斷：左") }} {{ $tr((gloveDebugText('leftHand'))) }}{{ $tr("；右") }} {{ $tr((gloveDebugText('rightHand'))) }}</small>
         </section>
 
-        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" aria-label="鞋子辨識結果">
-          <h3>鞋子辨識 <small>左右腳分開判定</small></h3>
-          <p>判定結果：<b>{{ statusLabel(itemStatus('shoes')) }}</b></p>
-          <small>左鞋：{{ statusLabel(inspectionResult.regions?.leftFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.leftFoot?.reason"> · {{ inspectionResult.regions.leftFoot.reason }}</template></small>
-          <small>右鞋：{{ statusLabel(inspectionResult.regions?.rightFoot?.status || 'UNKNOWN') }}<template v-if="inspectionResult.regions?.rightFoot?.reason"> · {{ inspectionResult.regions.rightFoot.reason }}</template></small>
-          <small>辨識模型：{{ inspectionResult.regions?.leftFoot?.method || '—' }}／{{ inspectionResult.regions?.rightFoot?.method || '—' }}</small>
-          <small>診斷：左 {{ shoeDebugText('leftFoot') }}；右 {{ shoeDebugText('rightFoot') }}</small>
+        <section v-if="debugViewEnabled && inspectionState === 'result' && inspectionResult?.source === 'ai'" class="classifier-result" :aria-label="$tr(&quot;鞋子辨識結果&quot;)">
+          <h3>{{ $tr("鞋子辨識") }} <small>{{ $tr("左右腳分開判定") }}</small></h3>
+          <p>{{ $tr("判定結果：") }}<b>{{ $tr((statusLabel(itemStatus('shoes')))) }}</b></p>
+          <small>{{ $tr("左鞋：") }}{{ $tr((statusLabel(inspectionResult.regions?.leftFoot?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.leftFoot?.reason"> · {{ $tr((inspectionResult.regions.leftFoot.reason)) }}</template></small>
+          <small>{{ $tr("右鞋：") }}{{ $tr((statusLabel(inspectionResult.regions?.rightFoot?.status || 'UNKNOWN'))) }}<template v-if="inspectionResult.regions?.rightFoot?.reason"> · {{ $tr((inspectionResult.regions.rightFoot.reason)) }}</template></small>
+          <small>{{ $tr("辨識模型：") }}{{ $tr((inspectionResult.regions?.leftFoot?.method || '—')) }}／{{ $tr((inspectionResult.regions?.rightFoot?.method || '—')) }}</small>
+          <small>{{ $tr("診斷：左") }} {{ $tr((shoeDebugText('leftFoot'))) }}{{ $tr("；右") }} {{ $tr((shoeDebugText('rightFoot'))) }}</small>
         </section>
 
-        <p v-if="saveError" class="inspection-save-error" role="alert">{{ saveError }}</p>
-        <p v-if="saveSuccess" class="inspection-inline-message inspection-inline-message--success" role="status">{{ saveSuccess }}</p>
+        <p v-if="saveError" class="inspection-save-error" role="alert">{{ $tr((saveError)) }}</p>
+        <p v-if="saveSuccess" class="inspection-inline-message inspection-inline-message--success" role="status">{{ $tr((saveSuccess)) }}</p>
       </aside>
 
       <div class="inspection-actions">
         <template v-if="inspectionState === 'result'">
           <button v-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
-            {{ isSaving ? '儲存中…' : '確認結果' }}
+            {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
           </button>
           <template v-else>
             <p class="decision-persistence-note" role="note">
-              {{ inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。' }}
+              {{ $tr((inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。')) }}
             </p>
             <button v-if="inspectionResult?.source !== 'manual_simulation' && inspectionResult?.overallStatus === 'UNKNOWN' && poseState === 'failed'" class="action-button action-button--primary" type="button" :disabled="cameraStarting || isSaving" @click="retakePhoto">
-              重新拍攝
+              {{ $tr("重新拍攝") }}
             </button>
           </template>
         </template>
       </div>
     </div>
     <div v-if="cameraSettingsOpen" class="camera-settings-backdrop" @click.self="cameraSettingsOpen = false" @keydown.esc="cameraSettingsOpen = false">
-      <section ref="cameraSettingsSheet" class="camera-settings-sheet" role="dialog" aria-modal="true" aria-label="相機設定" tabindex="-1" @keydown="handleSettingsKeydown">
-        <header><strong>相機設定</strong><button type="button" aria-label="關閉設定" @click="cameraSettingsOpen = false">×</button></header>
-        <label>拍攝倒數
+      <section ref="cameraSettingsSheet" class="camera-settings-sheet" role="dialog" aria-modal="true" :aria-label="$tr(&quot;相機設定&quot;)" tabindex="-1" @keydown="handleSettingsKeydown">
+        <header><strong>{{ $tr("相機設定") }}</strong><button type="button" :aria-label="$tr(&quot;關閉設定&quot;)" @click="cameraSettingsOpen = false">×</button></header>
+        <label>{{ $tr("拍攝倒數") }}
           <select v-model.number="captureDelay">
-            <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ seconds === 0 ? '立即拍攝' : seconds + ' 秒' }}</option>
+            <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
           </select>
         </label>
-        <label>自動儲存照片 <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
-        <label>Debug 檢視 <input v-model="debugViewEnabled" type="checkbox"></label>
-        <small>判讀模型　V4.5.1 正式</small>
-        <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">完成</button>
+        <label>{{ $tr("自動儲存照片") }} <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
+        <button class="camera-settings-system-link" type="button" @click="cameraSettingsOpen = false; openSettingsPanel()">{{ $tr("系統設定") }}</button>
+        <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">{{ $tr("完成") }}</button>
       </section>
     </div>
     <footer class="inspection-camera-footer">
-      <button class="camera-footer-tool" type="button" aria-label="選擇照片" :disabled="inspectionState === 'analyzing'" @click="selectImage"><span class="rotating-icon"><CameraIcon name="gallery" /></span><RotatingLabel text="相簿" /></button>
+      <button class="camera-footer-tool" type="button" :aria-label="$tr(&quot;選擇照片&quot;)" :disabled="inspectionState === 'analyzing'" @click="selectImage"><span class="rotating-icon"><CameraIcon name="gallery" /></span><RotatingLabel text="相簿" /></button>
       <span aria-hidden="true"></span>
-      <button class="camera-footer-tool" type="button" aria-label="相機設定" @click="cameraSettingsOpen = true"><span class="rotating-icon"><CameraIcon name="settings" /></span><RotatingLabel text="設定" /></button>
+      <button class="camera-footer-tool" type="button" :aria-label="$tr(&quot;系統設定&quot;)" @click="openSettingsPanel"><span class="rotating-icon"><CameraIcon name="settings" /></span><RotatingLabel text="設定" /></button>
     </footer>
   </section>
 </template>
 
 <script setup>
-import { classifyPrecisionV451, warmPrecisionV451 } from '../services/ai/precisionV3Service'
+import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
+import { openSettingsPanel, pendingInspectionPhoto } from '../services/settingsPanel.js'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
 import PoseOverlay from '../components/inspection/PoseOverlay.vue'
@@ -654,7 +644,7 @@ const teacherRegionNames = {
   leftFoot: '左鞋套', rightFoot: '右鞋套',
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
-const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
+const debugViewEnabled = ref(false)
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
@@ -1184,6 +1174,7 @@ async function enablePhysicalTurn() {
   } catch { motionRequested = false }
 }
 async function lockInspectionPortrait() {
+  if (Capacitor.getPlatform() === 'android') return
   if (orientationLocked || !screen.orientation?.lock) return
   try {
     await screen.orientation.lock('portrait-primary')
@@ -1194,6 +1185,12 @@ async function lockInspectionPortrait() {
 const phoneScreen = window.matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)')
 onMounted(() => {
   if (phoneScreen.matches) void lockInspectionPortrait()
+  const photo = pendingInspectionPhoto.value
+  if (photo) {
+    pendingInspectionPhoto.value = null
+    stopCamera()
+    void loadImageFile(photo)
+  }
 })
 onBeforeUnmount(() => {
   inspectionClosed = true
@@ -1926,7 +1923,10 @@ async function runFormalInspection() {
   try {
     const classifierStart = performance.now()
     const isV4 = true
-    const prediction = await classifyPrecisionV451(selectedImage.value.drawable, poseResult.value?.rawLandmarks)
+    const modelUsed = selectedModel.value
+    const classify = modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
+    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks,
+      modelUsed === 'v472' ? selectedImage.value.analysisSource : null)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]
@@ -1946,7 +1946,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: 'V4.5.1', inferenceTime: prediction.ms,
+      classifierMethod: modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
@@ -2248,7 +2248,9 @@ async function confirmInspection() {
       imagePath: storedPhotoPath || image?.previewUrl || inspectionResult.value.imagePath,
       imageWidth: selectedImage.value?.width,
       imageHeight: selectedImage.value?.height,
-      roiAnnotations: overlayRois.value,
+      roiAnnotations: officialBodyPartOverlayRois.value.length
+        ? officialBodyPartOverlayRois.value
+        : overlayRois.value,
     })
     let gallerySaveFailed = false
     if (isNativeApp && image?.source === 'camera-capture' && shouldAutoSaveCapturedPhoto() && capturedPhotoFile.value && gallerySaveState.value !== 'saved') {
@@ -2273,6 +2275,7 @@ async function confirmInspection() {
   }
 }
 
+const selectedModel = ref('v472')
 const modelPreparation = ref('loading')
 const modelPreparationDetail = ref('')
 let preparationPromise = null
@@ -2289,7 +2292,7 @@ function prepareInspectionModels() {
       const result = pose.detect(canvas)
       result.close()
       stage = '穿戴判讀'
-      await warmPrecisionV451()
+      await warmPrecisionV472()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

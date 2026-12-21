@@ -5,7 +5,7 @@
     viewBox="0 0 100 100"
     preserveAspectRatio="none"
     :role="interactive ? 'group' : 'img'"
-    :aria-label="`穿戴檢查 ROI 區域 ${safeRois.length} 個，原始照片 ${imageWidth} × ${imageHeight}`"
+    :aria-label="$tr((`穿戴檢查 ROI 區域 ${safeRois.length} 個，原始照片 ${imageWidth} × ${imageHeight}`))"
     @click.self="interactive && emit('clear')"
   >
     <g
@@ -16,12 +16,12 @@
       :style="{ color: roiColor(roi.id, roi.status) }"
       :role="interactive ? 'button' : undefined"
       :tabindex="interactive ? 0 : undefined"
-      :aria-label="`${roi.label}，${roi.status || '尚未判定'}`"
+      :aria-label="$tr((`${roi.label}，${roi.status || '尚未判定'}`))"
       @click.stop="interactive && emit('select', roi)"
       @keydown.enter.stop.prevent="interactive && emit('select', roi)"
       @keydown.space.stop.prevent="interactive && emit('select', roi)"
     >
-      <title>{{ roi.label }}{{ roi.status ? ` · ${roi.status}` : '' }}</title>
+      <title>{{ $tr((roi.label)) }}{{ $tr((roi.status ? ` · ${roi.status}` : '')) }}</title>
       <polygon
         v-if="roi.quality?.displayPolygon?.length"
         class="roi-overlay__rectangle"
@@ -43,7 +43,7 @@
         :x="roi.x * 100 + 1"
         :y="labelY(roi)"
         vector-effect="non-scaling-stroke"
-      >{{ roi.label }}</text>
+      >{{ $tr((roi.label)) }}</text>
       <g v-else-if="showLabels && compactLabels" class="roi-overlay__compact-label">
         <rect
           :x="labelLayouts[roi.id]?.x"
@@ -56,7 +56,7 @@
           :x="labelLayouts[roi.id]?.x + 1"
           :y="labelLayouts[roi.id]?.y + 3.6"
           vector-effect="non-scaling-stroke"
-        >{{ roi.label }}</text>
+        >{{ $tr((roi.label)) }}</text>
       </g>
     </g>
   </svg>

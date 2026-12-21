@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import sys
 import time
 from collections import Counter
@@ -19,6 +20,8 @@ SOURCE = DATA / 'V4.1-原始PPT重裁確認'
 V3 = DATA / '精準裁切-v3'
 OUT = SOURCE / '訓練成果'
 FEATURE_DIR = SOURCE / 'features'
+LABEL_INDEX = Path(os.environ.get('V46_LABEL_INDEX', SOURCE / '項目標籤索引.csv'))
+RESULT_DIR = Path(os.environ.get('V46_RESULT_DIR', OUT))
 sys.path.insert(0, str(V3 / 'deps'))
 
 from sklearn.model_selection import GroupKFold
@@ -129,7 +132,7 @@ def configure_parts(parts: dict[str, list[str]], keys: list[str]) -> None:
 
 
 def trainer_rows(item: str) -> list[list[str]]:
-    rows = [r for r in read_csv(SOURCE / '項目標籤索引.csv') if r['項目'] == item and r['納入'] == '1']
+    rows = [r for r in read_csv(LABEL_INDEX) if r['項目'] == item and r['納入'] == '1']
     out = []
     for r in rows:
         label = '合格' if r['訓練標籤'] == 'PASS' else 'NG'
@@ -240,11 +243,11 @@ def evaluate_nested(tag: str, feature_matrix: np.ndarray, color_matrix: np.ndarr
     micro_total = sum(int(r[2]) for r in summaries[1:])
     summaries.append([tag, '整體', micro_total, '', '', '', '', f'{micro_correct/micro_total:.2%}',
                       f'{1-micro_correct/micro_total:.2%}', '', '', '', 5])
-    OUT.mkdir(parents=True, exist_ok=True)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
     suffix = 'v41' if tag == 'V4.1新裁切' else 'v3crop'
-    write_csv(OUT / f'{suffix}-group-cv-summary.csv', summaries)
-    write_csv(OUT / f'{suffix}-group-cv-details.csv', details)
-    write_csv(OUT / f'{suffix}-fold-configs.csv', selected)
+    write_csv(RESULT_DIR / f'{suffix}-group-cv-summary.csv', summaries)
+    write_csv(RESULT_DIR / f'{suffix}-group-cv-details.csv', details)
+    write_csv(RESULT_DIR / f'{suffix}-fold-configs.csv', selected)
     return summaries, fitted_heads
 
 
@@ -293,9 +296,9 @@ def evaluate_original_holdout(feature_matrix: np.ndarray, color_matrix: np.ndarr
         print(f'Original holdout {item}: {accuracy:.2%} ({tp+tn}/{len(te)})', flush=True)
     summaries.append(['整體', micro_total, '', '', '', '', f'{micro_correct/micro_total:.2%}',
                       f'{1-micro_correct/micro_total:.2%}', '', '', '', '', ''])
-    OUT.mkdir(parents=True, exist_ok=True)
-    write_csv(OUT / 'original-split-holdout-summary.csv', summaries)
-    write_csv(OUT / 'original-split-holdout-details.csv', details)
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    write_csv(RESULT_DIR / 'original-split-holdout-summary.csv', summaries)
+    write_csv(RESULT_DIR / 'original-split-holdout-details.csv', details)
     return summaries
 
 
@@ -314,12 +317,12 @@ def main() -> None:
     print('evaluating the original fixed holdout without test-driven tuning', flush=True)
     holdout = evaluate_original_holdout(new_features, new_colors, PARTS_V41, KEYS_V41)
 
-    (OUT / 'candidate-heads.json').write_text(json.dumps(heads, ensure_ascii=False), encoding='utf-8')
+    (RESULT_DIR / 'candidate-heads.json').write_text(json.dumps(heads, ensure_ascii=False), encoding='utf-8')
     combined = [['資料版本', '項目', '正確率', '誤判率', 'NG召回']]
     for summary in (baseline, candidate):
         for row in summary[1:]:
             combined.append([row[0], row[1], row[7], row[8], row[10]])
-    write_csv(OUT / '新舊裁切比較.csv', combined)
+    write_csv(RESULT_DIR / '新舊裁切比較.csv', combined)
     report = [
         '# V4.1 原始 PPT 標籤重訓與群組交叉驗證', '',
         '- 標籤來源：原始 PPT 逐張判讀。未從合併 ZIP/V2 manifest 取用標籤。',
@@ -365,7 +368,7 @@ def main() -> None:
             '5. 以獨立拍攝群組補充頭髮露出、帽緣、領口開口、內衣外露，以及掛繩干擾情境。五項各自達到 90% 並通過速度測試前，不把候選設為正式模型。',
         ])
     report.extend(['', f'執行時間：{time.perf_counter()-t0:.1f} 秒。'])
-    (OUT / '訓練與評估報告.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
+    (RESULT_DIR / '訓練與評估報告.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
     print(json.dumps({'seconds': round(time.perf_counter() - t0, 1), 'baseline': baseline[-1],
                       'candidate': candidate[-1], 'models': list(heads)}, ensure_ascii=False), flush=True)
 

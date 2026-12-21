@@ -2,49 +2,49 @@
   <section class="page-view history-view">
     <div class="page-heading history-page-heading">
       <div class="history-page-heading__title">
-        <p class="eyebrow">INSPECTION ARCHIVE</p>
-        <h1>歷史紀錄</h1>
+        <p class="eyebrow">{{ $tr("INSPECTION ARCHIVE") }}</p>
+        <h1>{{ $tr("歷史紀錄") }}</h1>
       </div>
       <div class="history-page-heading__controls">
         <div class="history-control-group history-control-group--status">
-          <div class="filter-group" role="group" aria-label="篩選檢查結果">
+          <div class="filter-group" role="group" :aria-label="$tr(&quot;篩選檢查結果&quot;)">
             <button v-for="option in filters" :key="option.key" class="filter-button" :class="{ 'filter-button--selected': filter === option.key }" type="button" @click="filter = option.key">
-              {{ option.label }}<span v-if="option.key === 'all'"> {{ allCount }}</span>
+              {{ $tr((option.label)) }}<span v-if="option.key === 'all'"> {{ $tr((allCount)) }}</span>
             </button>
           </div>
         </div>
         <div class="history-control-group history-control-group--dates">
-          <div class="date-filter" role="group" aria-label="依日期範圍篩選">
-            <label class="date-filter__field"><span>開始日期</span><input v-model="startDate" type="date" aria-label="開始日期"></label>
-            <span class="date-filter__separator" aria-hidden="true">至</span>
-            <label class="date-filter__field"><span>結束日期</span><input v-model="endDate" type="date" aria-label="結束日期"></label>
-            <button v-if="startDate || endDate" class="date-filter__clear" type="button" @click="clearDateRange">清除</button>
+          <div class="date-filter" role="group" :aria-label="$tr(&quot;依日期範圍篩選&quot;)">
+            <label class="date-filter__field"><span>{{ $tr("開始日期") }}</span><input v-model="startDate" type="date" :aria-label="$tr(&quot;開始日期&quot;)"></label>
+            <span class="date-filter__separator" aria-hidden="true">{{ $tr("至") }}</span>
+            <label class="date-filter__field"><span>{{ $tr("結束日期") }}</span><input v-model="endDate" type="date" :aria-label="$tr(&quot;結束日期&quot;)"></label>
+            <button v-if="startDate || endDate" class="date-filter__clear" type="button" @click="clearDateRange">{{ $tr("清除") }}</button>
           </div>
         </div>
         <div class="history-control-group history-control-group--count">
-          <span class="record-count">共 <strong>{{ entries.length }}</strong> 筆</span>
+          <span class="record-count">{{ $tr("共") }} <strong>{{ $tr((entries.length)) }}</strong> {{ $tr("筆") }}</span>
         </div>
       </div>
     </div>
 
-    <p v-if="loadError" class="history-load-error" role="alert">{{ loadError }}</p>
+    <p v-if="loadError" class="history-load-error" role="alert">{{ $tr((loadError)) }}</p>
     <div class="history-table panel">
-      <div class="history-row history-table__header-row"><span>檢查紀錄</span><span>檢查時間</span><span>結果</span><span></span></div>
+      <div class="history-row history-table__header-row"><span>{{ $tr("檢查紀錄") }}</span><span>{{ $tr("檢查時間") }}</span><span>{{ $tr("結果") }}</span><span></span></div>
       <RouterLink v-for="entry in visibleEntries" :key="entry.id" class="history-row" :class="{ 'history-row--passed': getStatus(entry) === 'PASS', 'history-row--failed': getStatus(entry) === 'NG', 'history-row--unknown': getStatus(entry) === 'UNKNOWN' }" :to="`/history/${entry.id}`">
-        <span class="history-row__identity"><strong>{{ entry.inspection_code }}</strong><small>操作員 {{ formatOperatorNo(entry.operator_no) }}</small></span>
-        <time>{{ entry.inspect_time }}</time>
-        <span><b class="result-badge" :class="`result-badge--${getStatus(entry).toLowerCase()}`">{{ statusLabel(getStatus(entry)) }}</b></span>
+        <span class="history-row__identity"><strong>{{ $tr((entry.inspection_code)) }}</strong><small>{{ $tr("操作員") }} {{ $tr((formatOperatorNo(entry.operator_no))) }}</small></span>
+        <time>{{ $tr((entry.inspect_time)) }}</time>
+        <span><b class="result-badge" :class="`result-badge--${getStatus(entry).toLowerCase()}`">{{ $tr((statusLabel(getStatus(entry)))) }}</b></span>
         <span class="history-row__open-indicator">→</span>
       </RouterLink>
-      <div v-if="!isLoading && entries.length === 0" class="empty-state">目前沒有符合條件的紀錄。</div>
-      <div v-if="isLoading" class="empty-state">正在讀取本機紀錄…</div>
+      <div v-if="!isLoading && entries.length === 0" class="empty-state">{{ $tr("目前沒有符合條件的紀錄。") }}</div>
+      <div v-if="isLoading" class="empty-state">{{ $tr("正在讀取本機紀錄…") }}</div>
     </div>
 
-    <div v-if="pageCount > 1" class="history-pagination" aria-label="歷史紀錄頁碼">
-      <span class="history-pagination__summary">第 {{ currentPage }} / {{ pageCount }} 頁</span>
-      <button class="history-pagination__arrow" type="button" aria-label="上一頁" :disabled="currentPage === 1" @click="currentPage -= 1">‹</button>
-      <button v-for="page in pageCount" :key="page" class="history-pagination__page" :class="{ 'history-pagination__page--active': currentPage === page }" type="button" :aria-label="`第 ${page} 頁`" :aria-current="currentPage === page ? 'page' : undefined" @click="currentPage = page">{{ page }}</button>
-      <button class="history-pagination__arrow" type="button" aria-label="下一頁" :disabled="currentPage === pageCount" @click="currentPage += 1">›</button>
+    <div v-if="pageCount > 1" class="history-pagination" :aria-label="$tr(&quot;歷史紀錄頁碼&quot;)">
+      <span class="history-pagination__summary">{{ $tr("第") }} {{ $tr((currentPage)) }} / {{ $tr((pageCount)) }} {{ $tr("頁") }}</span>
+      <button class="history-pagination__arrow" type="button" :aria-label="$tr(&quot;上一頁&quot;)" :disabled="currentPage === 1" @click="currentPage -= 1">‹</button>
+      <button v-for="page in pageCount" :key="page" class="history-pagination__page" :class="{ 'history-pagination__page--active': currentPage === page }" type="button" :aria-label="$tr((`第 ${page} 頁`))" :aria-current="currentPage === page ? 'page' : undefined" @click="currentPage = page">{{ $tr((page)) }}</button>
+      <button class="history-pagination__arrow" type="button" :aria-label="$tr(&quot;下一頁&quot;)" :disabled="currentPage === pageCount" @click="currentPage += 1">›</button>
     </div>
   </section>
 </template>
@@ -55,6 +55,7 @@ import { getAllInspections, getFailedInspections, getPassedInspections, getSimul
 import { getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import '../assets/styles/HistoryView.css'
+import '../assets/styles/OverviewLayout.css'
 
 const filter = ref('all')
 const startDate = ref('')

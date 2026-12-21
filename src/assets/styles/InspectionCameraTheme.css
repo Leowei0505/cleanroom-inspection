@@ -301,6 +301,7 @@
 .camera-settings-sheet select { background: #333; color: #fff; border: 1px solid #555; border-radius: 8px; padding: 8px; }
 .camera-settings-sheet input { width: 20px; height: 20px; accent-color: #e6c85c; }
 .camera-settings-sheet small { color: #aaa; }
+.camera-settings-system-link { color:#f3d568; text-decoration:underline; text-underline-offset:3px; }
 .camera-settings-sheet .camera-settings-done { background: #f2d367; color: #171717; font-weight: 700; }
 .camera-tool:focus-visible, .camera-shutter:focus-visible, .camera-footer-tool:focus-visible,
 .inspection-bottom-nav a:focus-visible, .camera-settings-sheet button:focus-visible { outline: 3px solid #f3d568; outline-offset: 3px; }
@@ -568,52 +569,11 @@ html:has(.inspection-view), body:has(.inspection-view) {
   }
 }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
-  /* Keep the same portrait coordinate space while the physical viewport is landscape. */
-  .app-shell--inspection {
-    inset: auto;
-    top: 50%;
-    left: 50%;
-    right: auto;
-    bottom: auto;
-    width: 100dvh;
-    height: 100dvw;
-    min-height: 0;
-    transform: translate(-50%, -50%) rotate(var(--inspection-shell-rotation, 90deg));
-    transform-origin: center;
-    transition: none;
-  }
-  .app-shell--inspection .app-main,
-  .app-shell--inspection .inspection-view {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-  }
-  .app-shell--inspection .inspection-view {
-    position: absolute;
-    inset: 0;
-  }
-  .app-shell--inspection .inspection-view .inspection-workspace--camera-ui .camera-stage {
-    height: calc(100dvw - 80px - max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  /* Keep the controls below the camera when a browser cannot lock portrait. */
+  .app-shell--inspection .inspection-workspace--camera-ui .camera-stage {
+    height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
     min-height: 0;
     max-height: none;
-  }
-  .app-shell--inspection .inspection-view .camera-stage--photo {
-    width: min(100%, 36.5625dvw);
-    max-height: 65dvw;
-    aspect-ratio: 9 / 16;
-  }
-  .app-shell--inspection .inspection-camera-footer {
-    padding-left: max(20px, env(safe-area-inset-top, 0px));
-    padding-right: max(20px, env(safe-area-inset-bottom, 0px));
-    padding-bottom: calc(8px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
-    height: calc(80px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
-  }
-  .app-shell--inspection .bottom-navigation--inspection {
-    bottom: calc(12px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
-  }
-  .app-shell--inspection .inspection-workspace--camera-ui .camera-quick-tools {
-    top: max(10px, env(safe-area-inset-top, 0px), env(safe-area-inset-right, 0px));
-    left: max(10px, env(safe-area-inset-bottom, 0px), env(safe-area-inset-left, 0px));
   }
 }
 
@@ -622,7 +582,7 @@ html:has(.inspection-view), body:has(.inspection-view) {
   height: 100%;
   min-height: 0;
   max-height: 100%;
-  grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
     "camera inspection"
@@ -711,11 +671,14 @@ html:has(.inspection-view), body:has(.inspection-view) {
 .inspection-workspace--result .camera-actions { justify-content: flex-start; }
 .inspection-workspace--result .inspection-actions { justify-content: flex-end; }
 .inspection-workspace--result .inspection-actions .decision-persistence-note { margin: 0 auto 0 0; }
-
 @media (max-width: 760px), (pointer: coarse) and (max-height: 600px) {
-  .inspection-view .inspection-workspace--result {
+  .inspection-view .inspection-workspace--result:not(.inspection-workspace--capture) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, .84fr) minmax(0, 1.16fr) 54px 54px !important;
+    grid-template-rows:
+      minmax(0, 55fr)
+      minmax(0, 45fr)
+      54px
+      54px !important;
     grid-template-areas:
       "camera"
       "inspection"
@@ -727,6 +690,11 @@ html:has(.inspection-view), body:has(.inspection-view) {
     padding: 10px 12px;
     border-top: 1px solid #353535;
     border-left: 0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:#545454 transparent;
   }
   .inspection-workspace--result .pending-badge--passed,
   .inspection-workspace--result .pending-badge--failed,
@@ -769,4 +737,197 @@ html:has(.inspection-view), body:has(.inspection-view) {
   .inspection-workspace--result .pending-badge--unknown { min-height: 74px; }
   .inspection-workspace--result .inspection-items { gap: 3px; margin-top: 6px; }
   .inspection-workspace--result .inspection-items li { padding-block: 4px; }
+}
+
+/* The full inspection interface follows the appearance selected in Settings. */
+html[data-theme="light"] .app-shell:has(.inspection-view) > .app-main,
+html[data-theme="light"] .inspection-view,
+html[data-theme="light"] .inspection-view .inspection-workspace,
+html[data-theme="light"] .inspection-view .inspection-workspace--camera-ui {
+  background:var(--page-bg);
+  color:var(--text-ui);
+}
+html[data-theme="light"] .inspection-view {
+  --line:var(--border-ui);
+  --surface:var(--panel-bg);
+  --ink:var(--text-ui);
+  --muted:var(--muted-ui);
+}
+html[data-theme="light"] .inspection-view .inspection-workspace:not(.inspection-workspace--camera-ui),
+html[data-theme="light"] .inspection-view :is(.camera-actions,.inspection-actions,.inspection-panel,.classifier-result,.roi-info-panel) {
+  background:var(--panel-bg);
+  border-color:var(--border-ui);
+  color:var(--text-ui);
+}
+html[data-theme="light"] .inspection-view :is(.panel-heading h2,.camera-state,.classifier-version-switch > span,.inspection-items li) { color:var(--text-ui); }
+html[data-theme="light"] .inspection-view :is(.classifier-version-switch,.inspection-view-mode,.action-button) {
+  background:var(--raised-bg);
+  border-color:var(--border-ui);
+  color:var(--text-ui);
+}
+html[data-theme="light"] .inspection-view .action-button--primary { background:var(--accent-ui); color:#fff; border-color:var(--accent-ui); }
+html[data-theme="light"] .inspection-view .inspection-items li { background:var(--panel-bg); border-color:var(--border-ui); }
+html[data-theme="light"] .inspection-view .inspection-items .inspection-item--failed { background:var(--fail-bg); color:var(--fail-text); border-color:#e6b7b3; }
+html[data-theme="light"] .inspection-view :is(.inspection-item__reason,.inspection-result-count) { color:var(--fail-text); }
+html[data-theme="light"] .inspection-view .inspection-item__state--done { color:var(--pass-text); }
+html[data-theme="light"] .inspection-view .pending-badge--passed { background:var(--pass-bg); color:var(--pass-text); }
+html[data-theme="light"] .inspection-view .pending-badge--failed { background:var(--fail-bg); color:var(--fail-text); }
+html[data-theme="light"] .inspection-view .pending-badge--unknown { background:var(--raised-bg); color:var(--muted-ui); }
+html[data-theme="light"] .inspection-view .inspection-result-count { color:var(--fail-text); }
+html[data-theme="light"] .inspection-view :is(.camera-settings-sheet,.inspection-camera-settings > div) {
+  background:var(--panel-bg);
+  color:var(--text-ui);
+  border-color:var(--border-ui);
+}
+html[data-theme="light"] .inspection-view :is(.camera-settings-sheet select,.inspection-camera-settings select,.camera-settings-sheet button) {
+  background:var(--raised-bg);
+  color:var(--text-ui);
+  border-color:var(--border-ui);
+}
+html[data-theme="light"] .inspection-view .camera-settings-sheet .camera-settings-done { background:var(--accent-ui); color:#fff; }
+html[data-theme="light"] .inspection-view .camera-settings-sheet small { color:var(--muted-ui); }
+html[data-theme="light"] .inspection-view .camera-settings-system-link { color:var(--accent-ui); }
+html[data-theme="light"] .inspection-view .camera-empty-state strong { color:var(--text-ui); text-shadow:none; }
+html[data-theme="light"] .inspection-view .camera-empty-state small { color:var(--muted-ui); text-shadow:none; }
+html[data-theme="light"] .inspection-view .camera-glyph {
+  background:var(--raised-bg);
+  border-color:var(--border-ui);
+  color:var(--accent-ui);
+}
+html[data-theme="light"] .inspection-view .camera-stage:not(.camera-stage--live) { background:var(--raised-bg); }
+html[data-theme="light"] .inspection-view .camera-stage--photo .inspection-preview-image { background:var(--raised-bg); }
+html[data-theme="light"] .inspection-view .camera-tool {
+  background:rgba(245,248,249,.92);
+  border:1px solid rgba(32,52,62,.18);
+  color:#20343e;
+  box-shadow:0 2px 10px rgba(18,35,42,.12);
+}
+html[data-theme="light"] .inspection-view .camera-side-controls .camera-tool--close { color:#20343e; }
+html[data-theme="light"] .inspection-view .camera-zoom-control {
+  background:rgba(245,248,249,.92);
+  border-color:rgba(32,52,62,.18);
+  color:#20343e;
+}
+html[data-theme="light"] .inspection-view .camera-zoom-control button { color:#20343e; }
+html[data-theme="light"] .inspection-camera-footer {
+  background:var(--panel-bg);
+  border-color:var(--border-ui);
+}
+html[data-theme="light"] .inspection-camera-footer .camera-footer-tool { color:var(--muted-ui); }
+html[data-theme="light"] .bottom-navigation--inspection {
+  background:var(--raised-bg);
+  border-color:var(--border-ui);
+}
+html[data-theme="light"] .bottom-navigation--inspection .bottom-navigation__indicator { background:var(--accent-surface); }
+html[data-theme="light"] .bottom-navigation--inspection .bottom-navigation__link { color:var(--muted-ui); }
+html[data-theme="light"] .bottom-navigation--inspection .bottom-navigation__link--active { color:var(--accent-ui); }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .inspection-view .inspection-workspace--result:not(.inspection-workspace--capture) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      minmax(0, 55fr)
+      minmax(0, 45fr)
+      54px
+      54px !important;
+    grid-template-areas:
+      "camera"
+      "inspection"
+      "camera-actions"
+      "inspection-actions";
+    overflow: hidden;
+  }
+  .inspection-workspace--result .camera-stage--photo { min-height: 0; height: 100%; max-height: none; }
+  .inspection-workspace--result .inspection-items { grid-template-rows: none; }
+  .inspection-workspace--result .inspection-items li { min-height: 44px; }
+}
+
+/* Mobile Safari cannot reliably lock web pages to portrait. Keep the inspection
+   route in its portrait coordinate system and rotate the viewport canvas instantly. */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
+  .app-shell--inspection.app-shell--inspection-portrait-fallback {
+    --inspection-safe-bottom: max(
+      env(safe-area-inset-bottom, 0px),
+      env(safe-area-inset-left, 0px),
+      env(safe-area-inset-right, 0px)
+    );
+    --inspection-control-rotation: var(--inspection-page-counter-rotation, 90deg);
+    position: fixed;
+    inset: auto;
+    top: var(--inspection-page-top, 100dvh);
+    left: var(--inspection-page-left, 0px);
+    right: auto;
+    bottom: auto;
+    width: 100dvh;
+    height: 100dvw;
+    min-height: 0;
+    overflow: hidden;
+    transform: rotate(var(--inspection-page-rotation, -90deg));
+    transform-origin: top left;
+    transition: none;
+    --inspection-control-rotation: var(--inspection-page-counter-rotation, 90deg);
+  }
+
+  .app-shell--inspection-portrait-fallback .app-main {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    flex: none;
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-view {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-view .inspection-workspace--camera-ui .camera-stage,
+  .app-shell--inspection-portrait-fallback .inspection-view .inspection-workspace--camera-ui .camera-stage--live {
+    height: calc(100dvw - 80px - var(--inspection-safe-bottom, 0px));
+    min-height: 0;
+    max-height: none;
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-camera-footer {
+    position: absolute;
+    height: calc(80px + var(--inspection-safe-bottom, 0px));
+    padding-bottom: calc(8px + var(--inspection-safe-bottom, 0px));
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-workspace--camera-ui .camera-side-controls {
+    top: auto;
+    right: 0;
+    bottom: calc(16px + var(--inspection-safe-bottom, 0px));
+    left: 0;
+    width: 100%;
+    padding: 0 16px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    justify-items: center;
+    transform: none;
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-workspace--camera-ui .camera-shutter {
+    width: clamp(68px, 20dvh, 90px);
+  }
+
+  .app-shell--inspection-portrait-fallback .inspection-workspace--camera-ui .camera-tool--close {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100% + 10px);
+  }
+
+  .app-shell--inspection-portrait-fallback .camera-zoom-control { bottom: 102px; }
+  .app-shell--inspection.app-shell--inspection-portrait-fallback .inspection-camera-footer .rotating-icon,
+  .app-shell--inspection.app-shell--inspection-portrait-fallback .inspection-camera-footer .rotating-label__character {
+    transform: rotate(var(--inspection-control-rotation));
+    transition: none;
+  }
 }

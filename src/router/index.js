@@ -10,7 +10,7 @@ const router = createRouter({
     { path: '/inspection', name: 'inspection', component: () => import('../views/InspectionView.vue') },
     { path: '/history', name: 'history', component: () => import('../views/HistoryView.vue') },
     { path: '/history/:id', name: 'history-detail', component: () => import('../views/HistoryDetailView.vue') },
-    { path: '/settings', name: 'settings', component: () => import('../views/SettingsView.vue') },
+    { path: '/settings', redirect: { path: '/statistics', query: { settings: '1' } } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })

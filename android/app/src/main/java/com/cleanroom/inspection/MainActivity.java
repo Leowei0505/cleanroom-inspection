@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HistoryRetentionPlugin.class);
+        registerPlugin(InspectionOrientationPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

@@ -1,71 +1,66 @@
 <template>
-  <section class="page-view detail-view">
-    <RouterLink class="back-link" to="/history">← 返回歷史紀錄</RouterLink>
-
+  <section class="page-view detail-view record-detail">
+    <RouterLink class="back-link" to="/history">{{ $tr('← 返回歷史紀錄') }}</RouterLink>
     <template v-if="entry">
-      <div class="page-heading">
+      <header class="page-heading record-detail__heading">
         <div>
-          <p class="eyebrow">RECORD DETAILS</p>
-          <h1>檢查紀錄</h1>
-          <p>{{ entry.inspection_code }} · {{ entry.inspect_time }}</p>
+          <p class="eyebrow">{{ $tr('RECORD DETAILS') }}</p>
+          <h1>{{ $tr('檢查紀錄') }}</h1>
+          <p>{{ $tr((entry.inspection_code)) }} · {{ $tr((entry.inspect_time)) }}</p>
         </div>
-        <b class="result-badge result-badge--large" :class="`result-badge--${overallStatus.toLowerCase()}`">{{ statusLabel(overallStatus) }}</b>
-      </div>
-
-      <div class="detail-summary panel">
-        <span class="section-kicker">OPERATOR</span>
-        <strong>{{ formatOperatorNo(entry.operator_no) }}</strong>
-        <p>操作員編號</p>
-      </div>
-
-      <div class="detail-items panel">
-        <h2>檢查項目</h2>
-        <p v-if="recordMetadata.maskNoseCoverage">{{ ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(recordMetadata.maskNoseCoverage.scope) ? '口罩項目確認口罩配戴與嘴部遮覆；鼻子露出可接受。' : '口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。' }}</p>
-        <div v-for="(item, index) in itemResults" :key="item.label" class="detail-item" :class="`detail-item--${item.status.toLowerCase()}`">
-          <span class="detail-item__index">0{{ index + 1 }}</span>
-          <strong>{{ item.label }}</strong>
-          <span class="detail-status" :class="`detail-status--${item.status.toLowerCase()}`">{{ statusLabel(item.status) }}</span>
-        </div>
-      </div>
-
-      <section class="detail-evidence panel" aria-labelledby="detail-evidence-title">
-        <div class="detail-evidence__heading">
-          <div><span class="section-kicker">PHOTO EVIDENCE</span><h2 id="detail-evidence-title">檢查照片</h2></div>
-          <label v-if="evidenceRois.length" class="detail-evidence__toggle">
-            <input v-model="showEvidenceRois" type="checkbox">
-            顯示辨識框線
-          </label>
-        </div>
-        <div v-if="entry.image_path && !imageUnavailable" class="detail-evidence__gallery">
-          <div class="detail-evidence__photo-frame">
-            <div class="detail-evidence__photo-stage" :style="{ aspectRatio: `${photoWidth} / ${photoHeight}` }">
-              <img class="detail-evidence__photo" :src="photoSource" :alt="`${entry.inspection_code} 檢查照片`" @load="handlePhotoLoad" @error="imageUnavailable = true">
+        <span class="record-detail__operator">{{ $tr('操作員編號') }} {{ $tr((formatOperatorNo(entry.operator_no))) }}</span>
+      </header>
+      <div class="record-detail__layout">
+        <section class="panel record-detail__photo" aria-labelledby="detail-evidence-title">
+          <h2 id="detail-evidence-title">{{ $tr('檢查照片') }}</h2>
+          <div v-if="photoSource && !imageUnavailable" class="record-detail__image-wrap">
+            <div class="record-detail__image" :style="photoStageStyle">
+              <img :src="photoSource" :alt="$tr('檢查照片')" @load="updatePhotoSize" @error="imageUnavailable = true">
               <RoiOverlay
-                v-if="showEvidenceRois && evidenceRois.length && photoWidth && photoHeight"
-                :rois="evidenceRois"
+                v-if="failedRois.length"
+                :rois="failedRois"
                 :image-width="photoWidth"
                 :image-height="photoHeight"
-                :show-labels="false"
+                :show-labels="true"
+                layer="formal"
               />
             </div>
+            <p v-if="failedRois.length" class="record-detail__overlay-note">{{ $tr('紅框標示未通過部位') }}</p>
+            <p v-if="unmarkedFailedItems.length" class="record-detail__overlay-note record-detail__overlay-note--warning">
+              {{ $tr('部分未通過項目沒有可用定位框，請參照右側項目') }}
+            </p>
+            <div v-if="overallStatus === 'NG' && failedItems.length" class="record-detail__failed-areas" :aria-label="$tr('未通過部位')">
+              <strong>{{ $tr('未通過部位') }}</strong>
+              <span v-for="item in failedItems" :key="item.key" class="record-detail__failed-chip">{{ $tr(item.label) }}</span>
+            </div>
           </div>
-          <p v-if="evidenceRois.length && showEvidenceRois" class="detail-evidence__legend">綠框：通過 · 紅框：未通過 · 黃框：無法判定</p>
-          <p v-else-if="evidenceRois.length" class="detail-evidence__legend">已隱藏辨識框線。</p>
-          <p v-else class="detail-evidence__legend">此照片沒有可用的區域框線資料。</p>
-        </div>
-        <div v-else class="detail-evidence__empty">
-          <span class="detail-evidence__placeholder-icon" aria-hidden="true">▧</span>
-          <strong>{{ imageUnavailable ? '尚未放入測試圖片' : '尚未附上照片' }}</strong>
-          <p>檢查照片會顯示於此；可將測試照片放在 public/test-images 資料夾。</p>
-        </div>
-      </section>
+          <div v-else class="detail-evidence__empty">
+            <strong>{{ $tr((imageUnavailable ? '尚未放入測試圖片' : '尚未附上照片')) }}</strong>
+          </div>
+        </section>
+        <section class="panel record-detail__results" aria-labelledby="detail-results-title">
+          <h2 id="detail-results-title">{{ $tr('檢查項目') }}</h2>
+          <div class="record-detail__verdict" :class="'record-detail__verdict--' + overallStatus.toLowerCase()">
+            <span class="record-detail__symbol" aria-hidden="true">{{ overallStatus === 'PASS' ? '✓' : overallStatus === 'NG' ? '×' : '?' }}</span>
+            <div><strong>{{ $tr((overallStatus === 'PASS' ? '合格' : statusLabel(overallStatus))) }}</strong>
+              <small>{{ overallStatus }}</small></div>
+          </div>
+          <div class="record-detail__items">
+            <div v-for="(item, index) in itemResults" :key="item.label" class="record-detail__item">
+              <span class="record-detail__index">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div><strong>{{ $tr((item.label)) }}</strong><small>{{ $tr((statusLabel(item.status))) }}</small></div>
+              <span class="record-detail__status" :class="'record-detail__status--' + item.status.toLowerCase()" aria-hidden="true">{{ item.status === 'PASS' ? '✓' : item.status === 'NG' ? '×' : '?' }}</span>
+            </div>
+          </div>
+          <p v-if="recordMetadata.maskNoseCoverage">{{ $tr((['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(recordMetadata.maskNoseCoverage.scope) ? '口罩項目確認口罩配戴與嘴部遮覆；鼻子露出可接受。' : '口罩項目檢查鼻部遮覆，未檢查完整嘴部遮覆。')) }}</p>
+        </section>
+      </div>
     </template>
-
-    <div v-else-if="isLoading" class="panel empty-detail"><p>正在讀取檢查紀錄…</p></div>
+    <div v-else-if="isLoading" class="panel empty-detail"><p>{{ $tr('正在讀取檢查紀錄…') }}</p></div>
     <div v-else class="panel empty-detail">
-      <h1>找不到這筆紀錄</h1>
-      <p>{{ loadError || '此 ID 不在本機資料庫中。' }}</p>
-      <RouterLink class="button button-primary" to="/history">回到歷史紀錄</RouterLink>
+      <h1>{{ $tr('找不到這筆紀錄') }}</h1>
+      <p>{{ $tr((loadError || '此 ID 不在本機資料庫中。')) }}</p>
+      <RouterLink class="button button-primary" to="/history">{{ $tr('回到歷史紀錄') }}</RouterLink>
     </div>
   </section>
 </template>
@@ -74,89 +69,75 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getInspectionById, inspectionItems } from '../services/database'
-import { detectPose } from '../services/ai/poseService.js'
-import { createInspectionRoiSetFromPose } from '../services/ai/roiService.js'
-import RoiOverlay from '../components/inspection/RoiOverlay.vue'
-import { createLegacyInspectionRoiAnnotations, parseInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import { decodeInspectionRecordMetadata } from '../services/demoRecordMetadata'
 import { getInspectionPhotoSource } from '../services/inspectionPhotoStorage'
 import { getInspectionItemStatuses, getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
+import RoiOverlay from '../components/inspection/RoiOverlay.vue'
+import { getFailedInspectionRois, parseInspectionRoiData } from '../utils/inspectionRoiAnnotations.js'
 import '../assets/styles/HistoryDetailView.css'
+import '../assets/styles/RecordDetailLayout.css'
 
 const route = useRoute()
 const entry = ref(null)
 const isLoading = ref(true)
 const imageUnavailable = ref(false)
-const showEvidenceRois = ref(true)
 const loadError = ref('')
-const photoSize = ref({ width: 0, height: 0 })
 const photoSource = ref('')
-const recoveredRoiData = ref(null)
-
+const photoSize = ref({ width: 4, height: 3 })
+const savedRoiData = computed(() => parseInspectionRoiData(entry.value?.roi_json))
+const photoWidth = computed(() => savedRoiData.value?.imageWidth || photoSize.value.width)
+const photoHeight = computed(() => savedRoiData.value?.imageHeight || photoSize.value.height)
+const photoStageStyle = computed(() => ({ '--photo-ratio': photoWidth.value / photoHeight.value }))
 const itemResults = computed(() => {
   if (!entry.value) return []
   const statuses = getInspectionItemStatuses(entry.value)
   const keys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
   const maskScope = recordMetadata.value.maskNoseCoverage?.scope
   const maskLabel = ['mask_presence_and_mouth_coverage', 'mask_present_and_mouth_covered_nose_may_be_exposed'].includes(maskScope) ? '口罩配戴與嘴部遮覆' : '鼻部遮覆'
-  return inspectionItems.map((label, index) => ({ label: keys[index] === 'mask' && maskScope ? `${label}（${maskLabel}）` : label, status: statuses[keys[index]] }))
+  return inspectionItems.map((label, index) => ({ key: keys[index], label: keys[index] === 'mask' && maskScope ? label + '（' + maskLabel + '）' : label, status: statuses[keys[index]] || 'UNKNOWN' }))
 })
+const failedItems = computed(() => itemResults.value.filter(({ status }) => status === 'NG'))
 const overallStatus = computed(() => getOverallInspectionStatus(entry.value || {}))
 const recordMetadata = computed(() => decodeInspectionRecordMetadata(entry.value?.ng_reason))
-const savedRoiData = computed(() => parseInspectionRoiData(entry.value?.roi_json))
-const evidenceRois = computed(() => savedRoiData.value?.rois || recoveredRoiData.value?.rois || [])
-const photoWidth = computed(() => savedRoiData.value?.imageWidth || recoveredRoiData.value?.imageWidth || photoSize.value.width)
-const photoHeight = computed(() => savedRoiData.value?.imageHeight || recoveredRoiData.value?.imageHeight || photoSize.value.height)
-
+const failedRois = computed(() => getFailedInspectionRois(itemResults.value, savedRoiData.value?.rois || []))
+const markedFailedKeys = computed(() => new Set(failedRois.value.flatMap(({ itemKeys = [] }) => itemKeys)))
+const unmarkedFailedItems = computed(() => failedItems.value.filter(({ key }) => !markedFailedKeys.value.has(key)))
 function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定' }
-
+function updatePhotoSize(event) {
+  const image = event.currentTarget
+  if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+    photoSize.value = { width: image.naturalWidth, height: image.naturalHeight }
+  }
+}
+let request = 0
 watch(() => route.params.id, loadEntry, { immediate: true })
-
 async function loadEntry(id) {
+  const current = ++request
   entry.value = null
   photoSource.value = ''
+  photoSize.value = { width: 4, height: 3 }
   imageUnavailable.value = false
-  photoSize.value = { width: 0, height: 0 }
-  recoveredRoiData.value = null
   loadError.value = ''
   isLoading.value = true
   try {
-    entry.value = await getInspectionById(id)
-    if (entry.value?.image_path) {
+    const record = await getInspectionById(id)
+    if (current !== request) return
+    entry.value = record
+    if (record?.image_path) {
       try {
-        photoSource.value = await getInspectionPhotoSource(entry.value.image_path)
+        const source = await getInspectionPhotoSource(record.image_path)
+        if (current === request) photoSource.value = source
       } catch (error) {
+        if (current === request) imageUnavailable.value = true
         console.warn('讀取檢查照片失敗：', error)
-        imageUnavailable.value = true
       }
     }
   } catch (error) {
+    if (current === request) loadError.value = '無法讀取本機資料庫中的檢查紀錄。'
     console.error('讀取單筆檢查紀錄失敗：', error)
-    loadError.value = '無法讀取本機資料庫中的檢查紀錄。'
   } finally {
-    isLoading.value = false
-  }
-}
-
-async function handlePhotoLoad(event) {
-  const image = event.target
-  photoSize.value = { width: image.naturalWidth, height: image.naturalHeight }
-  recoveredRoiData.value = null
-  if (savedRoiData.value || !image.naturalWidth || !image.naturalHeight) return
-
-  const recordId = entry.value?.id
-  const pose = await detectPose(image)
-  if (!pose.detected || !pose.landmarks || entry.value?.id !== recordId) return
-  try {
-    const roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize)
-    const statuses = getInspectionItemStatuses(entry.value)
-    const rois = createLegacyInspectionRoiAnnotations(roiSet, statuses)
-    recoveredRoiData.value = rois.length
-      ? { imageWidth: image.naturalWidth, imageHeight: image.naturalHeight, rois }
-      : null
-  } catch {
-    recoveredRoiData.value = null
+    if (current === request) isLoading.value = false
   }
 }
 </script>

@@ -1,68 +1,69 @@
 <template>
   <svg
     class="detection-overlay"
-    :viewBox="`0 0 ${sourceWidth || 1} ${sourceHeight || 1}`"
+    :viewBox="`0 0 ${rotateClockwise ? sourceHeight : (sourceWidth || 1)} ${rotateClockwise ? sourceWidth : (sourceHeight || 1)}`"
     :preserveAspectRatio="fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'"
     aria-hidden="true"
   >
+    <g :transform="rotateClockwise ? `translate(${sourceHeight} 0) rotate(90)` : undefined">
     <g v-if="layers?.person !== false && position?.personBox" class="detection-overlay__person" :class="personStatusClass">
       <rect v-bind="personBox(position.personBox)" />
       <g v-if="customPersonLabelLayout" class="detection-overlay__person-label">
         <rect :x="customPersonLabelLayout.x" :y="customPersonLabelLayout.y" :width="customPersonLabelLayout.width" :height="customPersonLabelLayout.height" :rx="customPersonLabelLayout.radius" />
-        <text :x="customPersonLabelLayout.textX" :y="customPersonLabelLayout.textY" :style="{ fontSize: `${customPersonLabelLayout.fontSize}px` }">{{ personLabel }}</text>
+        <text :x="customPersonLabelLayout.textX" :y="customPersonLabelLayout.textY" :style="{ fontSize: `${customPersonLabelLayout.fontSize}px` }">{{ $tr((personLabel)) }}</text>
       </g>
-      <text v-else-if="showPersonLabel" :x="personBox(position.personBox).x + 4" :y="personBox(position.personBox).y + 16">人物 YOLO {{ confidence(position.personBox.confidence) }}</text>
+      <text v-else-if="showPersonLabel" :x="personBox(position.personBox).x + 4" :y="personBox(position.personBox).y + 16">{{ $tr("人物 YOLO") }} {{ $tr((confidence(position.personBox.confidence))) }}</text>
     </g>
     <g v-else-if="layers?.person !== false && position?.personDetections?.length" class="detection-overlay__person" :class="personStatusClass">
       <g v-for="(person, index) in position.personDetections" :key="`live-person-${index}`">
         <rect v-bind="personBox(person)" />
-        <text v-if="showPersonLabel" :x="personBox(person).x + 4" :y="personBox(person).y + 16">人物 YOLO {{ confidence(person.confidence) }}</text>
+        <text v-if="showPersonLabel" :x="personBox(person).x + 4" :y="personBox(person).y + 16">{{ $tr("人物 YOLO") }} {{ $tr((confidence(person.confidence))) }}</text>
       </g>
     </g>
     <g v-if="layers?.person !== false && comparison?.personDetection?.detections?.length" class="detection-overlay__person" :class="personStatusClass">
       <g v-for="(person, index) in comparison.personDetection.detections" :key="`person-${index}`">
         <rect v-bind="box(person)" />
-        <text v-if="showPersonLabel" :x="box(person).x + 4" :y="box(person).y + 16">照片 Person {{ confidence(person.confidence) }}</text>
+        <text v-if="showPersonLabel" :x="box(person).x + 4" :y="box(person).y + 16">{{ $tr("照片 Person") }} {{ $tr((confidence(person.confidence))) }}</text>
       </g>
     </g>
     <g v-if="layers?.baseline !== false" v-for="roi in baselineRois" :key="`baseline-${roi.id}`" class="detection-overlay__baseline">
       <rect :x="(roi.analysisBounds?.x ?? roi.x) * sourceWidth" :y="(roi.analysisBounds?.y ?? roi.y) * sourceHeight" :width="(roi.analysisBounds?.width ?? roi.width) * sourceWidth" :height="(roi.analysisBounds?.height ?? roi.height) * sourceHeight" />
-      <text :x="(roi.analysisBounds?.x ?? roi.x) * sourceWidth + 3" :y="(roi.analysisBounds?.y ?? roi.y) * sourceHeight + 14">校正前 {{ roi.label || roi.id }}</text>
+      <text :x="(roi.analysisBounds?.x ?? roi.x) * sourceWidth + 3" :y="(roi.analysisBounds?.y ?? roi.y) * sourceHeight + 14">{{ $tr("校正前") }} {{ $tr((roi.label || roi.id)) }}</text>
     </g>
     <g v-if="layers?.legacy !== false" v-for="roi in legacyRois" :key="`legacy-${roi.id}`" class="detection-overlay__legacy">
       <rect :x="roi.x * sourceWidth" :y="roi.y * sourceHeight" :width="roi.width * sourceWidth" :height="roi.height * sourceHeight" />
-      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">A 舊 ROI {{ roi.label || roi.id }}</text>
+      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">{{ $tr("A 舊 ROI") }} {{ $tr((roi.label || roi.id)) }}</text>
     </g>
     <g v-if="layers?.shoeAnalysis !== false" v-for="(roi, id) in comparison?.existingShoeAnalysisRois || {}" :key="`shoe-analysis-${id}`" class="detection-overlay__shoe-analysis">
       <rect v-if="roi" :x="roi.x * sourceWidth" :y="roi.y * sourceHeight" :width="roi.width * sourceWidth" :height="roi.height * sourceHeight" />
-      <text v-if="roi" :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">既有鞋分析 ROI {{ id }}</text>
+      <text v-if="roi" :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">{{ $tr("既有鞋分析 ROI") }} {{ $tr((id)) }}</text>
     </g>
     <g v-if="layers?.candidates !== false" v-for="roi in visibleCandidateRois" :key="`candidate-${roi.id}`" class="detection-overlay__candidate" :class="candidateClass(roi)">
       <rect v-if="roi.calibrationTarget && roi.analysisBounds" :x="roi.analysisBounds.x * sourceWidth" :y="roi.analysisBounds.y * sourceHeight" :width="roi.analysisBounds.width * sourceWidth" :height="roi.analysisBounds.height * sourceHeight" />
       <polygon v-else-if="roi.polygon?.length" :points="roi.polygon.map(({ x, y }) => `${x},${y}`).join(' ')" />
       <rect v-else-if="roi.analysisBounds" :x="roi.analysisBounds.x * sourceWidth" :y="roi.analysisBounds.y * sourceHeight" :width="roi.analysisBounds.width * sourceWidth" :height="roi.analysisBounds.height * sourceHeight" />
-      <text v-if="roi.analysisBounds" :x="roi.analysisBounds.x * sourceWidth + 3" :y="roi.analysisBounds.y * sourceHeight + 14">{{ roi.overlayLabel || (roi.calibrationTarget ? '校正候選' : 'B/C 候選') }} {{ roi.label || roi.id }}</text>
+      <text v-if="roi.analysisBounds" :x="roi.analysisBounds.x * sourceWidth + 3" :y="roi.analysisBounds.y * sourceHeight + 14">{{ $tr((roi.overlayLabel || (roi.calibrationTarget ? '校正候選' : 'B/C 候選'))) }} {{ $tr((roi.label || roi.id)) }}</text>
     </g>
     <g v-if="layers?.manualTargets !== false && manualTargets?.length" v-for="roi in manualTargets" :key="`manual-target-${roi.id}`" class="detection-overlay__manual-target">
       <rect :x="roi.x * sourceWidth" :y="roi.y * sourceHeight" :width="roi.width * sourceWidth" :height="roi.height * sourceHeight" />
-      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">人工目標 {{ roi.label }}</text>
+      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">{{ $tr("人工目標") }} {{ $tr((roi.label)) }}</text>
     </g>
     <g v-if="layers?.shoeDetection !== false" v-for="(detection, index) in comparison?.shoeDetection?.detections || []" :key="`shoe-detection-${index}`" class="detection-overlay__shoe-detection">
       <rect v-bind="box(detection)" />
-      <text :x="detection.x + 3" :y="Math.max(14, detection.y - 4)">鞋類 YOLO {{ confidence(detection.confidence) }}</text>
+      <text :x="detection.x + 3" :y="Math.max(14, detection.y - 4)">{{ $tr("鞋類 YOLO") }} {{ $tr((confidence(detection.confidence))) }}</text>
     </g>
     <g v-if="layers?.fused !== false" v-for="(roi, id) in fusedRois" :key="`fused-${id}`" class="detection-overlay__fused">
       <rect v-bind="box(roi)" />
-      <text :x="roi.x + 3" :y="Math.max(14, roi.y - 4)">C 融合 ROI {{ id }}</text>
+      <text :x="roi.x + 3" :y="Math.max(14, roi.y - 4)">{{ $tr("C 融合 ROI") }} {{ $tr((id)) }}</text>
     </g>
     <g v-if="layers?.legacy === undefined" v-for="roi in roiEntries" :key="`roi-${roi.id}`" class="detection-overlay__roi">
       <rect :x="roi.x * sourceWidth" :y="roi.y * sourceHeight" :width="roi.width * sourceWidth" :height="roi.height * sourceHeight" />
-      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">ROI {{ roi.label || roi.id }}</text>
+      <text :x="roi.x * sourceWidth + 3" :y="roi.y * sourceHeight + 14">ROI {{ $tr((roi.label || roi.id)) }}</text>
     </g>
     <g v-if="layers?.ppe !== false" v-for="(detection, index) in detections" :key="`${detection.classId}-${index}`" class="detection-overlay__ppe">
       <rect v-bind="box(detection)" />
       <text :class="{ 'detection-overlay__ppe-warning': associationWarning(index) }" :x="box(detection).x + 3" :y="Math.max(14, box(detection).y - 4)">
-        {{ detection.className }} {{ confidence(detection.confidence) }}{{ associationLabel(index) }}
+        {{ $tr((detection.className)) }} {{ $tr((confidence(detection.confidence))) }}{{ $tr((associationLabel(index))) }}
       </text>
     </g>
     <g v-if="layers?.pose !== false && pose?.landmarks" class="detection-overlay__pose">
@@ -70,9 +71,10 @@
       <template v-for="(entry, name) in pose.landmarks" :key="name">
         <circle v-if="visible(entry)" :cx="point(entry).x" :cy="point(entry).y" r="4" />
         <text v-if="layers?.landmarkDetails && inspectionPointIds[name] !== undefined && entry" :x="point(entry).x + 5" :y="point(entry).y - 5">
-          {{ landmarkDetail(name, entry) }}
+          {{ $tr((landmarkDetail(name, entry))) }}
         </text>
       </template>
+    </g>
     </g>
   </svg>
 </template>
@@ -95,6 +97,7 @@ const props = defineProps({
   manualTargets: { type: Array, default: () => [] },
   layers: { type: Object, default: null },
   mirrored: { type: Boolean, default: false },
+  rotateClockwise: { type: Boolean, default: false },
   fit: { type: String, default: 'contain' },
   personStatus: { type: String, default: 'debug' },
   showPersonLabel: { type: Boolean, default: true },
