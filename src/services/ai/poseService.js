@@ -75,12 +75,29 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
     const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm`, document.baseURI).toString()
     const modelAssetPath = new URL(`${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`, document.baseURI).toString()
     const wasmFileset = await FilesetResolver.forVisionTasks(wasmRoot)
-    const landmarker = await PoseLandmarker.createFromOptions(wasmFileset, {
+    const createLandmarker = (fileset) => PoseLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath, delegate: 'CPU' },
       runningMode: 'IMAGE',
       numPoses: maxPoses,
       outputSegmentationMasks: includeSegmentationMasks,
     })
+    let landmarker
+    try {
+      landmarker = await createLandmarker(wasmFileset)
+    } catch (primaryError) {
+      const noSimdLoader = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm/vision_wasm_nosimd_internal.js`, document.baseURI).toString()
+      if (wasmFileset.wasmLoaderPath === noSimdLoader) throw primaryError
+
+      const noSimdFileset = {
+        wasmLoaderPath: noSimdLoader,
+        wasmBinaryPath: new URL(`${import.meta.env.BASE_URL}mediapipe/wasm/vision_wasm_nosimd_internal.wasm`, document.baseURI).toString(),
+      }
+      try {
+        landmarker = await createLandmarker(noSimdFileset)
+      } catch (fallbackError) {
+        throw new Error(`SIMD 初始化失敗：${primaryError?.message || primaryError}；非 SIMD 後備也失敗：${fallbackError?.message || fallbackError}`)
+      }
+    }
     poseLandmarker = landmarker
     poseSegmentationEnabled = includeSegmentationMasks
     activeNumPoses = maxPoses

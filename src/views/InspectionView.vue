@@ -292,6 +292,10 @@
           <div v-if="modelPreparation !== 'ready'" role="status" aria-live="polite">
             {{ $tr((modelPreparation === 'error' ? '模型準備失敗，請重試' : '正在準備辨識模型，完成後即可拍照')) }}
             <button v-if="modelPreparation === 'error'" type="button" class="action-button" @click="prepareInspectionModels">{{ $tr("重新載入") }}</button>
+            <details v-if="modelPreparation === 'error'" class="model-error-details">
+              <summary>{{ $tr("查看錯誤資訊") }}</summary>
+              <small>{{ $tr((modelPreparationDetail)) }}</small>
+            </details>
           </div>
           <template v-if="cameraStream">
             <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching || cameraCountdown !== null" @click="captureCameraPhoto">
