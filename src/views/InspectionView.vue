@@ -638,7 +638,7 @@ import { createCalibratedPoseCandidates } from '../services/ai/roiCalibrationSer
 import { getRoiCalibrationTargets } from '../config/roiCalibrationTargets.js'
 import { applyShoeRoiModeToCandidates, measureShoeRoiMode } from '../services/ai/shoeRoiModeService.js'
 import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION_OVERLAY_MODES } from '../config/inspectionOverlayModes.js'
-import { buildDebugJudgmentItems, buildDebugJudgmentRois } from '../config/debugJudgmentRegions.js'
+import { DEBUG_JUDGMENT_ITEM_DEFINITIONS, buildDebugJudgmentItems, buildDebugJudgmentRois } from '../config/debugJudgmentRegions.js'
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
 import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
@@ -650,7 +650,7 @@ import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays
 import '../assets/styles/InspectionView.css'
 import '../assets/styles/InspectionCameraTheme.css'
 
-const itemKeys = ['hood', 'mask', 'suit', 'gloves', 'shoes']
+const itemKeys = DEBUG_JUDGMENT_ITEM_DEFINITIONS.map(({ key }) => key)
 const cameraAccess = registerPlugin('CameraAccess')
 const nativeInspectionCamera = registerPlugin('NativeInspectionCamera')
 const nativeCameraActive = ref(false)
@@ -932,7 +932,11 @@ const analysisOverlayRois = computed(() => {
     .map((roi) => ({ ...roi, label: fallbackRoiLabels[roi.id] }))
 })
 const debugItemStatuses = computed(() => Object.fromEntries(itemKeys.map((key) => [key, itemStatus(key)])))
-const debugPartRois = computed(() => buildDebugJudgmentRois(analysisOverlayRois.value, debugItemStatuses.value))
+const debugPartRois = computed(() => buildDebugJudgmentRois(
+  analysisOverlayRois.value,
+  debugItemStatuses.value,
+  inspectionResult.value?.regions || {},
+))
 const debugPartItems = computed(() => buildDebugJudgmentItems(debugItemStatuses.value, debugPartRois.value))
 const debugCompletedCount = computed(() => debugPartItems.value.filter((item) => item.completed).length)
 const debugSelectedItemKey = ref('suit')
@@ -1100,7 +1104,7 @@ const resultCountLabel = computed(() => {
   }
   const parts = []
   if (resultCounts.value.ng) parts.push(`${resultCounts.value.ng} 項未通過`)
-  if (resultCounts.value.unknown) parts.push(`${resultCounts.value.unknown} 項需要確認`)
+  if (resultCounts.value.unknown) parts.push(`${resultCounts.value.unknown} 項待複核`)
   return parts.join(' · ') || '檢查結果需要確認'
 })
 const resultIcon = computed(() => {
@@ -1113,7 +1117,7 @@ const resultTitle = computed(() => {
   if (inspectionState.value === 'analyzing') return '分析中'
   if (inspectionState.value !== 'result') return '待檢查'
   const status = inspectionResult.value.overallStatus || inspectionResult.value.status
-  return status === 'PASS' ? '合格' : status === 'NG' ? '未通過' : '檢查未完成'
+  return status === 'PASS' ? '合格' : status === 'NG' ? '未通過' : '待複核'
 })
 const resultDescription = computed(() => {
   if (inspectionState.value === 'analyzing') return '請稍候'
@@ -1123,7 +1127,7 @@ const resultDescription = computed(() => {
   if (inspectionResult.value.decisionMode === 'teacher_yolo_pose_experiment' && status === 'UNKNOWN') return 'REVIEW · 證據不足或偵測衝突'
   if (status === 'PASS') return 'PASS · 5 項通過'
   if (status === 'NG') return 'NG · 請查看未通過項目'
-  return poseState.value === 'failed' ? '拍攝品質不足，請重新拍攝' : '部分項目目前無法分析'
+  return poseState.value === 'failed' ? '拍攝品質不足，請重新拍攝' : '部分項目需要人工複核'
 })
 const gallerySaveButtonLabel = computed(() => gallerySaveState.value === 'saving'
   ? '儲存中…'
@@ -2355,7 +2359,7 @@ function combineRoiStatuses(...statuses) {
 }
 
 function statusLabel(status) {
-  return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定'
+  return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '待複核'
 }
 
 function formatEvidenceScore(value) {

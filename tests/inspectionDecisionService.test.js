@@ -275,6 +275,8 @@ test('rule engine returns PASS only when all five items pass, NG if any item fai
   assert.equal(applyInspectionRuleEngine({ ...itemStatuses('PASS'), gloves: { status: 'NG' } }).status, 'NG')
   assert.equal(applyInspectionRuleEngine({ ...itemStatuses('PASS'), mask: { status: 'UNKNOWN' } }).status, 'UNKNOWN')
   assert.equal(applyInspectionRuleEngine({}).status, 'UNKNOWN')
+  assert.equal(applyInspectionRuleEngine({ ...itemStatuses('PASS'), mask: { status: 'UNKNOWN' } }).reviewRequired, true)
+  assert.equal(applyInspectionRuleEngine({ ...itemStatuses('PASS'), gloves: { status: 'NG' } }).reviewRequired, false)
 })
 
 test('crossed-arm posture forces a persistable glove NG result', () => {
@@ -314,6 +316,7 @@ test('left and right glove decisions remain independent', async () => {
   assert.equal(result.status, 'NG')
   assert.equal(result.regions.leftHand.status, 'PASS')
   assert.equal(result.regions.rightHand.status, 'NG')
+  assert.equal(result.reviewRequired, false)
 })
 
 test('uses sleeve ROI when pose has no wrist or finger landmarks, even if hand ROI exists', async () => {
@@ -383,6 +386,7 @@ test('missing or invalid foot ROI requires review', async () => {
   assert.equal(result.regions.rightFoot.status, 'UNKNOWN')
   assert.equal(result.regions.rightFoot.reviewRequired, true)
   assert.equal(result.status, 'UNKNOWN')
+  assert.equal(result.reviewRequired, true)
 })
 
 test('an UNKNOWN shoe classifier result remains available for review', async () => {
@@ -403,6 +407,7 @@ test('an UNKNOWN shoe classifier result remains available for review', async () 
   assert.match(result.regions.leftFoot.reason, /信心不足/)
   assert.equal(result.regions.rightFoot.status, 'PASS')
   assert.equal(result.status, 'UNKNOWN')
+  assert.equal(result.reviewRequired, true)
 })
 
 test('FullSuit failure remains diagnostic when upper garment and collar pass', async () => {

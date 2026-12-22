@@ -251,6 +251,8 @@ Debug 判定部位定位|Debug judgment region location|Debug định vị khu v
 比較候選框尚未產生|Comparison candidate boxes have not been generated|Chưa tạo khung ứng viên so sánh
 定位狀態|Location status|Trạng thái định vị
 左右各一框|One box for each hand|Mỗi tay một khung
+左右手各一框|One box per hand|Mỗi tay một khung
+左右腳各一框|One box per foot|Mỗi chân một khung
 部分定位|Partially located|Định vị một phần
 未定位|Not located|Chưa định vị
 定位|Location|Định vị
@@ -261,6 +263,7 @@ ROI 座標|ROI coordinates|Tọa độ ROI
 骨架與校正前後候選框集中在「比較」頁，不與主判定框同時疊圖。|Skeleton and pre/post-calibration candidates are grouped under Compare, separate from the decision regions.|Khung xương và ứng viên trước/sau hiệu chỉnh nằm trong mục So sánh, tách khỏi khung đánh giá chính.
 項完成|items complete|hạng mục hoàn tất
 待複核|Needs review|Cần xem lại
+部分項目需要人工複核|Some items need manual review|Một số mục cần xem lại thủ công
 判定證據|Decision evidence|Bằng chứng đánh giá
 完整判定|Full assessment|Đánh giá đầy đủ
 分析區域|Analysis regions|Vùng phân tích
@@ -357,6 +360,13 @@ export function translateText(value, language) {
   if (!catalog) return value
   if (catalog.has(value)) return catalog.get(value)
   if (!/[\u3400-\u9fff]/u.test(value)) return value
+  const reviewCount = value.match(/^(\d+) 項待複核$/u)
+  if (reviewCount) {
+    const count = Number(reviewCount[1])
+    return language === 'en'
+      ? `${count} ${count === 1 ? 'item needs' : 'items need'} review`
+      : `${count} mục cần xem lại`
+  }
   const itemReason = value.match(/^(頭套|口罩|無塵衣|手套|鞋套)(未符合規範|需要人工確認)$/u)
   if (itemReason) {
     const label = catalog.get(itemReason[1])

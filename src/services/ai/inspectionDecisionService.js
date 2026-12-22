@@ -96,7 +96,7 @@ export function applyInspectionRuleEngine(items) {
     : status === 'UNKNOWN'
       ? '尚有項目無法可靠判定，請勿視為通過。'
       : ''
-  return { status, reason }
+  return { status, reviewRequired: status === 'UNKNOWN', reason }
 }
 
 export function applyPostureNgToInspectionDecision(result, reason) {
@@ -217,6 +217,7 @@ export async function runInspectionDecision({ image, roiSet, landmarks, adapters
     overallStatus: overall.status,
     overallReason: overall.reason,
     passed: overall.status === 'PASS' ? true : overall.status === 'NG' ? false : undefined,
+    reviewRequired: overall.reviewRequired,
     items,
     regions,
     summary: overall.reason,
@@ -380,6 +381,7 @@ function combineRelatedDecisions(decisions, unknownReason) {
       ? decisions.filter(({ status: value }) => value === 'NG').map(({ reason }) => reason).filter(Boolean).join('；') || '有子區域已確認未通過。'
       : status === 'UNKNOWN' ? unknownReason : '',
     roiIds: [...new Set(decisions.flatMap(({ roiIds }) => roiIds))],
+    reviewRequired: status === 'UNKNOWN',
     inferenceMs: decisions.reduce((sum, decision) => sum + (decision.inferenceMs || 0), 0),
     cropMs: decisions.reduce((sum, decision) => sum + (decision.cropMs || 0), 0),
   })
