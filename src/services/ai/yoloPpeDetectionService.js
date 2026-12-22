@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 
 export const YOLO_PPE_MODEL_VERSION = 'ppe-six-yolov8n-a2c1a976'
 export const YOLO_PPE_MODEL_URL = `${import.meta.env?.BASE_URL || '/'}models/ppe-six.onnx`
@@ -119,7 +120,7 @@ async function createSession(modelConfig) {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env.BASE_URL}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
-  ort.env.wasm.proxy = false
+  ort.env.wasm.proxy = shouldProxyWasmInference()
   ort.env.wasm.numThreads = 1
   const response = await fetch(modelConfig.modelUrl, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入 YOLO PPE 模型（HTTP ${response.status}）。`)

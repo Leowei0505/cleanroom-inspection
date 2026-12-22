@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION_OVERLAY_MODES } from '../src/config/inspectionOverlayModes.js'
 
-test('inspection overlays expose three exclusive developer views with parts selected by default', () => {
-  assert.deepEqual(INSPECTION_OVERLAY_MODES.map(({ id }) => id), ['skeleton', 'parts', 'ppe'])
+test('inspection overlays expose judgment regions, skeleton, and comparison views with judgment regions selected first', () => {
+  assert.deepEqual(INSPECTION_OVERLAY_MODES.map(({ id }) => id), ['parts', 'skeleton', 'ppe'])
   assert.equal(DEFAULT_INSPECTION_OVERLAY_MODE, 'parts')
+  assert.equal(INSPECTION_OVERLAY_MODES.find(({ id }) => id === 'parts')?.label, '判定框')
   assert.equal(getInspectionOverlayLayers('skeleton').person, true)
   assert.equal(getInspectionOverlayLayers('skeleton').ppe, false)
   assert.equal(getInspectionOverlayLayers('parts').candidates, false)

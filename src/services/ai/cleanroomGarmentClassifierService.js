@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 
 export const CLEANROOM_GARMENT_MODEL_VERSION = 'cleanroom-garment-resnet18-v2'
 export const CLEANROOM_GARMENT_MODEL_SHA256 = 'cce7b20d5ee6bab696b88903ff982ca847b33b5250c15a408b027255202a0d68'
@@ -90,7 +91,7 @@ async function createSession() {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
-  ort.env.wasm.proxy = true
+  ort.env.wasm.proxy = shouldProxyWasmInference()
   ort.env.wasm.numThreads = 1
   const response = await fetch(MODEL_URL, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入無塵衣模型（HTTP ${response.status}）。`)

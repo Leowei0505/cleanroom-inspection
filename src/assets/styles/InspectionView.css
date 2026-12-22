@@ -173,6 +173,27 @@
   background:transparent;
 }
 
+.camera-photo-review-status {
+  position:absolute;
+  z-index:5;
+  left:50%;
+  bottom:12px;
+  max-width:calc(100% - 24px);
+  margin:0;
+  padding:8px 13px;
+  transform:translateX(-50%);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;
+  background:rgba(20,24,23,.82);
+  color:#fff;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.35;
+  text-align:center;
+  box-shadow:0 3px 14px rgba(0,0,0,.24);
+  pointer-events:none;
+}
+
 .camera-stage--roi-selected .inspection-image-stage,
 .camera-stage--roi-selected .inspection-image-stage .inspection-preview-image {
   max-height:min(28dvh,220px);
@@ -180,6 +201,12 @@
 
 .inspection-camera-video--mirrored {
   transform:scaleX(-1);
+}
+
+.camera-stage--live .inspection-camera-video--rotated {
+  position:absolute;
+  max-width:none;
+  max-height:none;
 }
 
 .inspection-camera-video {
@@ -327,6 +354,25 @@
   pointer-events:none;
 }
 
+.camera-freeze-frame {
+  position:absolute;
+  z-index:2;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center;
+  background:#101513;
+  pointer-events:none;
+}
+
+.camera-photo-review-status--capture {
+  top:50%;
+  bottom:auto;
+  transform:translate(-50%,-50%);
+}
+
 .camera-capture-countdown strong {
   font-size:clamp(72px,12vw,132px);
   line-height:1;
@@ -465,6 +511,15 @@
   color:#526861;
   font-size:12px;
   line-height:1.5;
+}
+
+@media (max-width:640px) {
+  .camera-photo-review-status {
+    bottom:8px;
+    max-width:calc(100% - 16px);
+    padding:7px 10px;
+    font-size:12px;
+  }
 }
 
 .inspection-shoe-roi-mode {

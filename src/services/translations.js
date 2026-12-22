@@ -231,6 +231,36 @@ Debug 檢視|Debug view|Xem gỡ lỗi
 待確認|Review needed|Cần xác nhận
 判定結果|Decision|Kết quả đánh giá
 穿戴判定|PPE assessment|Đánh giá trang phục
+判定檢視|Judgment review|Xem xét phán định
+Debug 判定部位定位|Debug judgment region location|Debug định vị khu vực phán định
+預設只看本次判定裁切，點選項目後再檢視部位細節。|Review the actual crops used for this decision, then select an item for details.|Xem các vùng cắt đã dùng cho lần đánh giá này, sau đó chọn hạng mục để xem chi tiết.
+分析完成|Analysis complete|Phân tích hoàn tất
+正式檢視|Standard view|Chế độ chính thức
+影像檢視模式|Image review mode|Chế độ xem ảnh
+判定框|Decision regions|Khung đánh giá
+骨架|Skeleton|Khung xương
+比較|Compare|So sánh
+預設只顯示實際裁切範圍|Only the actual crop regions are shown by default|Mặc định chỉ hiển thị vùng cắt thực tế
+只顯示人體 Pose 骨架|Show only the body pose skeleton|Chỉ hiển thị khung xương cơ thể
+檢視校正候選與 PPE 比較框|Review calibrated candidates and PPE comparison boxes|Xem các vùng hiệu chỉnh và khung PPE so sánh
+點選照片中的框線或右側項目，可查看對應的實際裁切內容。|Select a box in the photo or an item on the right to view its actual crop.|Chọn khung trên ảnh hoặc hạng mục bên phải để xem vùng cắt thực tế.
+骨架定位資訊僅供 Debug 檢視。|Skeleton location data is for Debug review only.|Dữ liệu định vị khung xương chỉ dùng để xem Debug.
+比較用候選框不影響正式判定結果。|Comparison candidate boxes do not affect the standard decision.|Khung ứng viên so sánh không ảnh hưởng đến kết quả chính thức.
+目前沒有可顯示的判定框|No decision regions are available|Chưa có khung đánh giá để hiển thị
+人體骨架資料尚未產生|Body skeleton data has not been generated|Chưa tạo dữ liệu khung xương cơ thể
+比較候選框尚未產生|Comparison candidate boxes have not been generated|Chưa tạo khung ứng viên so sánh
+定位狀態|Location status|Trạng thái định vị
+左右各一框|One box for each hand|Mỗi tay một khung
+部分定位|Partially located|Định vị một phần
+未定位|Not located|Chưa định vị
+定位|Location|Định vị
+ROI 座標|ROI coordinates|Tọa độ ROI
+本次實際裁切|Actual crop used|Vùng cắt thực tế
+目前選取部位的實際裁切|Actual crop for the selected region|Vùng cắt thực tế của vị trí đã chọn
+選取照片框線查看裁切|Select a photo box to view its crop|Chọn khung trên ảnh để xem vùng cắt
+骨架與校正前後候選框集中在「比較」頁，不與主判定框同時疊圖。|Skeleton and pre/post-calibration candidates are grouped under Compare, separate from the decision regions.|Khung xương và ứng viên trước/sau hiệu chỉnh nằm trong mục So sánh, tách khỏi khung đánh giá chính.
+項完成|items complete|hạng mục hoàn tất
+待複核|Needs review|Cần xem lại
 判定證據|Decision evidence|Bằng chứng đánh giá
 完整判定|Full assessment|Đánh giá đầy đủ
 分析區域|Analysis regions|Vùng phân tích

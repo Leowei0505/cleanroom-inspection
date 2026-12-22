@@ -1,4 +1,19 @@
 /* The camera theme is limited to the inspection route. */
+/* CameraX paints behind the transparent WebView while HTML controls stay interactive. */
+html.native-inspection-camera-preview,
+html.native-inspection-camera-preview body,
+html.native-inspection-camera-preview #app,
+html.native-inspection-camera-preview .app-shell,
+html.native-inspection-camera-preview .app-shell > .app-main,
+html.native-inspection-camera-preview .inspection-view,
+html.native-inspection-camera-preview .inspection-workspace--camera-ui,
+html.native-inspection-camera-preview .inspection-workspace--camera-ui .camera-section,
+html.native-inspection-camera-preview .inspection-workspace--camera-ui .camera-stage--live,
+html.native-inspection-camera-preview .camera-live-frame,
+html.native-inspection-camera-preview .camera-live-content {
+  background: transparent !important;
+}
+html.native-inspection-camera-preview .inspection-camera-video { opacity: 0; }
 .app-shell:has(.inspection-view) > .app-header { display:none; }
 .app-shell:has(.inspection-view) > .app-main {
   max-width:none;

@@ -141,6 +141,20 @@ onBeforeUnmount(() => {
   box-sizing:border-box;
 }
 
+html,
+body,
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, input, select, textarea):focus:not(:focus-visible) {
+  outline: none;
+}
+
 body {
   margin:0;
   min-width:320px;

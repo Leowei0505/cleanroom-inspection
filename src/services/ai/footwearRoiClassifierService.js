@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 import { decideFootwearRoi, FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './footwearRoiClassifierMath.js'
 
 export const FOOTWEAR_ROI_CLASSIFIER_VERSION = 'pose-foot-roi-resnet18-v7'
@@ -72,7 +73,7 @@ async function createSession() {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
-  ort.env.wasm.proxy = true
+  ort.env.wasm.proxy = shouldProxyWasmInference()
   ort.env.wasm.numThreads = 1
   const response = await fetch(MODEL_URL, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入鞋子 ROI 分類模型（HTTP ${response.status}）。`)

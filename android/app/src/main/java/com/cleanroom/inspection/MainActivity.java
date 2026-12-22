@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HistoryRetentionPlugin.class);
         registerPlugin(InspectionOrientationPlugin.class);
+        registerPlugin(CameraAccessPlugin.class);
+        registerPlugin(NativeInspectionCameraPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

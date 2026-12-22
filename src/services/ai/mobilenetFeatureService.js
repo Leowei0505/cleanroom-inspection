@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 import { compareFootPatchFeatures, compareHandPatchFeatures, compareLocalPatchFeatures } from './localPatchComparison.js'
 
 export { compareFootPatchFeatures, compareHandPatchFeatures, compareLocalPatchFeatures }
@@ -41,7 +42,7 @@ async function createSession() {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env?.BASE_URL || '/'}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
-  ort.env.wasm.proxy = false
+  ort.env.wasm.proxy = shouldProxyWasmInference()
   ort.env.wasm.numThreads = 1
   const downloadStart = performance.now()
   const response = await fetch(MOBILENET_MODEL_URL, { cache: 'force-cache' })

@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm'
+import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 import { applyV3Policy } from './precisionV3Policy'
 import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
 import { buildPrecisionFeatureMatrix } from './precisionFeatureMatrix'
@@ -188,7 +189,7 @@ function batchSession(){
     const base=import.meta.env.BASE_URL || '/'
     ort.env.wasm.wasmPaths={mjs:new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs',import.meta.url).href,wasm:base+'onnxruntime/ort-wasm-simd-threaded.wasm'}
     ort.env.wasm.numThreads=1
-    ort.env.wasm.proxy=false
+    ort.env.wasm.proxy=shouldProxyWasmInference()
     batchSessionPromise=ort.InferenceSession.create(base+'models/precision-v4-ppt-test/mobile-batch.onnx',{
       executionProviders:['wasm'],graphOptimizationLevel:'all'
     }).catch(error=>{batchSessionPromise=null;throw error})
@@ -208,6 +209,7 @@ async function session(name){
     const base=import.meta.env.BASE_URL || '/'
     ort.env.wasm.wasmPaths={mjs:new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs',import.meta.url).href,wasm:base+'onnxruntime/ort-wasm-simd-threaded.wasm'}
     ort.env.wasm.numThreads=1
+    ort.env.wasm.proxy=shouldProxyWasmInference()
     sessions.set(name,(async()=>{
       return ort.InferenceSession.create(base+'models/precision-v3/'+name+'.onnx',{executionProviders:['wasm']})
     })().catch(e=>{sessions.delete(name);throw e}))

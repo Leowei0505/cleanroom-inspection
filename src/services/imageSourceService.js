@@ -33,7 +33,7 @@ export async function createCapturedImage(file) {
   if (!file) return null
   validateImageFile(file)
 
-  const preview = await createPreviewData(file, Number.MAX_SAFE_INTEGER, 0.92, {
+  const preview = await createPreviewData(file, 1600, 0.92, {
     sourceOrientation: 'capture-canonical',
     captureRotationApplied: captureTransforms.get(file)?.rotationApplied ?? 0,
     captureMirrorApplied: captureTransforms.get(file)?.mirrorApplied ?? false,
@@ -41,6 +41,7 @@ export async function createCapturedImage(file) {
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
+    analysisSource: preview.sourceImage,
     sourceBlob: file,
     width: preview.width,
     height: preview.height,
@@ -72,8 +73,8 @@ function getTrackFacingMode(stream, fallback) {
 export function getCameraVideoConstraints(facingMode) {
   return {
     facingMode: { ideal: facingMode },
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
     aspectRatio: { ideal: 16 / 9 },
     resizeMode: { ideal: 'none' },
   }
@@ -156,7 +157,7 @@ export function stopCameraPreview(stream, videoElement) {
   }
 }
 
-export async function capturePhoto(videoElement, { mirror = false, zoom = 1, rotate = false } = {}) {
+export async function capturePhoto(videoElement, { mirror = false, zoom = 1, rotate = false, onSnapshot } = {}) {
   const width = videoElement?.videoWidth ?? 0
   const height = videoElement?.videoHeight ?? 0
   if (!width || !height) throw new Error('相機畫面尚未準備好，請稍候再拍。')
@@ -182,7 +183,18 @@ export async function capturePhoto(videoElement, { mirror = false, zoom = 1, rot
   const cropHeight = height / factor
   context.drawImage(videoElement, (width - cropWidth) / 2, (height - cropHeight) / 2,
     cropWidth, cropHeight, 0, 0, width, height)
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  if (typeof onSnapshot === 'function') {
+    const snapshotScale = Math.min(1, 1200 / Math.max(canvas.width, canvas.height))
+    const snapshotCanvas = document.createElement('canvas')
+    snapshotCanvas.width = Math.max(1, Math.round(canvas.width * snapshotScale))
+    snapshotCanvas.height = Math.max(1, Math.round(canvas.height * snapshotScale))
+    const snapshotContext = snapshotCanvas.getContext('2d')
+    if (snapshotContext) {
+      snapshotContext.drawImage(canvas, 0, 0, snapshotCanvas.width, snapshotCanvas.height)
+      onSnapshot(snapshotCanvas.toDataURL('image/jpeg', 0.78))
+    }
+  }
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 1))
   if (!blob) throw new Error('拍攝照片失敗，請再試一次。')
   const file = new File([blob], `inspection-${Date.now()}.jpg`, { type: 'image/jpeg' })
   captureTransforms.set(file, { rotationApplied: rotate ? 90 : 0, mirrorApplied: mirror })
