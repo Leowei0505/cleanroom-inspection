@@ -340,6 +340,27 @@ test('uses sleeve ROI when pose has no wrist or finger landmarks, even if hand R
   assert.equal(result.status, 'PASS')
 })
 
+test('direct YOLO11n hand ROI takes precedence over sleeve fallback when Pose wrist is unavailable', async () => {
+  const roiSet = createTestRoiSet()
+  const handRoi = roiSet.mainRois.find((roi) => roi.id === 'leftHand')
+  handRoi.quality.reasonCode = 'direct_yolo11n_hand_box'
+  let usedRoi = null
+  await analyzeGlove({
+    image: { width: 800, height: 1400 },
+    roiSet,
+    landmarks: { leftWrist: null, leftThumb: null, leftIndex: null, leftPinky: null },
+    adapters: {
+      leftHand: async ({ roi }) => { usedRoi = roi; return { status: 'PASS' } },
+      rightHand: async () => ({ status: 'PASS' }),
+    },
+    cropper: async (sourceImage, roi) => ({
+      image: {}, sourceSize: { width: sourceImage.width, height: sourceImage.height },
+      pixelBounds: getRoiPixelBounds(roi, sourceImage.width, sourceImage.height),
+    }),
+  })
+  assert.equal(usedRoi.quality.reasonCode, 'direct_yolo11n_hand_box')
+})
+
 test('left and right shoe decisions stay independent and NG remains NG alongside other PASS items', async () => {
   const roiSet = createTestRoiSet()
   const result = await runInspectionDecision({

@@ -34,3 +34,7 @@ __pycache__/
 Thumbs.db
 desktop.ini
 public/dev-evaluation/
+
+# Local visual diagnostics contain original inspection photos.
+reports/hand-search-size-evaluation/*.png
+reports/pose-guided-hand-validation/previews/

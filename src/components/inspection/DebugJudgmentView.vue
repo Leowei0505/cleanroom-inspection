@@ -31,6 +31,12 @@
           </div>
           <span class="debug-photo-card__hint">{{ $tr(activeModeHint) }}</span>
         </div>
+        <div v-if="activeMode === 'ppe' && handCandidateState" class="debug-hand-candidate-control">
+          <label><input v-model="showHandCandidates" type="checkbox"> {{ $tr("顯示手部低分候選") }}</label>
+          <span v-if="handCandidateState.status === 'loading'">{{ $tr("低分候選載入中") }}</span>
+          <span v-else-if="handCandidateState.status === 'error'">{{ $tr("低分候選載入失敗") }}</span>
+          <span v-else>{{ $tr("橘色虛線為低分候選，不影響正式判定") }} · 0.03–&lt;0.10 · {{ handCandidateState.candidates.length }}</span>
+        </div>
 
         <div ref="photoViewport" class="debug-photo-viewport">
           <div v-if="imageUrl" class="debug-photo-content" :style="photoContentStyle">
@@ -66,13 +72,29 @@
               :manual-targets="manualTargets"
               :calibration-rois="calibrationRois"
             />
+            <svg
+              v-if="activeMode === 'ppe' && showHandCandidates && handCandidateState?.status === 'ready' && handCandidateState.sourceSize"
+              class="debug-hand-candidate-overlay"
+              :viewBox="`0 0 ${handCandidateState.sourceSize.width} ${handCandidateState.sourceSize.height}`"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <g v-for="(box, index) in handCandidateState.candidates" :key="index">
+                <rect :x="box.x" :y="box.y" :width="box.width" :height="box.height" vector-effect="non-scaling-stroke" />
+                <text
+                  :x="box.x + 3"
+                  :y="Math.max(handCandidateFontSize, box.y - 3)"
+                  :style="{ fontSize: handCandidateFontSize + 'px' }"
+                >{{ $tr(box.side === 'leftHand' ? '左手' : '右手') }} {{ box.confidence.toFixed(2) }}</text>
+              </g>
+            </svg>
             <div v-if="activeMode === 'parts' && !partRois.length" class="debug-photo-empty-state">
               {{ $tr("目前沒有可顯示的判定框") }}
             </div>
             <div v-if="activeMode === 'skeleton' && !pose?.landmarks" class="debug-photo-empty-state">
               {{ $tr("人體骨架資料尚未產生") }}
             </div>
-            <div v-if="activeMode === 'ppe' && !comparison && !calibrationRois.length && !detections.length" class="debug-photo-empty-state">
+            <div v-if="activeMode === 'ppe' && !comparison && !calibrationRois.length && !detections.length && !handCandidateState" class="debug-photo-empty-state">
               {{ $tr("比較候選框尚未產生") }}
             </div>
           </div>
@@ -110,7 +132,13 @@
                 <b>{{ row.index }}</b>
                 <span>{{ $tr(row.label) }}<small v-if="row.note">{{ $tr(row.note) }}</small></span>
               </span>
-              <span class="debug-result-row__location">{{ $tr(row.locationStatus) }}</span>
+              <span class="debug-result-row__location">
+                {{ $tr(row.locationStatus) }}
+                <small v-if="row.key === 'gloves'" class="debug-hand-source-summary">
+                  {{ $tr("左手") }} · {{ $tr(handLocalizationSource('leftHand')) }}<br>
+                  {{ $tr("右手") }} · {{ $tr(handLocalizationSource('rightHand')) }}
+                </small>
+              </span>
               <span class="debug-status-pill" :class="`debug-status-pill--${row.status.toLowerCase()}`">{{ $tr(statusLabel(row.status)) }}</span>
             </button>
           </li>
@@ -132,6 +160,15 @@
             <span class="debug-selection-card__decision" :class="`debug-selection-card__decision--${selectedItem?.status?.toLowerCase() || 'unknown'}`">
               {{ $tr("判定") }} {{ $tr(statusLabel(selectedItem?.status || 'UNKNOWN')) }}
             </span>
+          </div>
+          <div v-if="selectedItem?.key === 'gloves'" class="debug-hand-source-details" :aria-label="$tr('ROI 來源')">
+            <span class="debug-hand-source-details__heading">{{ $tr("ROI 來源") }}</span>
+            <span
+              v-for="hand in handRoiIds"
+              :key="hand.id"
+              class="debug-hand-source-tag"
+              :class="handLocalizationClass(hand.id)"
+            >{{ $tr(hand.label) }} · {{ $tr(handLocalizationSource(hand.id)) }}</span>
           </div>
           <small class="debug-selection-card__coordinates">{{ $tr("ROI 座標") }} · {{ coordinateLabel }}</small>
         </div>
@@ -168,6 +205,8 @@ const props = defineProps({
   imageHeight: { type: Number, default: 1 },
   itemRows: { type: Array, default: () => [] },
   partRois: { type: Array, default: () => [] },
+  handRoiLocalization: { type: Object, default: null },
+  handCandidateState: { type: Object, default: null },
   selectedItem: { type: Object, default: null },
   selectedRoi: { type: Object, default: null },
   selectedRoiPreview: { type: String, default: '' },
@@ -196,7 +235,16 @@ const tabs = [
   { id: 'skeleton', label: '骨架' },
   { id: 'ppe', label: '比較' },
 ]
+const handRoiIds = Object.freeze([
+  { id: 'leftHand', label: '左手' },
+  { id: 'rightHand', label: '右手' },
+])
 const photoViewport = ref(null)
+const showHandCandidates = ref(true)
+const handCandidateFontSize = computed(() => Math.max(12, Math.max(
+  props.handCandidateState?.sourceSize?.width || 1,
+  props.handCandidateState?.sourceSize?.height || 1,
+) * 0.018))
 const photoSize = ref({ width: 0, height: 0 })
 let photoResizeObserver
 
@@ -214,6 +262,21 @@ const activeModeCaption = computed(() => props.activeMode === 'parts'
   : props.activeMode === 'skeleton'
     ? '骨架定位資訊僅供 Debug 檢視。'
     : '比較用候選框不影響正式判定結果。')
+
+function handLocalizationSource(roiId) {
+  if (props.handRoiLocalization?.directRoiIds?.includes(roiId)) return 'YOLO11n 直接定位'
+  if (props.handRoiLocalization?.poseFallbackRoiIds?.includes(roiId)) return 'Pose 備援'
+  if (props.handRoiLocalization?.reviewRoiIds?.includes(roiId)) return '待複核'
+  return '來源未記錄'
+}
+
+function handLocalizationClass(roiId) {
+  return handLocalizationSource(roiId) === 'YOLO11n 直接定位'
+    ? 'debug-hand-source-tag--yolo'
+    : handLocalizationSource(roiId) === 'Pose 備援'
+      ? 'debug-hand-source-tag--pose'
+      : 'debug-hand-source-tag--unknown'
+}
 
 function fitPhoto() {
   const viewport = photoViewport.value

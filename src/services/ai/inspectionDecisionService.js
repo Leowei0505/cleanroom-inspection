@@ -402,6 +402,7 @@ function findGloveRoi(roiSet, id, landmarks) {
   const sleeve = roiSet?.subRois?.[id === 'leftHand' ? 'leftSleeve' : 'rightSleeve']
   const sleeveUsable = sleeve?.status === 'available' && sleeve.roi?.quality?.valid
     && Number(sleeve.roi.quality.qualityScore) >= 0.25 && isUsableRoi(sleeve.roi)
+  if (hand.roi?.quality?.reasonCode === 'direct_yolo11n_hand_box') return hand
   if (landmarks && sleeveUsable && !hasVisibleWrist && !hasVisibleFingers) return sleeve
   if (hand.roi?.quality?.valid && Number(hand.roi.quality.qualityScore) >= 0.25 && isUsableRoi(hand.roi)) return hand
   return sleeveUsable ? sleeve : hand

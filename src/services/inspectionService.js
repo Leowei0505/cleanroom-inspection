@@ -12,6 +12,7 @@ import { cropRoiImage, getRoiPixelBounds } from './ai/roiCropService.js'
 import { classifyMaskMouthCoverageRoi } from './ai/maskNoseCoverageClassifier.js'
 import { classifyHeadwearRoi } from './ai/headwearClassifierService.js'
 import { classifyGloveRoi } from './ai/gloveClassifierService.js'
+import { detectYolo11nHands, replaceHandRoisWithYoloDetections, YOLO11N_HAND_LOCALIZER_VERSION } from './ai/yolo11nHandLocalizationService.js'
 import { classifyFootwearRoiImage } from './ai/footwearRoiClassifierService.js'
 import { FOOTWEAR_ROI_NG_THRESHOLD, FOOTWEAR_ROI_PASS_THRESHOLD } from './ai/footwearRoiClassifierMath.js'
 import { classifyCleanroomGarmentRoi } from './ai/cleanroomGarmentClassifierService.js'
@@ -94,12 +95,41 @@ export async function runInspection(image, roiSet, options = {}) {
   const gloveYoloPromise = footDecisionMethod === FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT
     ? footwearYoloPromise || detectPpeShoes(image)
     : detectPpeShoes(image)
+  const handRoiDetectionPromise = detectYolo11nHands(image)
   let effectiveRoiSet = roiSet
   const points = decisionOptions.landmarks || footwearHybrid?.landmarks
+  let handRoiLocalization = {
+    modelVersion: YOLO11N_HAND_LOCALIZER_VERSION,
+    available: false,
+    directRoiIds: [],
+    poseFallbackRoiIds: ['leftHand', 'rightHand'].filter((id) => {
+      const roi = roiSet?.mainRois?.find((entry) => entry.id === id)
+      return Boolean(roi?.quality?.valid)
+    }),
+    reasonCode: 'hand_model_not_ready',
+    inferenceMs: null,
+    error: null,
+  }
+  try {
+    const handDetection = await handRoiDetectionPromise
+    const localized = replaceHandRoisWithYoloDetections(roiSet, handDetection, points, handDetection.sourceSize)
+    effectiveRoiSet = localized.roiSet || effectiveRoiSet
+    handRoiLocalization = {
+      modelVersion: handDetection.modelVersion || YOLO11N_HAND_LOCALIZER_VERSION,
+      available: Boolean(handDetection.available),
+      directRoiIds: localized.directRoiIds,
+      poseFallbackRoiIds: localized.poseFallbackRoiIds,
+      reasonCode: localized.reasonCode,
+      inferenceMs: handDetection.inferenceMs ?? null,
+      error: handDetection.error || null,
+    }
+  } catch (error) {
+    handRoiLocalization = { ...handRoiLocalization, reasonCode: 'hand_localization_failed_pose_fallback', error: error?.message || String(error) }
+  }
   if (points && needsFootRecovery(roiSet)) {
     const width = image?.naturalWidth || image?.videoWidth || image?.width
     const height = image?.naturalHeight || image?.videoHeight || image?.height
-    effectiveRoiSet = recoverPoseFeet(roiSet, points, width, height)
+    effectiveRoiSet = recoverPoseFeet(effectiveRoiSet, points, width, height)
     if (needsFootRecovery(effectiveRoiSet)) {
       try { effectiveRoiSet = recoverShoePixels(effectiveRoiSet, points, image, width, height) }
       catch { /* Canvas may be unavailable. Continue with the detector. */ }
@@ -142,6 +172,7 @@ export async function runInspection(image, roiSet, options = {}) {
   return {
     ...result,
     recoveredRoiSet: effectiveRoiSet !== roiSet ? effectiveRoiSet : null,
+    handRoiLocalization,
     ...(deferPreviews ? {} : await loadInspectionPreviews(image, effectiveRoiSet, points)),
     footDecisionMethod,
     decisionMode: 'demo',

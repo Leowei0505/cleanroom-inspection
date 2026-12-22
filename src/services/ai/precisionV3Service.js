@@ -3,6 +3,8 @@ import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 import { applyV3Policy } from './precisionV3Policy'
 import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
 import { buildPrecisionFeatureMatrix } from './precisionFeatureMatrix'
+import { applyLocalizedHandsToPrecisionBoxes, YOLO11N_HAND_LOCALIZER_VERSION } from './yolo11nHandLocalizationService.js'
+import { applyPoseGuidedHandBoxes, detectPoseGuidedYoloHands, splitPoseHandFallback } from './poseGuidedYoloHandLocalizationService.js'
 
 const parts = {
   '頭套':['cap','fringe','earL','earR'], '口罩':['mask','nose'],
@@ -277,8 +279,16 @@ export function classifyPrecisionV481(image,raw,originalImage=null){
 export function warmPrecisionV481(){
   return loadPrecisionAssets('v481').then(() => batchSession())
 }
-export function classifyPrecisionV482(image,raw,originalImage=null){
-  return classifyPrecision('v4-ppt-test', image, raw, false, 'v482', originalImage)
+export function classifyPrecisionV482(image,raw,originalImage=null,{ handDetectionPromise: suppliedDetection }={}){
+  // Start direct hand localization while V4.8.2 assets are loading. Only the
+  // glove hand crops consume these boxes. Pose remains the fallback per side.
+  const handDetectionPromise = suppliedDetection || detectPoseGuidedYoloHands(image, raw).catch(error => ({
+    available: false,
+    modelVersion: YOLO11N_HAND_LOCALIZER_VERSION,
+    detections: [],
+    error: error?.message || String(error),
+  }))
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v482', originalImage, handDetectionPromise)
 }
 export function warmPrecisionV482(){
   return loadPrecisionAssets('v482').then(() => batchSession())
@@ -398,7 +408,7 @@ export function warmPrecisionV46(){
   return warm46
 }
 
-async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version,originalImage=null){
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version,originalImage=null,handDetectionPromise=null){
   const start=performance.now()
   // Reuse a running warm-up. A failed preload must not block a real inspection.
   if(headVersion==='v451' && warm451) await warm451.catch(()=>{})
@@ -409,7 +419,45 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
   const requiredKeys=precisionRegions(heads,presence)
   const viewKeys=version.startsWith('v4')?[...requiredKeys]:keys
   const cropStart=performance.now()
-  const { views, boxes, width, height }=crops(image,raw,viewKeys,version)
+  const { views, boxes: initialBoxes, width, height }=crops(image,raw,viewKeys,version)
+  let boxes = initialBoxes
+  let handRoiLocalization = null
+  if (headVersion === 'v482') {
+    let detection
+    try {
+      detection = await handDetectionPromise
+    } catch (error) {
+      detection = { available: false, modelVersion: YOLO11N_HAND_LOCALIZER_VERSION, detections: [], error: error?.message || String(error) }
+    }
+    const poseRoiSet = {
+      sourceSize: { width, height },
+      mainRois: [
+        ['leftHand', boxes.wristL],
+        ['rightHand', boxes.wristR],
+      ].map(([id, [left, top, right, bottom]]) => ({
+        id, x: left / width, y: top / height, width: (right - left) / width, height: (bottom - top) / height,
+        quality: { valid: true, qualityScore: 1 },
+      })),
+    }
+    const localized = applyPoseGuidedHandBoxes(poseRoiSet, detection)
+    const fallback = splitPoseHandFallback(localized.poseFallbackRoiIds, raw)
+    boxes = applyLocalizedHandsToPrecisionBoxes(boxes, localized.roiSet, localized.directRoiIds, width, height)
+    for (const roiId of localized.directRoiIds) {
+      const pixelKey = roiId === 'leftHand' ? 'wristL' : 'wristR'
+      views[pixelKey] = patch(image, boxes[pixelKey], pixelKey.endsWith('R'))
+    }
+    handRoiLocalization = {
+      modelVersion: detection?.modelVersion || YOLO11N_HAND_LOCALIZER_VERSION,
+      mode: detection?.mode || 'pose_guided_local_yolo',
+      radiusFactor: detection?.radiusFactor ?? null,
+      available: Boolean(detection?.available),
+      directRoiIds: localized.directRoiIds,
+      ...fallback,
+      reasonCode: localized.reasonCode,
+      inferenceMs: detection?.totalMs ?? detection?.inferenceMs ?? null,
+      error: detection?.error || null,
+    }
+  }
   // Match the shoe training crops to the decoded source, keeping pose and the
   // other four items on the existing preview pipeline.
   if(['v472','v48','v481','v482'].includes(headVersion) && originalImage){
@@ -551,6 +599,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
       if((reliable<2&&!supported)||coverage<.025){items['鞋套']='待確認';break}
     }
   }
+  if (handRoiLocalization?.reviewRoiIds?.length && items['手套'] === '合格') items['手套'] = '待確認'
   items['整體']=Object.values(items).includes('NG')?'NG':Object.values(items).every(x=>x==='合格')?'合格':'待確認'
   const rois=Object.fromEntries(Object.entries(boxes).map(([key,[l,t,r,b]])=>[key,{
     x:l/width,y:t/height,width:(r-l)/width,height:(b-t)/height
@@ -560,5 +609,5 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     ruleAdjusted:items[item] !== (scores[item]>=0?'合格':'NG')
   }]))
   timings.totalMs=performance.now()-start
-  return {items,rois,evidence,ms:timings.totalMs,timings}
+  return {items,rois,evidence,ms:timings.totalMs,timings,...(handRoiLocalization ? {handRoiLocalization} : {})}
 }

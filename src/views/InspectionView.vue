@@ -16,6 +16,8 @@
         :image-height="selectedImage?.height || 1"
         :item-rows="debugPartItems"
         :part-rois="debugPartRois"
+        :hand-roi-localization="inspectionResult?.handRoiLocalization"
+        :hand-candidate-state="handCandidateState"
         :selected-item="debugSelectedItem"
         :selected-roi="debugSelectedPartRoi"
         :selected-roi-preview="selectedRoiPreview"
@@ -604,6 +606,7 @@
 <script setup>
 import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472, classifyPrecisionV48, classifyPrecisionV481, warmPrecisionV481, classifyPrecisionV482, warmPrecisionV482 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { detectPoseGuidedYoloHands } from '../services/ai/poseGuidedYoloHandLocalizationService.js'
 import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
@@ -711,6 +714,7 @@ const debugResultMode = computed(() => debugViewEnabled.value && inspectionState
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
+const handCandidateState = shallowRef(null)
 const inspectionTrial = computed(() => createInspectionTrial(inspectionResult.value))
 const regionCropReviews = computed(() => {
   if (!debugResultMode.value) return []
@@ -815,6 +819,32 @@ const spatialComparison = shallowRef(null)
 const capturedPositioningDiagnostics = shallowRef(null)
 const overlayViewMode = ref(DEFAULT_INSPECTION_OVERLAY_MODE)
 const overlayViewModes = INSPECTION_OVERLAY_MODES
+let handCandidateGeneration = 0
+watch(
+  [debugResultMode, overlayViewMode, selectedImage, poseResult, () => inspectionResult.value?.handRoiLocalization?.mode,
+    () => inspectionResult.value?.handRoiLocalization?.radiusFactor],
+  async ([debug, mode, image, pose, localizationMode, radiusFactor]) => {
+    const generation = ++handCandidateGeneration
+    handCandidateState.value = null
+    if (!debug || mode !== 'ppe' || !image?.drawable || !pose?.rawLandmarks?.length ||
+      localizationMode !== 'pose_guided_local_yolo') return
+    handCandidateState.value = { status: 'loading', candidates: [] }
+    try {
+      const result = await detectPoseGuidedYoloHands(image.drawable, pose.rawLandmarks, {
+        radiusFactor: radiusFactor || 0.65, includeDebugCandidates: true,
+      })
+      if (generation !== handCandidateGeneration) return
+      handCandidateState.value = {
+        status: result.available ? 'ready' : 'error',
+        candidates: result.debugCandidates || [],
+        sourceSize: result.sourceSize,
+      }
+    } catch {
+      if (generation === handCandidateGeneration) handCandidateState.value = { status: 'error', candidates: [] }
+    }
+  },
+)
+onBeforeUnmount(() => { handCandidateGeneration++ })
 const poseOverlayVisiblePointCount = computed(() => {
   const landmarks = poseResult.value?.landmarks
   const points = poseResult.value?.rawLandmarks?.length === 33 ? poseResult.value.rawLandmarks : Object.values(landmarks || {})
@@ -2182,6 +2212,7 @@ async function runFormalInspection() {
     const result = { source: 'ai', items, regions: {},
       ...(isV4 ? { precisionV4: { rois: prediction.rois, evidence: prediction.evidence, timings: prediction.timings } }
         : { precisionV3: { rois: prediction.rois, evidence: prediction.evidence } }),
+      ...(prediction.handRoiLocalization ? { handRoiLocalization: prediction.handRoiLocalization } : {}),
       status: overallStatus, overallStatus,
       passed: overallStatus === 'PASS' ? true : overallStatus === 'NG' ? false : undefined,
       ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,

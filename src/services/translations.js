@@ -257,6 +257,16 @@ Debug 判定部位定位|Debug judgment region location|Debug định vị khu v
 未定位|Not located|Chưa định vị
 定位|Location|Định vị
 ROI 座標|ROI coordinates|Tọa độ ROI
+ROI 來源|ROI source|Nguồn ROI
+YOLO11n 直接定位|Located directly by YOLO11n|Định vị trực tiếp bằng YOLO11n
+顯示手部低分候選|Show low-confidence hand candidates|Hiển thị ứng viên tay có độ tin cậy thấp
+低分候選載入中|Loading low-confidence candidates|Đang tải ứng viên độ tin cậy thấp
+低分候選載入失敗|Could not load low-confidence candidates|Không tải được ứng viên độ tin cậy thấp
+橘色虛線為低分候選，不影響正式判定|Orange dashed boxes are low-confidence candidates and do not affect the decision|Khung nét đứt màu cam là ứng viên độ tin cậy thấp, không ảnh hưởng kết quả
+Pose 備援|Pose fallback|Dự phòng Pose
+來源未記錄|Source not recorded|Chưa ghi nhận nguồn
+左手|Left hand|Tay trái
+右手|Right hand|Tay phải
 本次實際裁切|Actual crop used|Vùng cắt thực tế
 目前選取部位的實際裁切|Actual crop for the selected region|Vùng cắt thực tế của vị trí đã chọn
 選取照片框線查看裁切|Select a photo box to view its crop|Chọn khung trên ảnh để xem vùng cắt

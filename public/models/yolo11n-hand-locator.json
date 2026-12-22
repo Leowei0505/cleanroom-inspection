@@ -1,0 +1,14 @@
+{
+  "modelVersion": "gestify-yolo11n-hagrid-hand-locator-int8-v1",
+  "file": "yolo11n-hand-locator-int8.onnx",
+  "sha256": "a538d8a7ae60046d86159b45bd55f70142a1089dc12651e67f10dab87e00d34e",
+  "architecture": "YOLO11n",
+  "format": "ONNX INT8",
+  "input": [1, 3, 640, 640],
+  "output": [1, 14, 8400],
+  "trainingDomain": "HaGRID hand-gesture images",
+  "purpose": "Generic hand-box localization only. It is not a cleanroom-glove classifier.",
+  "source": "https://github.com/Gestify-ML/yolo/tree/90925633c827788d2445f84da6ac77246ae2ff94/final_models",
+  "license": "MIT",
+  "licenseFile": "yolo11n-hand-locator-LICENSE.txt"
+}
