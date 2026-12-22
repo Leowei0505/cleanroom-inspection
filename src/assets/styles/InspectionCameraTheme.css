@@ -671,6 +671,29 @@ html:has(.inspection-view), body:has(.inspection-view) {
 .inspection-workspace--result .camera-actions { justify-content: flex-start; }
 .inspection-workspace--result .inspection-actions { justify-content: flex-end; }
 .inspection-workspace--result .inspection-actions .decision-persistence-note { margin: 0 auto 0 0; }
+@media (max-height: 800px) and (min-width: 761px) {
+  .inspection-workspace--debug .camera-stage--photo {
+    flex: 0 0 auto;
+    align-self: center;
+    width: min(100%, calc(177.78dvh - 697px));
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .inspection-workspace--debug .camera-stage--photo .inspection-image-stage {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .inspection-workspace--debug .camera-stage--photo .inspection-preview-image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+  }
+}
 @media (max-width: 760px), (pointer: coarse) and (max-height: 600px) {
   .inspection-view .inspection-workspace--result:not(.inspection-workspace--capture) {
     grid-template-columns: minmax(0, 1fr);
