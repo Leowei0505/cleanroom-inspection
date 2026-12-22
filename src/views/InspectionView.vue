@@ -1968,6 +1968,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
+      modelVersion: modelUsed === 'v482' ? 'V4.8.2' : modelUsed === 'v481' ? 'V4.8.1' : modelUsed === 'v48' ? 'V4.8' : modelUsed === 'v472' ? 'V4.7.2' : modelUsed === 'v471' ? 'V4.7.1' : modelUsed === 'v47' ? 'V4.7' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136' : 'V4.5.1',
       classifierMethod: modelUsed === 'v482' ? 'V4.8.2 帽子與手套修正' : modelUsed === 'v481' ? 'V4.8.1 手套修正' : modelUsed === 'v48' ? 'V4.8 解析度強化' : modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
@@ -2267,6 +2268,7 @@ async function confirmInspection() {
     storedPhotoPath = isNativeApp ? await saveInspectionPhoto(image?.sourceBlob) : null
     await insertInspection({
       ...inspectionResult.value,
+      analysisData: inspectionResult.value,
       imagePath: storedPhotoPath || image?.previewUrl || inspectionResult.value.imagePath,
       imageWidth: selectedImage.value?.width,
       imageHeight: selectedImage.value?.height,

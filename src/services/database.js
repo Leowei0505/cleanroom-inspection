@@ -125,6 +125,7 @@ export function initializeDatabase() {
         gloves_status TEXT,
         shoes_status TEXT,
         roi_json TEXT,
+        analysis_json TEXT,
         source_type TEXT NOT NULL DEFAULT 'legacy',
         ng_reason TEXT,
         image_path TEXT,
@@ -177,6 +178,7 @@ async function ensureInspectionStatusColumns(db) {
     ['overall_status', 'TEXT'], ['hood_status', 'TEXT'], ['mask_status', 'TEXT'],
     ['suit_status', 'TEXT'], ['gloves_status', 'TEXT'], ['shoes_status', 'TEXT'],
     ['roi_json', 'TEXT'],
+    ['analysis_json', 'TEXT'],
     ['source_type', "TEXT NOT NULL DEFAULT 'legacy'"],
   ]
   for (const [name, definition] of additions) {
@@ -292,11 +294,12 @@ export async function insertInspection(record) {
   const legacyItemPassed = Object.fromEntries(Object.entries(itemStatuses).map(([key, status]) => [key, status === 'PASS' ? 1 : 0]))
   const sourceType = record.decisionMode === 'demo' ? 'ai_demo' : 'ai'
   const roiJson = serializeInspectionRoiData(record.imageWidth, record.imageHeight, record.roiAnnotations)
+  const analysisJson = serializeInspectionAnalysis(record.analysisData ?? record)
 
   const insert = await db.run(
     `INSERT INTO inspections
-      (inspection_code, operator_id, inspect_time, passed, hood_passed, mask_passed, suit_passed, gloves_passed, shoes_passed, overall_status, hood_status, mask_status, suit_status, gloves_status, shoes_status, roi_json, source_type, ng_reason, image_path, inference_time)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (inspection_code, operator_id, inspect_time, passed, hood_passed, mask_passed, suit_passed, gloves_passed, shoes_passed, overall_status, hood_status, mask_status, suit_status, gloves_status, shoes_status, roi_json, analysis_json, source_type, ng_reason, image_path, inference_time)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       inspectionCode,
       operatorId,
@@ -314,6 +317,7 @@ export async function insertInspection(record) {
       itemStatuses.gloves,
       itemStatuses.shoes,
       roiJson,
+      analysisJson,
       sourceType,
       encodeInspectionRecordMetadata(record),
       record.imagePath ?? null,
@@ -322,6 +326,39 @@ export async function insertInspection(record) {
   )
   await persistWebDatabase()
   return getInspectionById(insert.changes?.lastId)
+}
+
+function serializeInspectionAnalysis(record = {}) {
+  const analysis = {
+    schemaVersion: 1,
+    source: record.source || 'ai',
+    modelVersion: record.modelVersion || null,
+    decisionMode: record.decisionMode || record.method || null,
+    classifierMethod: record.classifierMethod || null,
+    overallStatus: record.overallStatus || record.overall_status || record.status || null,
+    overallReason: record.overallReason || null,
+    items: record.items || null,
+    regions: record.regions || null,
+    precisionV3: record.precisionV3 || null,
+    precisionV4: record.precisionV4 || null,
+    timings: record.timings || null,
+  }
+
+  try {
+    return JSON.stringify(analysis)
+  } catch (error) {
+    console.warn('儲存檢查分析細節失敗，保留判定摘要：', error)
+    return JSON.stringify({
+      schemaVersion: 1,
+      source: analysis.source,
+      modelVersion: analysis.modelVersion,
+      decisionMode: analysis.decisionMode,
+      classifierMethod: analysis.classifierMethod,
+      overallStatus: analysis.overallStatus,
+      overallReason: analysis.overallReason,
+      items: analysis.items,
+    })
+  }
 }
 
 // Backward-compatible alias for callers using the earlier service name.

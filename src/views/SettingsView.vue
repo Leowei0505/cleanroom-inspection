@@ -43,6 +43,24 @@
         </label>
         <p>{{ $tr("到期時會一併刪除歷史紀錄與 App 內照片；相簿副本不受此期限影響。") }}</p>
         <p v-if="retentionStatus" class="settings-feedback" role="status">{{ $tr((retentionStatus)) }}</p>
+
+        <div class="settings-export">
+          <div>
+            <h3>{{ $tr("檢查照片與分析資料") }}</h3>
+            <p>{{ $tr("匯出本機保留的檢查照片、每筆判定 JSON 與辨識耗時 JSON，整理成 ZIP。") }}</p>
+          </div>
+          <button class="action-button action-button--primary" type="button" :disabled="isExporting" @click="exportInspectionData">
+            {{ $tr((isExporting ? '正在整理檢查資料…' : '匯出檢查資料')) }}
+          </button>
+          <p v-if="exportState === 'empty'" class="settings-feedback" role="status">{{ $tr("目前沒有可匯出的檢查紀錄。") }}</p>
+          <p v-else-if="exportState === 'error'" class="settings-export__error" role="alert">{{ $tr("匯出失敗，請確認儲存空間後再試。") }}</p>
+          <p v-else-if="exportSummary" class="settings-feedback" role="status">
+            {{ $tr((exportSummary.status === 'shared' ? '已準備匯出資料' : '檢查資料已下載')) }}
+            · {{ $tr("紀錄") }} {{ $tr((exportSummary.recordCount)) }} {{ $tr("筆") }}
+            · {{ $tr("照片") }} {{ $tr((exportSummary.photoCount)) }} {{ $tr("張") }}
+            <template v-if="exportSummary.missingPhotoCount">· {{ $tr("未附照片") }} {{ $tr((exportSummary.missingPhotoCount)) }} {{ $tr("筆") }}</template>
+          </p>
+        </div>
       </div>
     </section>
 
@@ -121,8 +139,9 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { cleanupExpiredInspections } from '../services/database'
+import { cleanupExpiredInspections, getAllInspections } from '../services/database'
 import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
+import { exportInspectionArchive } from '../services/inspectionExportService.js'
 import '../assets/styles/SettingsView.css'
 import { theme, language } from '../services/displayPreferences.js'
 import { getRelayConnectionSettings, saveRelayConnectionSettings as persistRelayConnectionSettings } from '../services/relayConnectionSettings.js'
@@ -133,6 +152,9 @@ const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HA
 const retentionDays = ref(0)
 const autoSaveGallery = ref(false)
 const retentionStatus = ref('')
+const isExporting = ref(false)
+const exportState = ref('')
+const exportSummary = ref(null)
 const relaySettings = reactive(getRelayConnectionSettings())
 const relayStatus = ref('連線設定尚未儲存。')
 const activeDecisionMethods = [
@@ -180,6 +202,26 @@ function saveRelaySettings() {
         ? '連線資料已儲存在此裝置，尚未連接繼電器。'
         : '已儲存區網模式，請補上 IP 與 PORT 後再設定。'
     : result.error
+}
+
+async function exportInspectionData() {
+  if (isExporting.value) return
+  isExporting.value = true
+  exportState.value = ''
+  exportSummary.value = null
+  try {
+    const result = await exportInspectionArchive({ records: await getAllInspections() })
+    if (result.status === 'empty') {
+      exportState.value = 'empty'
+    } else {
+      exportSummary.value = result
+    }
+  } catch (error) {
+    console.error('匯出檢查資料失敗：', error)
+    exportState.value = 'error'
+  } finally {
+    isExporting.value = false
+  }
 }
 
 </script>

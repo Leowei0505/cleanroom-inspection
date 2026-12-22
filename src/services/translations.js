@@ -44,6 +44,18 @@ PORT 必須是 1 至 65535 的整數。|Port must be an integer from 1 to 65535.
 拍照後自動存入平板相簿|Save captures to the device gallery|Tự lưu ảnh chụp vào thư viện thiết bị
 只儲存相機拍攝的照片，預設關閉。|Only camera captures are saved. Off by default.|Chỉ lưu ảnh chụp từ máy ảnh. Mặc định tắt.
 到期時會一併刪除歷史紀錄與 App 內照片；相簿副本不受此期限影響。|Expired records and in-app photos are deleted together. Gallery copies are retained.|Khi hết hạn, bản ghi và ảnh trong ứng dụng sẽ bị xóa. Bản sao trong thư viện được giữ lại.
+檢查照片與分析資料|Inspection photos and analysis data|Ảnh kiểm tra và dữ liệu phân tích
+匯出本機保留的檢查照片、每筆判定 JSON 與辨識耗時 JSON，整理成 ZIP。|Export locally retained inspection photos, one decision JSON and one timing JSON per record, packaged as a ZIP.|Xuất ảnh kiểm tra được lưu cục bộ, JSON kết quả và JSON thời gian cho từng bản ghi dưới dạng ZIP.
+正在整理檢查資料…|Preparing inspection data…|Đang chuẩn bị dữ liệu kiểm tra…
+匯出檢查資料|Export inspection data|Xuất dữ liệu kiểm tra
+目前沒有可匯出的檢查紀錄。|There are no inspection records to export.|Không có bản ghi kiểm tra để xuất.
+匯出失敗，請確認儲存空間後再試。|Export failed. Check available storage and try again.|Xuất thất bại. Hãy kiểm tra dung lượng lưu trữ rồi thử lại.
+已準備匯出資料|Export package is ready|Gói dữ liệu đã sẵn sàng
+檢查資料已下載|Inspection data downloaded|Dữ liệu kiểm tra đã được tải xuống
+紀錄|Records|Bản ghi
+筆|records|bản ghi
+張|photos|ảnh
+未附照片|Photos unavailable|Ảnh không có sẵn
 最近一次 AI 分析報告|Latest AI analysis report|Báo cáo phân tích AI gần nhất
 準備檔案中…|Preparing file…|Đang chuẩn bị tệp…
 匯出 JSON|Export JSON|Xuất JSON

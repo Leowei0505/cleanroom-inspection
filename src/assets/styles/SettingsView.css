@@ -255,6 +255,55 @@
   color:#287553 !important;
 }
 
+.settings-export {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  align-items:center;
+  gap:10px 18px;
+  margin-top:22px;
+  padding-top:18px;
+  border-top:1px solid var(--line);
+}
+
+.settings-export h3 {
+  margin:0 0 5px;
+  color:var(--text-ui, #385b50);
+  font-size:14px;
+}
+
+.settings-export p {
+  line-height:1.5;
+}
+
+.settings-export > p {
+  grid-column:1 / -1;
+}
+
+.settings-export .action-button {
+  min-height:40px;
+  white-space:nowrap;
+}
+
+.settings-export .action-button:disabled {
+  cursor:progress;
+  opacity:.7;
+}
+
+.settings-export__error {
+  color:#a83731 !important;
+}
+
+@media (max-width: 560px) {
+  .settings-export {
+    grid-template-columns:1fr;
+    align-items:start;
+  }
+
+  .settings-export .action-button {
+    justify-self:start;
+  }
+}
+
 .settings-developer__body {
   width:100%;
   min-width:0;
