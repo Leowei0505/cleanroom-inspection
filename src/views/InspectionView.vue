@@ -28,6 +28,10 @@
               <i aria-hidden="true"></i>{{ $tr((cameraStatus)) }}
             </span>
             <small v-if="debugViewEnabled && poseState === 'failed'" class="pose-debug-reason">{{ $tr("人體定位原因：") }}{{ $tr((poseResult?.reason || 'unknown')) }}</small>
+            <div class="inspection-view-mode" role="group" :aria-label="$tr(&quot;檢查畫面模式&quot;)">
+              <button type="button" :aria-pressed="!debugViewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled }" @click="debugViewEnabled = false">{{ $tr("正式") }}</button>
+              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="debugViewEnabled = true">Debug</button>
+            </div>
           </div>
         </div>
 
@@ -540,6 +544,7 @@
           </select>
         </label>
         <label>{{ $tr("自動儲存照片") }} <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
+        <label><span>{{ $tr("Debug 檢視") }}</span><input v-model="debugViewEnabled" type="checkbox"></label>
         <button class="camera-settings-system-link" type="button" @click="cameraSettingsOpen = false; openSettingsPanel()">{{ $tr("系統設定") }}</button>
         <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">{{ $tr("完成") }}</button>
       </section>
@@ -648,7 +653,7 @@ const teacherRegionNames = {
   leftFoot: '左鞋套', rightFoot: '右鞋套',
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
-const debugViewEnabled = ref(false)
+const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const selectedImage = ref(null)
