@@ -30,8 +30,11 @@ SUPPLEMENT_LABELS = ROOT / 'v47' / 'supplement-ng.json'
 BASE_INDEX = ROOT / 'v46-ppt136-photo-only' / '項目標籤索引-v46-ppt136-photo-only.csv'
 ROI_INDEX = v41.SOURCE / 'ROI裁切索引.csv'
 BASE_HEADS = Path('public/models/precision-v472/heads.json')
-OUTPUT = Path('public/models/precision-v48/heads.json')
-REPORT_DIR = Path('reports/v48-resolution')
+OUTPUT = Path(os.environ.get('V48_OUTPUT', 'public/models/precision-v48/heads.json'))
+REPORT_DIR = Path(os.environ.get('V48_REPORT_DIR', 'reports/v48-resolution'))
+LABEL_OVERRIDES_PATH = Path(os.environ['V48_LABEL_OVERRIDES_PATH']) if os.environ.get('V48_LABEL_OVERRIDES_PATH') else None
+DEPLOY_ITEMS = tuple(filter(None, os.environ.get('V48_DEPLOY_ITEMS', '鞋套').split(',')))
+GLOVE_THRESHOLD_OFFSET = float(os.environ.get('V48_GLOVE_THRESHOLD_OFFSET', '0'))
 VARIANTS = [('720p', .667, 85), ('480p', .445, 65), ('360p', .333, 45)]
 SEED = 20261221
 
@@ -39,6 +42,30 @@ SEED = 20261221
 def read_csv(path: Path) -> list[dict[str, str]]:
     with path.open(encoding='utf-8-sig', newline='') as stream:
         return list(csv.DictReader(stream))
+
+
+def apply_label_overrides(rows: list[dict], path: Path | None) -> list[dict]:
+    """Apply user-reviewed per-item label corrections without editing PPT labels."""
+    if path is None:
+        return []
+    payload = json.loads(path.read_text(encoding='utf-8'))
+    applied = []
+    for correction in payload.get('corrections', []):
+        matches = [row for row in rows if row.get('photo') == correction.get('photo')]
+        if len(matches) != 1:
+            raise ValueError(f"label correction must match exactly one source photo: {correction.get('photo')}")
+        row = matches[0]
+        if correction.get('sourceSha256') and row.get('source_sha256') != correction['sourceSha256']:
+            raise ValueError(f"label correction source hash changed for {correction['photo']}")
+        item = correction['item']
+        previous = row.get('labels', {}).get(item)
+        if previous != correction.get('from'):
+            raise ValueError(f"label correction source changed for {correction['photo']} {item}: {previous!r}")
+        row['labels'][item] = correction['to']
+        applied.append({'photo': correction['photo'], 'item': item,
+                        'from': previous, 'to': correction['to'],
+                        'reason': correction.get('reason', '')})
+    return applied
 
 
 def make_degraded(image: np.ndarray, scale: float, quality: int) -> np.ndarray:
@@ -145,7 +172,7 @@ def tune_resolution(item, rows, features, colors, train_indices, groups):
             accuracy = (tp + tn) / max(1, len(truth))
             pass_recall = tp / max(1, tp + fn)
             ng_recall = tn / max(1, tn + fp)
-            if item == '鞋套':
+            if item in ('鞋套', '手套'):
                 # Keep PASS recall at or above the user's 90% floor, then
                 # prefer the threshold that rejects more NG samples.
                 objective = (ng_recall + .05 * accuracy - .001 * abs(float(threshold))
@@ -162,6 +189,7 @@ def main() -> None:
     v41.configure_parts(v41.PARTS_V41, v41.KEYS_V41)
     rng = np.random.default_rng(SEED)
     base_labels = json.loads(PPT_LABELS.read_text(encoding='utf-8'))
+    applied_overrides = apply_label_overrides(base_labels, LABEL_OVERRIDES_PATH)
     supplement = json.loads(SUPPLEMENT_LABELS.read_text(encoding='utf-8'))
     base_map = {row['照片']: row for row in read_csv(BASE_INDEX)}
     crop_map: dict[str, dict[str, Path]] = {}
@@ -272,6 +300,8 @@ def main() -> None:
         for fold, (train, test) in enumerate(GroupKFold(5).split(indices, labels, groups), 1):
             _, mode, threshold = tune_resolution(
                 item, rows, item_features, item_colors, train, groups)
+            if item == '手套':
+                threshold += GLOVE_THRESHOLD_OFFSET
             model = v41.trainer.train_one(item, rows, item_features, item_colors, train, mode)
             scores = v41.trainer.predict(model, item_features[test, 0], item_colors[test, 0])
             oof_scores[test] = scores
@@ -283,6 +313,8 @@ def main() -> None:
         full_train = np.arange(len(rows))
         _, mode, threshold = tune_resolution(
             item, rows, item_features, item_colors, full_train, groups)
+        if item == '手套':
+            threshold += GLOVE_THRESHOLD_OFFSET
         model = v41.trainer.train_one(item, rows, item_features, item_colors, full_train, mode)
         ks, ratio, weight, bias, local, style = model
         candidate_heads[item] = {
@@ -308,7 +340,7 @@ def main() -> None:
                 'v48_oof': score_stats(labels[selected], candidate_pred[selected]),
                 'deployed_hybrid': score_stats(
                     labels[selected],
-                    (candidate_pred if item == '鞋套' else base_pred)[selected]),
+                    (candidate_pred if item in DEPLOY_ITEMS else base_pred)[selected]),
             }
             for i in np.flatnonzero(selected):
                 predictions.append({
@@ -329,7 +361,10 @@ def main() -> None:
     # Keep the four stable V4.7.2 heads and ship the resolution-trained shoe
     # head only. The other candidate heads did not beat the current baseline.
     deployment_heads = dict(baseline_heads)
-    deployment_heads['鞋套'] = candidate_heads['鞋套']
+    for item in DEPLOY_ITEMS:
+        if item not in candidate_heads:
+            raise ValueError(f'unknown deployment item: {item}')
+        deployment_heads[item] = candidate_heads[item]
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(deployment_heads, ensure_ascii=False, separators=(',', ':')),
                       encoding='utf-8')
@@ -337,7 +372,9 @@ def main() -> None:
         'resolution_variants': [{'condition': n, 'scale': s, 'jpeg_quality': q}
                                 for n, s, q in VARIANTS],
         'samples': len(feature_matrix), 'elapsed_seconds': round(time.perf_counter() - started, 2),
-        'deployment_policy': 'V4.7.2 heads retained for four PPE items; V4.8 resolution-trained head used for shoes.',
+        'deployment_policy': f"V4.7.2 heads retained except for trained items: {', '.join(DEPLOY_ITEMS)}.",
+        'applied_label_overrides': applied_overrides,
+        'threshold_offsets': {'手套': GLOVE_THRESHOLD_OFFSET} if GLOVE_THRESHOLD_OFFSET else {},
         'items': metrics,
         'limitations': [
             'Augmented versions inherit source labels and are grouped with their source capture.',

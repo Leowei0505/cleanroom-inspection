@@ -269,6 +269,12 @@ export function classifyPrecisionV48(image,raw,originalImage=null){
 export function warmPrecisionV48(){
   return loadPrecisionAssets('v48').then(() => batchSession())
 }
+export function classifyPrecisionV481(image,raw,originalImage=null){
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v481', originalImage)
+}
+export function warmPrecisionV481(){
+  return loadPrecisionAssets('v481').then(() => batchSession())
+}
 export function warmPrecisionV47(){
   return loadPrecisionAssets('v47').then(() => batchSession())
 }
@@ -398,7 +404,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
   const { views, boxes, width, height }=crops(image,raw,viewKeys,version)
   // Match the shoe training crops to the decoded source, keeping pose and the
   // other four items on the existing preview pipeline.
-  if(['v472','v48'].includes(headVersion) && originalImage){
+  if(['v472','v48','v481'].includes(headVersion) && originalImage){
     const w=originalImage.naturalWidth || originalImage.width
     const h=originalImage.naturalHeight || originalImage.height
     for(let j=0;j<2;j++){

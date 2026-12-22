@@ -1,0 +1,13 @@
+{
+  "version": "V4.8.1 user-reviewed glove labels",
+  "corrections": [
+    {
+      "photo": "20261202-142236.jpg",
+      "sourceSha256": "b0ef539aa1d29bb7176f357d36ac277f9d0cd508faa70f61c302c0cb55fb0d3d",
+      "item": "手套",
+      "from": "NG",
+      "to": "合格",
+      "reason": "使用者確認此照片雙手穿戴藍色手套，手套項目應判定通過。"
+    }
+  ]
+}
