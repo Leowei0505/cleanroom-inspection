@@ -459,6 +459,14 @@
   box-shadow:0 2px 8px rgba(18,111,92,.16);
 }
 
+.inspection-pose-overlay-guide {
+  flex-basis:100%;
+  padding:2px 4px;
+  color:#526861;
+  font-size:12px;
+  line-height:1.5;
+}
+
 .inspection-shoe-roi-mode {
   flex-basis:100%;
   color:#526861;

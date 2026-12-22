@@ -245,6 +245,10 @@
             <span v-if="showOtherRoiLines"><i class="inspection-roi-legend__calibrated"></i>{{ $tr("青色實線：校正後候選") }}</span>
             <span><i class="inspection-roi-legend__analysis"></i>{{ $tr("紫色虛線：實際 Analysis ROI") }}</span>
           </div>
+          <small v-if="overlayViewMode === 'skeleton'" class="inspection-pose-overlay-guide" role="status">
+            <span v-if="poseResult?.landmarks">{{ $tr("Pose 骨架已載入 ·") }} {{ $tr((poseOverlayVisiblePointCount)) }} {{ $tr("個有效關節點 · 黃線為骨架連線，青點為關節，紅點代表低信心") }}</span>
+            <span v-else>{{ $tr("Pose 骨架尚未產生") }}<template v-if="poseMessage"> · {{ $tr((poseMessage)) }}</template></span>
+          </small>
         </div>
         <section v-if="debugViewEnabled && selectedRoi" class="roi-info-panel" aria-live="polite" :aria-label="$tr(&quot;ROI 區域資訊&quot;)">
           <div class="roi-info-panel__heading">
@@ -762,6 +766,15 @@ const spatialComparison = shallowRef(null)
 const capturedPositioningDiagnostics = shallowRef(null)
 const overlayViewMode = ref(DEFAULT_INSPECTION_OVERLAY_MODE)
 const overlayViewModes = INSPECTION_OVERLAY_MODES
+const poseOverlayVisiblePointCount = computed(() => {
+  const landmarks = poseResult.value?.landmarks
+  const points = poseResult.value?.rawLandmarks?.length === 33 ? poseResult.value.rawLandmarks : Object.values(landmarks || {})
+  return points.filter((point) => Number.isFinite(point?.x)
+    && Number.isFinite(point?.y)
+    && point.x >= 0 && point.x <= 1
+    && point.y >= 0 && point.y <= 1
+    && Number(point.visibility || 0) > POSE_CONFIG.visibilityThreshold).length
+})
 const showOtherRoiLines = ref(false)
 const collarRoiStyle = ref(DEFAULT_COLLAR_ROI_STYLE)
 const collarRoiStyles = COLLAR_ROI_STYLES

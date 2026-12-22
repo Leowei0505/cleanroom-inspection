@@ -1,10 +1,10 @@
 export const INSPECTION_OVERLAY_MODES = Object.freeze([
-  { id: 'skeleton', label: '人體骨架' },
+  { id: 'skeleton', label: 'Pose 人體骨架' },
   { id: 'parts', label: '部位定位' },
   { id: 'ppe', label: 'PPE 融合' },
 ])
 
-export const DEFAULT_INSPECTION_OVERLAY_MODE = 'parts'
+export const DEFAULT_INSPECTION_OVERLAY_MODE = 'skeleton'
 
 export function getInspectionOverlayLayers(mode, showOtherPartsLines = false) {
   return {

@@ -11,18 +11,20 @@
 
 .pose-overlay__skeleton line {
   stroke:#f2c94c;
-  stroke-width:2px;
+  stroke-width:2.8px;
   stroke-linecap:round;
   opacity:.92;
+  filter:drop-shadow(0 0 2px rgba(8,18,16,.95));
 }
 
 .pose-overlay__landmarks circle {
-  fill:#20c997;
-  stroke:#fff;
-  stroke-width:1.5px;
+  fill:#24d9c0;
+  stroke:#10221e;
+  stroke-width:2px;
+  filter:drop-shadow(0 0 1.5px rgba(255,255,255,.9));
 }
 
 .pose-overlay__landmark--low-confidence {
   fill:#f87171 !important;
-  opacity:.55;
+  opacity:.9;
 }
