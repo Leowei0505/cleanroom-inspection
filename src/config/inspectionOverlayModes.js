@@ -4,7 +4,7 @@ export const INSPECTION_OVERLAY_MODES = Object.freeze([
   { id: 'ppe', label: 'PPE 融合' },
 ])
 
-export const DEFAULT_INSPECTION_OVERLAY_MODE = 'skeleton'
+export const DEFAULT_INSPECTION_OVERLAY_MODE = 'parts'
 
 export function getInspectionOverlayLayers(mode, showOtherPartsLines = false) {
   return {
