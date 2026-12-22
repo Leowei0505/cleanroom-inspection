@@ -26,5 +26,15 @@ export default defineConfig({
   },
   build: {
     emptyOutDir: false,
+    rollupOptions: {
+      output: {
+        // ONNX Runtime's WASM proxy worker re-imports import.meta.url. Keep
+        // the runtime in its own browser-safe chunk so the worker never loads
+        // the Vue route module, which requires `document` at module scope.
+        manualChunks(id) {
+          if (id.includes('/node_modules/onnxruntime-web/')) return 'onnxruntime-web'
+        },
+      },
+    },
   },
 })
