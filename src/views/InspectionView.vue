@@ -558,7 +558,7 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472, classifyPrecisionV48, classifyPrecisionV481, warmPrecisionV481 } from '../services/ai/precisionV3Service'
+import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472, classifyPrecisionV48, classifyPrecisionV481, warmPrecisionV481, classifyPrecisionV482, warmPrecisionV482 } from '../services/ai/precisionV3Service'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
@@ -1933,9 +1933,9 @@ async function runFormalInspection() {
     const classifierStart = performance.now()
     const isV4 = true
     const modelUsed = selectedModel.value
-    const classify = modelUsed === 'v481' ? classifyPrecisionV481 : modelUsed === 'v48' ? classifyPrecisionV48 : modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
+    const classify = modelUsed === 'v482' ? classifyPrecisionV482 : modelUsed === 'v481' ? classifyPrecisionV481 : modelUsed === 'v48' ? classifyPrecisionV48 : modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
     const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks,
-      ['v472', 'v48', 'v481'].includes(modelUsed) ? selectedImage.value.analysisSource : null)
+      ['v472', 'v48', 'v481', 'v482'].includes(modelUsed) ? selectedImage.value.analysisSource : null)
     const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
     const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
       const value = prediction.items[name]
@@ -1955,7 +1955,7 @@ async function runFormalInspection() {
       overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
       method: isV4 ? 'precision_v4' : 'precision_v3',
       decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      classifierMethod: modelUsed === 'v481' ? 'V4.8.1 手套修正' : modelUsed === 'v48' ? 'V4.8 解析度強化' : modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
+      classifierMethod: modelUsed === 'v482' ? 'V4.8.2 帽子與手套修正' : modelUsed === 'v481' ? 'V4.8.1 手套修正' : modelUsed === 'v48' ? 'V4.8 解析度強化' : modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
       timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
         [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
         classifierStages: prediction.timings || null } }
@@ -2284,7 +2284,7 @@ async function confirmInspection() {
   }
 }
 
-const selectedModel = ref('v481')
+const selectedModel = ref('v482')
 const modelPreparation = ref('loading')
 const modelPreparationDetail = ref('')
 let preparationPromise = null
@@ -2301,7 +2301,7 @@ function prepareInspectionModels() {
       const result = pose.detect(canvas)
       result.close()
       stage = '穿戴判讀'
-      await warmPrecisionV481()
+      await warmPrecisionV482()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

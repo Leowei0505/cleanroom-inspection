@@ -1,0 +1,15 @@
+{
+  "version": "V4.8.2",
+  "sourcePhoto": "20261202-142236.jpg",
+  "sourcePpt": "V2-實際NG-系統判定合格-1.pptx",
+  "sourceSha256": "b0ef539aa1d29bb7176f357d36ac277f9d0cd508faa70f61c302c0cb55fb0d3d",
+  "latestUserConfirmedLabels": {
+    "頭套": "NG",
+    "手套": "NG"
+  },
+  "preservedConfirmedHeadwearPassPhotos": [
+    "dd6b32d5-8f85-4e0f-a86a-5e884a251abf.jpg",
+    "fb405247-50ea-46ba-9e23-5e0b5cf8aaec.jpg"
+  ],
+  "architectureChanged": false
+}

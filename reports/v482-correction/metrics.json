@@ -1,0 +1,743 @@
+{
+  "resolution_variants": [
+    {
+      "condition": "720p",
+      "scale": 0.667,
+      "jpeg_quality": 85
+    },
+    {
+      "condition": "480p",
+      "scale": 0.445,
+      "jpeg_quality": 65
+    },
+    {
+      "condition": "360p",
+      "scale": 0.333,
+      "jpeg_quality": 45
+    }
+  ],
+  "samples": 412,
+  "elapsed_seconds": 88.49,
+  "deployment_policy": "V4.7.2 heads retained except for trained items: 頭套, 手套.",
+  "applied_label_overrides": [],
+  "threshold_offsets": {
+    "手套": 0.05
+  },
+  "items": {
+    "頭套": {
+      "original": {
+        "baseline": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 0.9895833333333334,
+          "pass_recall": 1.0,
+          "ng_recall": 0.9090909090909091,
+          "pass_false_reject": 0,
+          "ng_false_accept": 1
+        },
+        "v48_oof": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        },
+        "deployed_hybrid": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        }
+      },
+      "720p": {
+        "baseline": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 0.9895833333333334,
+          "pass_recall": 1.0,
+          "ng_recall": 0.9090909090909091,
+          "pass_false_reject": 0,
+          "ng_false_accept": 1
+        },
+        "v48_oof": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        },
+        "deployed_hybrid": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        }
+      },
+      "480p": {
+        "baseline": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 94,
+          "accuracy": 0.9791666666666666,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.9090909090909091,
+          "pass_false_reject": 1,
+          "ng_false_accept": 1
+        },
+        "v48_oof": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        },
+        "deployed_hybrid": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.9583333333333334,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 1,
+          "ng_false_accept": 3
+        }
+      },
+      "360p": {
+        "baseline": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 94,
+          "accuracy": 0.9791666666666666,
+          "pass_recall": 0.9882352941176471,
+          "ng_recall": 0.9090909090909091,
+          "pass_false_reject": 1,
+          "ng_false_accept": 1
+        },
+        "v48_oof": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 91,
+          "accuracy": 0.9479166666666666,
+          "pass_recall": 0.9764705882352941,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 2,
+          "ng_false_accept": 3
+        },
+        "deployed_hybrid": {
+          "n": 96,
+          "pass_n": 85,
+          "ng_n": 11,
+          "correct": 91,
+          "accuracy": 0.9479166666666666,
+          "pass_recall": 0.9764705882352941,
+          "ng_recall": 0.7272727272727273,
+          "pass_false_reject": 2,
+          "ng_false_accept": 3
+        }
+      }
+    },
+    "口罩": {
+      "original": {
+        "baseline": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "deployed_hybrid": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "720p": {
+        "baseline": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "deployed_hybrid": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "480p": {
+        "baseline": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "deployed_hybrid": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "360p": {
+        "baseline": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "deployed_hybrid": {
+          "n": 94,
+          "pass_n": 84,
+          "ng_n": 10,
+          "correct": 94,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      }
+    },
+    "手套": {
+      "original": {
+        "baseline": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 101,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        }
+      },
+      "720p": {
+        "baseline": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 101,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        }
+      },
+      "480p": {
+        "baseline": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 101,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 99,
+          "accuracy": 0.9801980198019802,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        }
+      },
+      "360p": {
+        "baseline": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 101,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 98,
+          "accuracy": 0.9702970297029703,
+          "pass_recall": 0.9879518072289156,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 1,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 101,
+          "pass_n": 83,
+          "ng_n": 18,
+          "correct": 98,
+          "accuracy": 0.9702970297029703,
+          "pass_recall": 0.9879518072289156,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 1,
+          "ng_false_accept": 2
+        }
+      }
+    },
+    "鞋套": {
+      "original": {
+        "baseline": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 93,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 92,
+          "accuracy": 0.989247311827957,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 1
+        },
+        "deployed_hybrid": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 93,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "720p": {
+        "baseline": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 82,
+          "accuracy": 0.8817204301075269,
+          "pass_recall": 0.8690476190476191,
+          "ng_recall": 1.0,
+          "pass_false_reject": 11,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 92,
+          "accuracy": 0.989247311827957,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 1
+        },
+        "deployed_hybrid": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 82,
+          "accuracy": 0.8817204301075269,
+          "pass_recall": 0.8690476190476191,
+          "ng_recall": 1.0,
+          "pass_false_reject": 11,
+          "ng_false_accept": 0
+        }
+      },
+      "480p": {
+        "baseline": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 34,
+          "accuracy": 0.3655913978494624,
+          "pass_recall": 0.2976190476190476,
+          "ng_recall": 1.0,
+          "pass_false_reject": 59,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 92,
+          "accuracy": 0.989247311827957,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 0,
+          "ng_false_accept": 1
+        },
+        "deployed_hybrid": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 34,
+          "accuracy": 0.3655913978494624,
+          "pass_recall": 0.2976190476190476,
+          "ng_recall": 1.0,
+          "pass_false_reject": 59,
+          "ng_false_accept": 0
+        }
+      },
+      "360p": {
+        "baseline": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 12,
+          "accuracy": 0.12903225806451613,
+          "pass_recall": 0.03571428571428571,
+          "ng_recall": 1.0,
+          "pass_false_reject": 81,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 90,
+          "accuracy": 0.967741935483871,
+          "pass_recall": 0.9761904761904762,
+          "ng_recall": 0.8888888888888888,
+          "pass_false_reject": 2,
+          "ng_false_accept": 1
+        },
+        "deployed_hybrid": {
+          "n": 93,
+          "pass_n": 84,
+          "ng_n": 9,
+          "correct": 12,
+          "accuracy": 0.12903225806451613,
+          "pass_recall": 0.03571428571428571,
+          "ng_recall": 1.0,
+          "pass_false_reject": 81,
+          "ng_false_accept": 0
+        }
+      }
+    },
+    "無塵衣": {
+      "original": {
+        "baseline": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 93,
+          "accuracy": 0.9789473684210527,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8181818181818182,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "720p": {
+        "baseline": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 93,
+          "accuracy": 0.9789473684210527,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8181818181818182,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "480p": {
+        "baseline": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 93,
+          "accuracy": 0.9789473684210527,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8181818181818182,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 95,
+          "accuracy": 1.0,
+          "pass_recall": 1.0,
+          "ng_recall": 1.0,
+          "pass_false_reject": 0,
+          "ng_false_accept": 0
+        }
+      },
+      "360p": {
+        "baseline": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.968421052631579,
+          "pass_recall": 0.9642857142857143,
+          "ng_recall": 1.0,
+          "pass_false_reject": 3,
+          "ng_false_accept": 0
+        },
+        "v48_oof": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 93,
+          "accuracy": 0.9789473684210527,
+          "pass_recall": 1.0,
+          "ng_recall": 0.8181818181818182,
+          "pass_false_reject": 0,
+          "ng_false_accept": 2
+        },
+        "deployed_hybrid": {
+          "n": 95,
+          "pass_n": 84,
+          "ng_n": 11,
+          "correct": 92,
+          "accuracy": 0.968421052631579,
+          "pass_recall": 0.9642857142857143,
+          "ng_recall": 1.0,
+          "pass_false_reject": 3,
+          "ng_false_accept": 0
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Augmented versions inherit source labels and are grouped with their source capture.",
+    "The resolution degradation is synthetic. Real-device and screen-photo validation remains required.",
+    "Group CV is not an independent external-device test."
+  ]
+}
