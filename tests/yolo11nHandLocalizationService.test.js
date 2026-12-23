@@ -89,6 +89,42 @@ test('direct hand detections replace both Pose hand ROIs and keep every view syn
   assert.equal(roiSet.mainRois[0].quality.reasonCode, 'pose_roi')
 })
 
+test('full-frame detections can be paired to Pose sides without using Pose as the detector search crop', () => {
+  const raw = Array(33).fill(null)
+  raw[11] = { x: 0.4, y: 0.2, visibility: 1 }
+  raw[12] = { x: 0.6, y: 0.2, visibility: 1 }
+  raw[15] = { x: 0.25, y: 0.35, visibility: 1 }
+  raw[16] = { x: 0.75, y: 0.35, visibility: 1 }
+  const result = replaceHandRoisWithYoloDetections(makeRoiSet(), {
+    available: true,
+    sourceSize: { width: 640, height: 640 },
+    detections: [
+      { x: 128, y: 190, width: 64, height: 70, confidence: 0.85 },
+      { x: 448, y: 190, width: 64, height: 70, confidence: 0.8 },
+    ],
+  }, raw)
+  assert.deepEqual(result.directRoiIds, ['leftHand', 'rightHand'])
+  assert.deepEqual(result.poseFallbackRoiIds, [])
+})
+
+test('full-frame detection keeps the V4.8.2 Pose ROI only for a side with no YOLO match', () => {
+  const raw = Array(33).fill(null)
+  raw[11] = { x: 0.4, y: 0.2, visibility: 1 }
+  raw[12] = { x: 0.6, y: 0.2, visibility: 1 }
+  raw[15] = { x: 0.25, y: 0.35, visibility: 1 }
+  raw[16] = { x: 0.75, y: 0.35, visibility: 1 }
+  const poseRoiSet = makeRoiSet()
+  const fallbackRightRoi = poseRoiSet.mainRois[1]
+  const result = replaceHandRoisWithYoloDetections(poseRoiSet, {
+    available: true,
+    sourceSize: { width: 640, height: 640 },
+    detections: [{ x: 128, y: 190, width: 64, height: 70, confidence: 0.85 }],
+  }, raw)
+  assert.deepEqual(result.directRoiIds, ['leftHand'])
+  assert.deepEqual(result.poseFallbackRoiIds, ['rightHand'])
+  assert.equal(result.roiSet.mainRois.find((roi) => roi.id === 'rightHand'), fallbackRightRoi)
+})
+
 test('a missing side keeps its Pose ROI while the detected side uses a direct box', () => {
   const result = replaceHandRoisWithYoloDetections(makeRoiSet(), {
     available: true,
@@ -130,3 +166,4 @@ test('an unavailable hand model preserves both existing Pose ROIs', () => {
   assert.deepEqual(result.directRoiIds, [])
   assert.deepEqual(result.poseFallbackRoiIds, ['leftHand', 'rightHand'])
 })
+

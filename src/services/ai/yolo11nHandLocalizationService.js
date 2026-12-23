@@ -56,7 +56,7 @@ export function replaceHandRoisWithYoloDetections(roiSet, detection, landmarks, 
   const shoulderWidth = estimateShoulderWidth(landmarks)
   const wristCandidates = HAND_ROI_IDS.flatMap((id) => {
     const side = id === 'leftHand' ? 'left' : 'right'
-    const wrist = landmarks?.[`${side}Wrist`]
+    const wrist = getPosePoint(landmarks, `${side}Wrist`)
     if (!isVisiblePoint(wrist) || !Number.isFinite(shoulderWidth) || shoulderWidth <= 0) return []
     return detection.detections.map((hand, index) => {
       const roi = normalizeDetection(hand, sourceSize, id)
@@ -167,10 +167,16 @@ function findRoi(roiSet, id) {
 }
 
 function estimateShoulderWidth(landmarks) {
-  const left = landmarks?.leftShoulder
-  const right = landmarks?.rightShoulder
+  const left = getPosePoint(landmarks, 'leftShoulder')
+  const right = getPosePoint(landmarks, 'rightShoulder')
   if (!isVisiblePoint(left) || !isVisiblePoint(right)) return null
   return Math.hypot(left.x - right.x, left.y - right.y)
+}
+
+function getPosePoint(landmarks, key) {
+  if (!Array.isArray(landmarks)) return landmarks?.[key]
+  const indices = { leftShoulder: 11, rightShoulder: 12, leftWrist: 15, rightWrist: 16 }
+  return landmarks[indices[key]] || null
 }
 
 function pointToRoiDistance(point, roi) {
@@ -220,3 +226,4 @@ function intersectionOverUnion(a, b) {
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
 }
+

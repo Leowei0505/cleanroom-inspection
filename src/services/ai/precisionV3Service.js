@@ -3,7 +3,7 @@ import { shouldProxyWasmInference } from './onnxRuntimePreferences.js'
 import { applyV3Policy } from './precisionV3Policy'
 import { initializeMobileNetFeatureExtractor } from './mobilenetFeatureService'
 import { buildPrecisionFeatureMatrix } from './precisionFeatureMatrix'
-import { applyLocalizedHandsToPrecisionBoxes, YOLO11N_HAND_LOCALIZER_VERSION } from './yolo11nHandLocalizationService.js'
+import { applyLocalizedHandsToPrecisionBoxes, detectYolo11nHands, replaceHandRoisWithYoloDetections, YOLO11N_HAND_LOCALIZER_VERSION } from './yolo11nHandLocalizationService.js'
 import { applyPoseGuidedHandBoxes, detectPoseGuidedYoloHands, splitPoseHandFallback } from './poseGuidedYoloHandLocalizationService.js'
 
 const parts = {
@@ -290,6 +290,18 @@ export function classifyPrecisionV482(image,raw,originalImage=null,{ handDetecti
   }))
   return classifyPrecision('v4-ppt-test', image, raw, false, 'v482', originalImage, handDetectionPromise)
 }
+export function classifyPrecisionV483(image,raw,originalImage=null,{ handDetectionPromise: suppliedDetection }={}){
+  // V4.8.3 keeps every V4.8.2 classifier asset and decision rule. YOLO11n
+  // searches the full source image for hands. Pose only associates detected
+  // boxes with left/right sides and supplies the existing per-side fallback.
+  const handDetectionPromise = suppliedDetection || detectYolo11nHands(image).catch(error => ({
+    available: false,
+    modelVersion: YOLO11N_HAND_LOCALIZER_VERSION,
+    detections: [],
+    error: error?.message || String(error),
+  }))
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v482', originalImage, handDetectionPromise, 'full_frame_yolo')
+}
 export function warmPrecisionV482(){
   return loadPrecisionAssets('v482').then(() => batchSession())
 }
@@ -408,7 +420,7 @@ export function warmPrecisionV46(){
   return warm46
 }
 
-async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version,originalImage=null,handDetectionPromise=null){
+async function classifyPrecision(version,image,raw,legacyRules=version==='v3',headVersion=version,originalImage=null,handDetectionPromise=null,handLocalizationMode='pose_guided_local_yolo'){
   const start=performance.now()
   // Reuse a running warm-up. A failed preload must not block a real inspection.
   if(headVersion==='v451' && warm451) await warm451.catch(()=>{})
@@ -439,7 +451,9 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
         quality: { valid: true, qualityScore: 1 },
       })),
     }
-    const localized = applyPoseGuidedHandBoxes(poseRoiSet, detection)
+    const localized = handLocalizationMode === 'full_frame_yolo'
+      ? replaceHandRoisWithYoloDetections(poseRoiSet, detection, raw, detection?.sourceSize)
+      : applyPoseGuidedHandBoxes(poseRoiSet, detection)
     const fallback = splitPoseHandFallback(localized.poseFallbackRoiIds, raw)
     boxes = applyLocalizedHandsToPrecisionBoxes(boxes, localized.roiSet, localized.directRoiIds, width, height)
     for (const roiId of localized.directRoiIds) {
@@ -448,7 +462,9 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
     }
     handRoiLocalization = {
       modelVersion: detection?.modelVersion || YOLO11N_HAND_LOCALIZER_VERSION,
-      mode: detection?.mode || 'pose_guided_local_yolo',
+      mode: handLocalizationMode === 'full_frame_yolo'
+        ? (localized.directRoiIds.length ? 'full_frame_yolo_with_pose_fallback' : 'full_frame_yolo_no_hand_boxes_pose_fallback')
+        : (detection?.mode || 'pose_guided_local_yolo'),
       radiusFactor: detection?.radiusFactor ?? null,
       available: Boolean(detection?.available),
       directRoiIds: localized.directRoiIds,
@@ -611,3 +627,4 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
   timings.totalMs=performance.now()-start
   return {items,rois,evidence,ms:timings.totalMs,timings,...(handRoiLocalization ? {handRoiLocalization} : {})}
 }
+
