@@ -3,7 +3,7 @@
     <header class="roi7-preview-header">
       <div>
         <p>新版定位檢視</p>
-        <h1 id="roi7-preview-title">七大 ROI 區域</h1>
+        <h1 id="roi7-preview-title">七大 ROI {{ verdict ? '判定 · ' + verdict.decision : '區域' }}</h1>
       </div>
       <div class="roi7-preview-header__actions">
         <span v-if="loading" role="status">正在定位 ROI…</span>
@@ -30,8 +30,8 @@
       </div>
 
       <div class="roi7-preview-legend" aria-label="七大 ROI 項目">
-        <span v-for="item in items" :key="item.id" :class="{ 'roi7-preview-legend__missing': !boxIds.has(item.id) }">
-          <i :style="{ backgroundColor: item.color }" aria-hidden="true"></i>{{ item.label }}
+        <span v-for="(item, index) in items" :key="item.id" :class="{ 'roi7-preview-legend__missing': !boxIds.has(item.id) }">
+          <i :style="{ backgroundColor: item.color }" aria-hidden="true"></i>{{ item.label }} <strong v-if="verdict" :class="{ 'roi7-preview-error': verdict.labels[index] !== 'PASS' }">{{ verdict.labels[index] }}</strong>
         </span>
       </div>
       <p v-if="hasEstimatedBox" class="roi7-preview-estimate-note">* 虛線框為 Pose 骨架點位估算或對側鏡射推算，非 YOLO 直接偵測，也不代表穿戴通過。</p>
@@ -52,6 +52,7 @@ const props = defineProps({
   imageWidth: { type: Number, default: 1 },
   imageHeight: { type: Number, default: 1 },
   boxes: { type: Array, default: () => [] },
+  verdict: { type: Object, default: null },
   items: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },

@@ -44,6 +44,7 @@
     "@capacitor/filesystem": "^7.1.9",
     "@capacitor/share": "^7.0.4",
     "@mediapipe/tasks-vision": "^1.1.1",
+    "@techstark/opencv-js": "^4.10.0-release.1",
     "jeep-sqlite": "^2.8.0",
     "jszip": "^3.10.2",
     "onnxruntime-web": "^1.23.0",

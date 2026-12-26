@@ -16,7 +16,7 @@
         :image-width="selectedImage?.width || 1"
         :image-height="selectedImage?.height || 1"
         :boxes="roi7PreviewResult?.boxes || []"
-        :items="ROI7_ITEMS"
+        :items="ROI7_ITEMS" :verdict="roi7PreviewResult?.verdict"
         :loading="roi7PreviewLoading"
         :error="roi7PreviewError"
         @exit="exitRoi7Preview"
@@ -243,7 +243,7 @@
                 class="camera-tool camera-tool--roi7-preview"
                 :aria-pressed="roi7PreviewEnabled"
                 @click="roi7PreviewEnabled ? exitRoi7Preview() : activateRoi7Preview()"
-              >{{ roi7PreviewEnabled ? $tr("ROI 預覽中") : $tr("只看 ROI") }}</button>
+              >{{ roi7PreviewEnabled ? $tr("ROI 預覽中") : "七項判定" }}</button>
             </div>
             <div class="camera-side-controls">
               <button type="button" class="camera-tool camera-tool--menu" :aria-label="$tr(&quot;相機選項&quot;)" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
@@ -416,7 +416,7 @@
 
       <aside v-if="roi7PreviewEnabled && !selectedImage" class="inspection-panel roi7-preview-start-panel" aria-live="polite">
         <h2>{{ $tr("新版七大 ROI") }}</h2>
-        <p>{{ $tr("拍攝或選擇照片後，只顯示新版七大 ROI 定位框，不執行穿戴 PASS／NG 判定。") }}</p>
+        <p>拍攝或選擇照片後，直接在裝置上判定七項穿戴。</p>
       </aside>
 
       <aside v-else-if="!debugResultMode && !roi7PreviewActive" class="inspection-panel" aria-labelledby="inspection-panel-title">
@@ -637,6 +637,7 @@ import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
 import DebugJudgmentView from '../components/inspection/DebugJudgmentView.vue'
+import { judgeRoi7 } from '../services/ai/roi7Local.js'
 import Roi7PreviewView from '../components/inspection/Roi7PreviewView.vue'
 import { openSettingsPanel, pendingInspectionPhoto } from '../services/settingsPanel.js'
 import { Capacitor } from '@capacitor/core'
@@ -2094,6 +2095,15 @@ async function runRoi7Preview(image) {
       personDetected: Boolean(primaryPerson),
       rawPersonCount: personResult.personCount ?? personResult.personDetections?.length ?? 0,
     }
+    if (roi7.available && primaryPerson) {
+      try {
+        const verdict = await judgeRoi7(image, ROI7_ITEMS, roi7WithBilateralFallback.boxes, !!pose.detected)
+        if (generation !== roi7PreviewGeneration) return
+        roi7PreviewResult.value = { ...roi7PreviewResult.value, verdict }
+      } catch {
+        if (generation === roi7PreviewGeneration) roi7PreviewError.value = '本機七項判定失敗，僅顯示定位框'
+      }
+    } else if (!primaryPerson) roi7PreviewError.value = '未定位人物，請重新拍攝'
     if (!roi7.available) roi7PreviewError.value = roi7.error || '新版 ROI 模型載入失敗。'
   } catch (error) {
     if (generation !== roi7PreviewGeneration) return

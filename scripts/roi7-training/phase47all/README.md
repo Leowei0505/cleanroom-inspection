@@ -5,3 +5,8 @@
 在儲存庫根目錄使用 Python、Node、Vite、Chrome、playwright-core。先備妥 4.1–4.4 本機裁切、標籤、4.6.2.1 的外部裸手圖和 ROI7 模型。model.py 建立按組排除及全庫權重。replay.py 原圖全流程 與 replay.py 混合環境全流程 mix 進行兩輪實測，輸出已存在會停止。check.py 測試裁切的六種變化並寫逐輪報告。verify.py 從逐張輸出重算照片與 ROI 指標。用 replay.py --local 跟隨一個或多個 JPEG 路徑，可用全庫權重做本機離線試跑。這個權重未經外場獨立驗證。
 
 實驗紀錄按順序包含 EXIF 未校正、固定色差、衣服白平衡、分類與結構複查、白手套補強。首輪錯誤是原圖 EXIF 方向不一致。固定色差在暖光與冷光下失效。單靠衣服校色可能把非中性衣料偏色帶到鞋套。結構複查仍可能把無藍色的白手套誤拒。最終加入白色前景形狀複查。避免用同批唯一 NG 繼續調整。下一步需獨立取得廠商標定的各部位違規及不同場地樣本。
+
+## 裝置內判定驗證
+
+export_web.py 將 DEPLOY 權重與 MobileNetV3 的三層特徵轉成 roi7-classifier.onnx。Vue 七項判定使用封裝的 ONNX Runtime Web 與 OpenCV.js，無需 Python 服務。OpenCV 以獨立模組初始化，避免動態匯入時 thenable 無法完成。
+桌機 Chrome 逐張執行原圖解碼、人物、Pose、ROI7 和分類共 136 張。133 PASS、1 NG、2 待複核，符合遮擋規則。第一張 1785 ms，後 135 張平均 558 ms，最慢 682 ms。未包含網頁啟動、拍照或 UI 繪製。正式建置另以 NG 圖確認頭套和兩手 NG。此為全庫權重回歸，無法代表陌生場地或 Android 裝置效能。
