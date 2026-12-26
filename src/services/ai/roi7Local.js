@@ -1,11 +1,24 @@
 import * as ort from 'onnxruntime-web/wasm'
 
+import { PERSON_DETECTOR_CONFIG } from './personDetectionService.js'
+import { initializeYoloPpeSession } from './yoloPpeDetectionService.js'
+import { ROI7_MODEL_VERSION, ROI7_MODEL_URL, ROI7_MODEL_SHA256, ROI7_CONFIG } from './roi7LocalizationService.js'
+
+export async function prepareRoi7() {
+  await initializeYoloPpeSession(PERSON_DETECTOR_CONFIG)
+  await initializeYoloPpeSession({
+    modelVersion: ROI7_MODEL_VERSION, modelUrl: ROI7_MODEL_URL,
+    modelSha256: ROI7_MODEL_SHA256, config: ROI7_CONFIG,
+  })
+  await load()
+}
+
 // The ROI detector initializes the shared WASM runtime before classification.
 let ready
 function load() {
   ready ??= Promise.all([
     import('./roi7Cv.js').then(m => m.initialized),
-    ort.InferenceSession.create(import.meta.env.BASE_URL + 'models/roi7-classifier.onnx', { executionProviders: ['wasm'] }),
+    ort.InferenceSession.create(import.meta.env.BASE_URL + 'models/roi7-classifier-48.onnx', { executionProviders: ['wasm'] }),
   ]).catch(error => { ready = null; throw error })
   return ready
 }
@@ -126,8 +139,13 @@ export async function judgeRoi7(image, items, boxes, pose) {
       cv.resize(rgb,raw,new cv.Size(128,128))
       return raw
     })
-    const {prob} = await session.run({pixels:new ort.Tensor('uint8',pixels,[7,160,160,3])})
-    const labels = crops.map((raw,i)=>classify(cv,keep,raw,gain,i,prob.data[i],ordered[i]?.estimated))
+    const {prob, guard} = await session.run({pixels:new ort.Tensor('uint8',pixels,[7,160,160,3])})
+    const labels = crops.map((raw,i)=> {
+      if (!raw || !Number.isFinite(guard.data[i])) return '待複核'
+      const label = classify(cv,keep,raw,gain,i,prob.data[i],ordered[i]?.estimated)
+      if (guard.data[i] >= .25) return label
+      return ordered[i]?.estimated ? '待複核' : 'NG'
+    })
     const decision = labels.includes('NG') ? 'NG' : !pose || labels.includes('待複核') ? '待複核' : 'PASS'
     return { labels, decision }
   } finally {

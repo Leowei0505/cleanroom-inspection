@@ -2,7 +2,7 @@
   <main class="roi7-preview-view" aria-labelledby="roi7-preview-title">
     <header class="roi7-preview-header">
       <div>
-        <p>新版定位檢視</p>
+        <p>{{ verdict ? '裝置判定耗時 ' + verdict.elapsedMs + ' ms' : '新版定位檢視' }}</p>
         <h1 id="roi7-preview-title">七大 ROI {{ verdict ? '判定 · ' + verdict.decision : '區域' }}</h1>
       </div>
       <div class="roi7-preview-header__actions">

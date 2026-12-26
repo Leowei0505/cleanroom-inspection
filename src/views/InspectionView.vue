@@ -637,7 +637,7 @@ import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
 import DebugJudgmentView from '../components/inspection/DebugJudgmentView.vue'
-import { judgeRoi7 } from '../services/ai/roi7Local.js'
+import { judgeRoi7, prepareRoi7 } from '../services/ai/roi7Local.js'
 import Roi7PreviewView from '../components/inspection/Roi7PreviewView.vue'
 import { openSettingsPanel, pendingInspectionPhoto } from '../services/settingsPanel.js'
 import { Capacitor } from '@capacitor/core'
@@ -2029,6 +2029,8 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
 
 function activateRoi7Preview() {
   roi7PreviewEnabled.value = true
+  // Warm only on selection. Actual detection retries failed initializations.
+  void Promise.allSettled([prepareRoi7(), initializePoseLandmarker()])
   debugViewEnabled.value = false
   if (selectedImage.value?.analysisSource || selectedImage.value?.drawable) {
     void runRoi7Preview(selectedImage.value.analysisSource || selectedImage.value.drawable)
@@ -2046,6 +2048,7 @@ function exitRoi7Preview() {
 
 async function runRoi7Preview(image) {
   if (!image) return
+  const startedAt = performance.now()
   const generation = ++roi7PreviewGeneration
   roi7PreviewLoading.value = true
   roi7PreviewError.value = ''
@@ -2099,7 +2102,7 @@ async function runRoi7Preview(image) {
       try {
         const verdict = await judgeRoi7(image, ROI7_ITEMS, roi7WithBilateralFallback.boxes, !!pose.detected)
         if (generation !== roi7PreviewGeneration) return
-        roi7PreviewResult.value = { ...roi7PreviewResult.value, verdict }
+        roi7PreviewResult.value = { ...roi7PreviewResult.value, verdict: { ...verdict, elapsedMs: Math.round(performance.now() - startedAt) } }
       } catch {
         if (generation === roi7PreviewGeneration) roi7PreviewError.value = '本機七項判定失敗，僅顯示定位框'
       }
