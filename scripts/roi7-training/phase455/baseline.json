@@ -1,0 +1,14 @@
+{
+  "phase": "4.5.5",
+  "photo_count": 136,
+  "roi_count": 952,
+  "system_counts": {"PASS": 129, "NG": 3, "�ݽƮ�": 4},
+  "phase45_counts": {"PASS": 121, "NG": 9, "�ݽƮ�": 6},
+  "holdout_61_unchanged_from_4541": true,
+  "known_false_ng": [
+    {"page": 78, "photo_id": "20261202-230136", "roi": "05_left_glove", "label": "PASS"},
+    {"page": 96, "photo_id": "20261203-000258", "roi": "05_left_glove", "label": "PASS"}
+  ],
+  "desktop_segment_sum_ms": {"mean": 536, "p95": 568, "max": 1261},
+  "android_end_to_end_measured": false
+}
