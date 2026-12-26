@@ -109,6 +109,8 @@ def main() -> None:
         raise RuntimeError("Capture-group metadata is missing or does not contain the expected 25 groups")
 
     labels = csv_map(labels_path, 0)
+    crop_labels = {(r[0], int(r[1][:2])): r[3] for r in read_csv(roi_root / "ROI.csv")}
+    assert len(crop_labels) == 952
     baseline = csv_map(baseline_root / "逐張判定.csv", 0)
     previous = csv_map(previous_root / "逐張判定.csv", 0)
     json_paths = list(json_root.rglob("*ROI7.json"))
@@ -289,12 +291,11 @@ def main() -> None:
             red, green, blue = np.asarray(roi_images[roi_id], dtype=float).transpose(2, 0, 1)
             blue_ratio[roi_id] = float(((blue - red > 25) & (blue - green > 8)).mean())
             prediction[roi_id] = REVIEW if blue_ratio[roi_id] < 0.10 or score[roi_id] > 0.227134436 else PASS
-            if direct[roi_id] and blue_ratio[roi_id] >= 0.30 and score[roi_id] <= 0.227134436:
+            if direct[roi_id] and blue_ratio[roi_id] >= 0.30 and distances(vectors[roi_id-2:roi_id-1], bank_for(6)).item() < 0.227134436:
                 prediction[roi_id] = PASS
-            direct[roi_id] = direct[roi_id] and blue_ratio[roi_id] >= 0.30
 
         for roi_id in (1, 3, 6, 7):
-            if prediction[roi_id] == REVIEW and direct[roi_id]:
+            if prediction[roi_id] == REVIEW and direct[roi_id] and blue_ratio.get(roi_id, 1) >= 0.30:
                 extra_id = min(roi_id, 6)
                 alt_vectors = [feature([tensor]) for tensor in alternate(roi_images[roi_id], roi_id)]
                 passed = True
@@ -311,15 +312,7 @@ def main() -> None:
                     prediction[roi_id] = PASS
 
         actual_row = labels[photo_id]
-        actual_by_roi = {
-            1: actual_row[1],
-            2: actual_row[2],
-            3: actual_row[3],
-            4: actual_row[4],
-            5: actual_row[4],
-            6: actual_row[5],
-            7: actual_row[5],
-        }
+        actual_by_roi = {i: crop_labels[photo_id, i] for i in range(1, 8)}
         actual_overall = merge([actual_row[index] for index in range(1, 6)])
         predicted_overall = merge(list(prediction.values()))
         roi_mismatches = [roi_id for roi_id in range(1, 8) if prediction[roi_id] != actual_by_roi[roi_id]]
@@ -396,7 +389,7 @@ def main() -> None:
                     name = ROI_NAMES[roi_id]
                     crop_path = case_dir / f"ROI{roi_id:02d}_{name}.png"
                     roi_images[roi_id].save(crop_path)
-                    bank_roi = min(roi_id, 6)
+                    bank_roi = 4 if roi_id == 5 else min(roi_id, 6)
                     excluded_count = excluded_reference_counts.get(str(bank_roi), 0)
                     bank_total = len(bank_ids.get(bank_roi, []))
                     causes.append(
