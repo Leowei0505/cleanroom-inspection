@@ -1,0 +1,14 @@
+{
+  "phase": "4.5.5.1",
+  "rule": "direct ROI05 left glove with min PASS-bank distance <= 0.005 => PASS",
+  "weights_retrained": false,
+  "count_136": {"PASS": 131, "NG": 1, "review": 4},
+  "baseline_455": {"PASS": 129, "NG": 3, "review": 4},
+  "false_pass_to_ng_before": 2,
+  "false_pass_to_ng_after": 0,
+  "confirmed_ng_detected": "1/1",
+  "holdout_61_unchanged": "61/61",
+  "roi_box_coordinates_unchanged": "952/952",
+  "timing_ms": {"mean": 538.8, "p95": 571.2, "max": 1261.1},
+  "android_end_to_end_measured": false
+}
