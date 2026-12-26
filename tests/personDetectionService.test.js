@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { PERSON_CLASS_NAMES, PERSON_MODEL_CONFIG, PERSON_MODEL_SHA256, PERSON_MODEL_VERSION } from '../src/services/ai/personDetectionService.js'
+import { PERSON_CLASS_NAMES, PERSON_MODEL_CONFIG, PERSON_MODEL_SHA256, PERSON_MODEL_VERSION, selectPrimaryPersonDetection } from '../src/services/ai/personDetectionService.js'
 import { parseYoloV8Output } from '../src/services/ai/yoloPpeDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isPoseFreshForPerson, isSameTrackedPerson, smoothPersonDetection, validateInspectionPosture } from '../src/services/ai/cameraPositioningService.js'
 
@@ -28,6 +28,22 @@ test('shared YOLO parser decodes the teacher person model [1,84,2100] channel-fi
   assert.equal(detections[0].classId, 0)
   assert.equal(detections[0].className, 'person')
   assert.deepEqual({ x: detections[0].x, y: detections[0].y, width: detections[0].width, height: detections[0].height }, { x: 120, y: 60, width: 80, height: 200 })
+})
+
+test('primary person selection keeps the largest person and uses center for near-equal boxes', () => {
+  const farSmall = { id: 'background', classId: 0, confidence: 0.99, x: 30, y: 200, width: 120, height: 340 }
+  const centerLarge = { id: 'main', classId: 0, confidence: 0.84, x: 350, y: 200, width: 300, height: 500 }
+  const result = selectPrimaryPersonDetection([
+    { classId: 1, confidence: 1, x: 0, y: 0, width: 1000, height: 1000 },
+    farSmall,
+    centerLarge,
+  ], { width: 1000, height: 1000 })
+  assert.equal(result.id, 'main')
+
+  const nearCenter = { id: 'near-center', classId: 0, confidence: 0.6, x: 345, y: 200, width: 295, height: 500 }
+  const moreConfidentOffCenter = { id: 'off-center', classId: 0, confidence: 0.99, x: 80, y: 200, width: 300, height: 500 }
+  assert.equal(selectPrimaryPersonDetection([moreConfidentOffCenter, nearCenter], { width: 1000, height: 1000 }).id, 'near-center')
+  assert.equal(selectPrimaryPersonDetection([], { width: 1000, height: 1000 }), null)
 })
 
 const guideBox = { x: 0.35, y: 0.09, width: 0.3, height: 0.82 }

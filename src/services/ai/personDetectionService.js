@@ -34,3 +34,34 @@ export async function detectPeople(image) {
     personDetections: (result.detections || []).filter((detection) => detection.classId === 0),
   }
 }
+
+/**
+ * Select one inspection subject from full-person detections. The largest box is
+ * treated as the foreground subject. Near-equal boxes prefer the one closer to
+ * the image center, then the higher-confidence detection.
+ */
+export function selectPrimaryPersonDetection(detections = [], sourceSize = {}) {
+  const width = Number(sourceSize.width)
+  const height = Number(sourceSize.height)
+  if (!Array.isArray(detections) || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null
+
+  const valid = detections.filter((detection) => detection?.classId === 0
+    && [detection.x, detection.y, detection.width, detection.height, detection.confidence].every(Number.isFinite)
+    && detection.width > 0 && detection.height > 0)
+  if (!valid.length) return null
+
+  const imageArea = width * height
+  const centerDistance = (detection) => Math.hypot(
+    (detection.x + detection.width / 2) / width - 0.5,
+    (detection.y + detection.height / 2) / height - 0.5,
+  )
+  const largestArea = Math.max(...valid.map((detection) => detection.width * detection.height))
+  const nearLargest = valid.filter((detection) => largestArea - detection.width * detection.height <= imageArea * 0.015)
+  return [...nearLargest].sort((a, b) => {
+    const centerDelta = centerDistance(a) - centerDistance(b)
+    if (Math.abs(centerDelta) > 1e-6) return centerDelta
+    const areaDelta = (b.width * b.height) - (a.width * a.height)
+    if (areaDelta) return areaDelta
+    return b.confidence - a.confidence
+  })[0]
+}

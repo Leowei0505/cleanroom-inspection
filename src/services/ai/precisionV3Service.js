@@ -273,8 +273,16 @@ export function classifyPrecisionV48(image,raw,originalImage=null){
 export function warmPrecisionV48(){
   return loadPrecisionAssets('v48').then(() => batchSession())
 }
-export function classifyPrecisionV481(image,raw,originalImage=null){
-  return classifyPrecision('v4-ppt-test', image, raw, false, 'v481', originalImage)
+export function classifyPrecisionV481(image,raw,originalImage=null,{ handDetectionPromise: suppliedDetection }={}){
+  // Keep the V4.8.1 classifier weights while using the reviewed Pose-guided
+  // YOLO11n hand windows. Pose remains the per-side fallback.
+  const handDetectionPromise = suppliedDetection || detectPoseGuidedYoloHands(image, raw).catch(error => ({
+    available: false,
+    modelVersion: YOLO11N_HAND_LOCALIZER_VERSION,
+    detections: [],
+    error: error?.message || String(error),
+  }))
+  return classifyPrecision('v4-ppt-test', image, raw, false, 'v481', originalImage, handDetectionPromise)
 }
 export function warmPrecisionV481(){
   return loadPrecisionAssets('v481').then(() => batchSession())
@@ -422,7 +430,7 @@ async function classifyPrecision(version,image,raw,legacyRules=version==='v3',he
   const { views, boxes: initialBoxes, width, height }=crops(image,raw,viewKeys,version)
   let boxes = initialBoxes
   let handRoiLocalization = null
-  if (headVersion === 'v482') {
+  if (['v481', 'v482'].includes(headVersion)) {
     let detection
     try {
       detection = await handDetectionPromise

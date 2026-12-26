@@ -8,9 +8,23 @@
       'inspection-workspace--result-ng': inspectionState === 'result' && !debugResultMode && resultOverallStatus === 'NG',
       'inspection-workspace--result-unknown': inspectionState === 'result' && !debugResultMode && resultOverallStatus === 'UNKNOWN',
       'inspection-workspace--debug': debugResultMode,
+      'inspection-workspace--roi7-preview': roi7PreviewActive,
     }">
+      <Roi7PreviewView
+        v-if="roi7PreviewActive"
+        :image-url="displayedImage || ''"
+        :image-width="selectedImage?.width || 1"
+        :image-height="selectedImage?.height || 1"
+        :boxes="roi7PreviewResult?.boxes || []"
+        :items="ROI7_ITEMS"
+        :loading="roi7PreviewLoading"
+        :error="roi7PreviewError"
+        @exit="exitRoi7Preview"
+        @select-photo="selectImage"
+        @retake="retakePhoto"
+      />
       <DebugJudgmentView
-        v-if="debugResultMode"
+        v-else-if="debugResultMode"
         :image-url="displayedImage || ''"
         :image-width="selectedImage?.width || 1"
         :image-height="selectedImage?.height || 1"
@@ -65,8 +79,9 @@
             </span>
             <small v-if="debugResultMode && poseState === 'failed'" class="pose-debug-reason">{{ $tr("人體定位原因：") }}{{ $tr((poseResult?.reason || 'unknown')) }}</small>
             <div class="inspection-view-mode" role="group" :aria-label="$tr(&quot;檢查畫面模式&quot;)">
-              <button type="button" :aria-pressed="!debugViewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled }" @click="debugViewEnabled = false">{{ $tr("正式") }}</button>
-              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="debugViewEnabled = true">Debug</button>
+              <button type="button" :aria-pressed="!debugViewEnabled && !roi7PreviewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled && !roi7PreviewEnabled }" @click="roi7PreviewEnabled = false; debugViewEnabled = false">{{ $tr("正式") }}</button>
+              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="roi7PreviewEnabled = false; debugViewEnabled = true">Debug</button>
+              <button type="button" :aria-pressed="roi7PreviewEnabled" :class="{ 'inspection-view-mode__button--active': roi7PreviewEnabled }" @click="activateRoi7Preview">{{ $tr("新版 ROI") }}</button>
             </div>
           </div>
         </div>
@@ -223,6 +238,12 @@
               <button type="button" class="camera-tool" :aria-pressed="autoSaveGallery" @click="toggleGalleryAutoSave">
                 <RotatingLabel :text="autoSaveGallery ? '自動儲存' : '手動儲存'" />
               </button>
+              <button
+                type="button"
+                class="camera-tool camera-tool--roi7-preview"
+                :aria-pressed="roi7PreviewEnabled"
+                @click="roi7PreviewEnabled ? exitRoi7Preview() : activateRoi7Preview()"
+              >{{ roi7PreviewEnabled ? $tr("ROI 預覽中") : $tr("只看 ROI") }}</button>
             </div>
             <div class="camera-side-controls">
               <button type="button" class="camera-tool camera-tool--menu" :aria-label="$tr(&quot;相機選項&quot;)" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
@@ -393,7 +414,12 @@
           </template>
         </div>
 
-      <aside v-if="!debugResultMode" class="inspection-panel" aria-labelledby="inspection-panel-title">
+      <aside v-if="roi7PreviewEnabled && !selectedImage" class="inspection-panel roi7-preview-start-panel" aria-live="polite">
+        <h2>{{ $tr("新版七大 ROI") }}</h2>
+        <p>{{ $tr("拍攝或選擇照片後，只顯示新版七大 ROI 定位框，不執行穿戴 PASS／NG 判定。") }}</p>
+      </aside>
+
+      <aside v-else-if="!debugResultMode && !roi7PreviewActive" class="inspection-panel" aria-labelledby="inspection-panel-title">
         <div class="panel-heading">
           <div>
             <h2 id="inspection-panel-title">{{ $tr("檢查項目") }} <span>05</span></h2>
@@ -565,7 +591,7 @@
         <p v-if="saveSuccess" class="inspection-inline-message inspection-inline-message--success" role="status">{{ $tr((saveSuccess)) }}</p>
       </aside>
 
-      <div v-if="!debugResultMode" class="inspection-actions">
+      <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
           <button v-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
@@ -611,6 +637,7 @@ import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
 import DebugJudgmentView from '../components/inspection/DebugJudgmentView.vue'
+import Roi7PreviewView from '../components/inspection/Roi7PreviewView.vue'
 import { openSettingsPanel, pendingInspectionPhoto } from '../services/settingsPanel.js'
 import { Capacitor } from '@capacitor/core'
 import RoiOverlay from '../components/inspection/RoiOverlay.vue'
@@ -629,9 +656,9 @@ import { runInspection } from '../services/inspectionService'
 import { createInspectionTrial } from '../services/ai/inspectionTrialService.js'
 import { isPersistableInspectionDecision, applyPostureNgToInspectionDecision } from '../services/ai/inspectionDecisionService'
 import { cropRoiImage } from '../services/ai/roiCropService'
-import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, filterPersonDetectionsForPose, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
-import { createPoseLandmarkDiagnostics, detectPose, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from '../services/ai/poseService'
-import { detectPeople, PERSON_MODEL_VERSION } from '../services/ai/personDetectionService.js'
+import { createInspectionRoiSetFromPose, createLegacyInspectionRoiSetFromPose, createMultiPointPoseCandidateRois, getManualRois, validatePoseAnchor, validateCompleteBody } from '../services/ai/roiService'
+import { createPoseLandmarkDiagnostics, detectPose, detectPoseForPerson, getPoseInitializationMetrics, initializePoseLandmarker, POSE_CONFIG } from '../services/ai/poseService'
+import { detectPeople, PERSON_MODEL_VERSION, selectPrimaryPersonDetection } from '../services/ai/personDetectionService.js'
 import { CAMERA_POSITIONING_CONFIG, evaluateCameraPosition, isSameTrackedPerson, isPoseFreshForPerson, smoothPersonDetection, validateInspectionPosture } from '../services/ai/cameraPositioningService.js'
 import { createImageCoordinateTransform, mapImageBoundsToSource } from '../services/ai/imageCoordinateService.js'
 import { associatePpeDetectionsToPose, comparePpePoseRoiMethods } from '../services/ai/ppePoseFusionService.js'
@@ -644,6 +671,7 @@ import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION
 import { DEBUG_JUDGMENT_ITEM_DEFINITIONS, buildDebugJudgmentItems, buildDebugJudgmentRois } from '../config/debugJudgmentRegions.js'
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
 import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
+import { detectRoi7ForPerson, fillMissingHandRoiByPose, fillMissingHandRoiBySymmetry, fillMissingShoeRoiByPose, fillMissingShoeRoiBySymmetry, ROI7_ITEMS } from '../services/ai/roi7LocalizationService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
@@ -711,6 +739,12 @@ const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const debugResultMode = computed(() => debugViewEnabled.value && inspectionState.value === 'result')
+const roi7PreviewEnabled = ref(false)
+const roi7PreviewActive = computed(() => roi7PreviewEnabled.value && Boolean(selectedImage.value))
+const roi7PreviewResult = shallowRef(null)
+const roi7PreviewLoading = ref(false)
+const roi7PreviewError = ref('')
+let roi7PreviewGeneration = 0
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
@@ -1940,6 +1974,8 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
     photoDecodeMs.value = performance.now() - decodeStart
     inspectionResult.value = null
     inspectionState.value = 'preview'
+    roi7PreviewResult.value = null
+    roi7PreviewError.value = ''
     await nextTick()
     if (nativeFreezeActive.value) {
       try {
@@ -1949,6 +1985,10 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
       } finally {
         nativeFreezeActive.value = false
       }
+    }
+    if (roi7PreviewEnabled.value) {
+      await runRoi7Preview(loadedImage.analysisSource || loadedImage.drawable)
+      return true
     }
     const matchedTargets = await findCalibrationTargets(loadedImage)
     if (selectedImage.value?.sourceBlob === loadedImage.sourceBlob) calibrationTargetBoxes.value = matchedTargets
@@ -1986,6 +2026,86 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
   }
 }
 
+function activateRoi7Preview() {
+  roi7PreviewEnabled.value = true
+  debugViewEnabled.value = false
+  if (selectedImage.value?.analysisSource || selectedImage.value?.drawable) {
+    void runRoi7Preview(selectedImage.value.analysisSource || selectedImage.value.drawable)
+  }
+}
+
+function exitRoi7Preview() {
+  roi7PreviewGeneration += 1
+  roi7PreviewLoading.value = false
+  roi7PreviewEnabled.value = false
+  roi7PreviewResult.value = null
+  roi7PreviewError.value = ''
+  resetInspection({ keepCamera: Boolean(cameraStream.value) })
+}
+
+async function runRoi7Preview(image) {
+  if (!image) return
+  const generation = ++roi7PreviewGeneration
+  roi7PreviewLoading.value = true
+  roi7PreviewError.value = ''
+  roi7PreviewResult.value = null
+  inspectionResult.value = null
+  inspectionState.value = 'preview'
+  poseState.value = 'processing'
+
+  try {
+    const personResult = await detectPeople(image)
+    const imageSize = personResult.sourceSize || {
+      width: image.naturalWidth || image.videoWidth || image.width,
+      height: image.naturalHeight || image.videoHeight || image.height,
+    }
+    const primaryPerson = personResult.available
+      ? selectPrimaryPersonDetection(personResult.personDetections || [], imageSize)
+      : null
+
+    const [pose, roi7] = await Promise.all([
+      primaryPerson
+        ? detectPoseForPerson(image, primaryPerson)
+        : Promise.resolve({ detected: false, reason: personResult.available ? 'person_not_found' : 'person_model_unavailable' }),
+      detectRoi7ForPerson(image, primaryPerson),
+    ])
+    if (generation !== roi7PreviewGeneration) return
+    const poseLandmarks = pose.detected ? pose.landmarks : null
+    const roi7WithPoseHandFallback = fillMissingHandRoiByPose(roi7, poseLandmarks)
+    const roi7WithHandFallback = fillMissingHandRoiBySymmetry(roi7WithPoseHandFallback, poseLandmarks)
+    const roi7WithPoseShoeFallback = fillMissingShoeRoiByPose(roi7WithHandFallback, poseLandmarks)
+    const roi7WithBilateralFallback = fillMissingShoeRoiBySymmetry(roi7WithPoseShoeFallback, poseLandmarks)
+
+    poseState.value = pose.detected ? 'success' : 'failed'
+    poseResult.value = {
+      ...pose,
+      personBox: primaryPerson ? {
+        x: primaryPerson.x / imageSize.width,
+        y: primaryPerson.y / imageSize.height,
+        width: primaryPerson.width / imageSize.width,
+        height: primaryPerson.height / imageSize.height,
+      } : null,
+      rawPersonCount: personResult.personCount ?? personResult.personDetections?.length ?? 0,
+      primarySelectionRule: 'largest_person_box_then_center_proximity',
+    }
+    roi7PreviewResult.value = {
+      ...roi7WithBilateralFallback,
+      poseDetected: Boolean(pose.detected),
+      personDetected: Boolean(primaryPerson),
+      rawPersonCount: personResult.personCount ?? personResult.personDetections?.length ?? 0,
+    }
+    if (!roi7.available) roi7PreviewError.value = roi7.error || '新版 ROI 模型載入失敗。'
+  } catch (error) {
+    if (generation !== roi7PreviewGeneration) return
+    console.error('新版七大 ROI 定位失敗：', error)
+    poseState.value = 'failed'
+    roi7PreviewError.value = error?.message || '新版 ROI 定位失敗。'
+    roi7PreviewResult.value = { boxes: [], poseDetected: false, personDetected: false }
+  } finally {
+    if (generation === roi7PreviewGeneration) roi7PreviewLoading.value = false
+  }
+}
+
 async function runPoseDetection(image) {
   poseState.value = 'processing'
   poseResult.value = null
@@ -2000,42 +2120,69 @@ async function runPoseDetection(image) {
   const initializationBefore = getPoseInitializationMetrics()
   const poseStart = performance.now()
   const footMethod = getFootDecisionMethod()
-  const [initialResult, personDetection] = await Promise.all([
-    detectPose(image, { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }),
-    detectPeople(image),
-  ])
-  let result = initialResult
+  const poseOptions = { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }
+  const personDetection = await detectPeople(image)
+  const personSourceSize = personDetection.sourceSize || {
+    width: image?.naturalWidth || image?.videoWidth || image?.width,
+    height: image?.naturalHeight || image?.videoHeight || image?.height,
+  }
+  const rawPersonDetections = personDetection.personDetections || []
+  const primaryPersonDetection = personDetection.available
+    ? selectPrimaryPersonDetection(rawPersonDetections, personSourceSize)
+    : null
+  let result
   let poseOnlyFallback = false
-  if (initialResult.detected && !personDetection.available) {
+  if (personDetection.available && primaryPersonDetection) {
+    result = await detectPoseForPerson(image, primaryPersonDetection, poseOptions)
+    if (!result.detected) result = { ...result, reason: 'primary_person_pose_not_found' }
+  } else if (personDetection.available) {
+    result = {
+      detected: false,
+      reason: 'person_not_found',
+      landmarks: null,
+      rawLandmarks: [],
+      sourceSize: personSourceSize,
+      inferenceMs: 0,
+    }
+  } else {
+    result = await detectPose(image, poseOptions)
+  }
+  if (result.detected && !personDetection.available) {
     // Verify the number of people using Pose when the auxiliary detector fails.
-    const fallback = await detectPose(image, { maxPoses: 2 })
+    const fallback = await detectPose(image, { ...poseOptions, maxPoses: 2 })
     if (fallback.detected && fallback.poseCount === 1 && validatePoseAnchor(fallback.landmarks).valid) {
       result = fallback
       poseOnlyFallback = true
     }
   }
   const { personSegmentationMask, ...poseOutput } = result
-  const personSourceSize = personDetection.sourceSize || result.sourceSize
-  const rawPersonDetections = personDetection.personDetections || []
   const poseBodyValidation = result.detected ? validatePoseAnchor(result.landmarks) : null
-  const alignedPersonDetections = poseBodyValidation?.valid
-    ? filterPersonDetectionsForPose(rawPersonDetections, result.landmarks, personSourceSize)
-    : rawPersonDetections
-  const personDetections = alignedPersonDetections.map((box) => ({
-    ...box,
-    x: box.x / personSourceSize.width,
-    y: box.y / personSourceSize.height,
-    width: box.width / personSourceSize.width,
-    height: box.height / personSourceSize.height,
-  }))
-  const personBox = personDetection.available && personDetections.length === 1 ? personDetections[0] : null
+  const personBox = personDetection.available && primaryPersonDetection
+    ? {
+        ...primaryPersonDetection,
+        x: primaryPersonDetection.x / personSourceSize.width,
+        y: primaryPersonDetection.y / personSourceSize.height,
+        width: primaryPersonDetection.width / personSourceSize.width,
+        height: primaryPersonDetection.height / personSourceSize.height,
+      }
+    : null
+  const selectedPersonDetections = primaryPersonDetection ? [primaryPersonDetection] : []
   poseOutput.coordinateSystem = 'normalized-0-1-of-oriented-source'
   poseOutput.canonicalSourceSize = { width: selectedImage.value.width, height: selectedImage.value.height }
   poseOutput.analysisInputSize = { width: selectedImage.value.drawable.width, height: selectedImage.value.drawable.height }
   poseOutput.analysisToSourceTransform = selectedImage.value.coordinateTransform
   poseOutput.personBox = personBox
   poseOutput.rawPersonDetectionCount = rawPersonDetections.length
-  poseOutput.personDetectionResult = { ...personDetection, personDetections: alignedPersonDetections, personCount: alignedPersonDetections.length }
+  poseOutput.personDetectionResult = {
+    ...personDetection,
+    detections: selectedPersonDetections,
+    targetDetections: selectedPersonDetections,
+    personDetections: selectedPersonDetections,
+    personCount: selectedPersonDetections.length,
+    rawPersonCount: rawPersonDetections.length,
+    primarySelectionRule: 'largest_person_box_then_center_proximity',
+    primaryPersonDetection,
+  }
   footwearPersonMask.value = personSegmentationMask || null
   poseWallMs.value = performance.now() - poseStart
   const initializationAfter = getPoseInitializationMetrics()
@@ -2059,12 +2206,10 @@ async function runPoseDetection(image) {
     return
   }
 
-  if (!poseOnlyFallback && (!personDetection.available || personDetections.length !== 1)) {
+  if (!poseOnlyFallback && (!personDetection.available || !primaryPersonDetection)) {
     const reason = !personDetection.available
       ? 'person_model_unavailable'
-      : !rawPersonDetections.length
-        ? 'person_not_found'
-        : personDetections.length > 1 ? 'multiple_people' : 'pose_person_mismatch'
+      : 'person_not_found'
     poseResult.value = { ...poseOutput, detected: false, personDetected: personDetections.length > 0, reason, validation: { valid: false, reason, missing: [] } }
     poseState.value = 'failed'
     refreshLatestDiagnosticReport()
@@ -2564,7 +2709,7 @@ async function confirmInspection() {
   }
 }
 
-const selectedModel = ref('v482')
+const selectedModel = ref('v481')
 const modelPreparation = ref('idle')
 const modelPreparationDetail = ref('')
 let preparationPromise = null
@@ -2577,7 +2722,7 @@ function prepareInspectionModels() {
       try {
       await initializePoseLandmarker()
       stage = '穿戴判讀'
-      await warmPrecisionV482()
+      await warmPrecisionV481()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

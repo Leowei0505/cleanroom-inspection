@@ -54,6 +54,12 @@ html.native-inspection-camera-preview .inspection-camera-video { opacity: 0; }
   grid-template-rows:auto auto;
   grid-template-areas:"camera" "camera-actions";
 }
+.inspection-view .inspection-workspace--roi7-preview {
+  display:block !important;
+  min-height:min(82dvh,900px);
+  overflow:visible;
+}
+.inspection-view .inspection-view-mode button { padding-inline:8px; white-space:nowrap; }
 .inspection-workspace--capture .inspection-panel,
 .inspection-workspace--capture .inspection-actions { display:none; }
 .inspection-workspace--capture .camera-stage {
@@ -969,3 +975,9 @@ html[data-theme="light"] .bottom-navigation--inspection .bottom-navigation__link
     transition: none;
   }
 }
+
+/* The ROI7 review is an isolated, full-width localization-only workspace. */
+.inspection-view .inspection-workspace--roi7-preview { display:block !important; min-height:min(82dvh,900px); overflow:visible; }
+.inspection-view .camera-tool--roi7-preview { min-width:76px; border:1px solid #4b625b; }
+.inspection-view .camera-tool--roi7-preview[aria-pressed="true"] { border-color:#49b99b; background:#176f60; color:#fff; }
+

@@ -233,6 +233,112 @@ export async function detectPose(image, { includeSegmentationMasks = false, maxP
   }
 }
 
+/**
+ * Run Pose only inside the YOLO-selected primary person's crop, then map all
+ * normalized landmarks back to the full oriented source image.
+ */
+export async function detectPoseForPerson(image, personBox, {
+  includeSegmentationMasks = false,
+  maxPoses = 1,
+  horizontalMargin = 0.23,
+  verticalMargin = 0.12,
+} = {}) {
+  const source = await resolveImageSource(image)
+  const sourceWidth = source.naturalWidth || source.videoWidth || source.width
+  const sourceHeight = source.naturalHeight || source.videoHeight || source.height
+  const invalid = !Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight)
+    || ![personBox?.x, personBox?.y, personBox?.width, personBox?.height].every(Number.isFinite)
+    || personBox.width <= 0 || personBox.height <= 0
+  if (invalid) {
+    return {
+      detected: false,
+      reason: 'person_crop_invalid',
+      landmarks: null,
+      rawLandmarks: [],
+      coordinateSystem: 'normalized-0-1-of-oriented-source',
+      sourceSize: { width: sourceWidth || 0, height: sourceHeight || 0 },
+      inferenceMs: 0,
+      personCrop: null,
+    }
+  }
+
+  const marginX = Math.max(0, Math.min(0.25, horizontalMargin))
+  const marginY = Math.max(0, Math.min(0.25, verticalMargin))
+  const left = Math.max(0, Math.floor(personBox.x - personBox.width * marginX))
+  const top = Math.max(0, Math.floor(personBox.y - personBox.height * marginY))
+  const right = Math.min(sourceWidth, Math.ceil(personBox.x + personBox.width * (1 + marginX)))
+  const bottom = Math.min(sourceHeight, Math.ceil(personBox.y + personBox.height * (1 + marginY)))
+  const cropWidth = right - left
+  const cropHeight = bottom - top
+  if (cropWidth < 2 || cropHeight < 2) {
+    return {
+      detected: false,
+      reason: 'person_crop_invalid',
+      landmarks: null,
+      rawLandmarks: [],
+      coordinateSystem: 'normalized-0-1-of-oriented-source',
+      sourceSize: { width: sourceWidth, height: sourceHeight },
+      inferenceMs: 0,
+      personCrop: null,
+    }
+  }
+
+  const cropCanvas = document.createElement('canvas')
+  cropCanvas.width = Math.max(1, Math.round(cropWidth))
+  cropCanvas.height = Math.max(1, Math.round(cropHeight))
+  const context = cropCanvas.getContext('2d', { alpha: false })
+  if (!context) throw new Error('無法建立 YOLO 人物裁切畫布。')
+  context.drawImage(source, left, top, cropWidth, cropHeight, 0, 0, cropCanvas.width, cropCanvas.height)
+
+  const cropResult = await detectPose(cropCanvas, { includeSegmentationMasks, maxPoses })
+  const mapPoint = (point) => point ? {
+    ...point,
+    x: (left + point.x * cropWidth) / sourceWidth,
+    y: (top + point.y * cropHeight) / sourceHeight,
+    z: Number.isFinite(point.z) ? point.z * cropWidth / sourceWidth : point.z,
+  } : null
+  const rawLandmarks = (cropResult.rawLandmarks || []).map(mapPoint)
+  const landmarks = cropResult.landmarks
+    ? Object.fromEntries(Object.entries(cropResult.landmarks).map(([name, point]) => [name, mapPoint(point)]))
+    : null
+  const personSegmentationMask = mapSegmentationMaskToSource(cropResult.personSegmentationMask, {
+    x: left, y: top, width: cropWidth, height: cropHeight,
+  }, { width: sourceWidth, height: sourceHeight })
+
+  return {
+    ...cropResult,
+    coordinateSystem: 'normalized-0-1-of-oriented-source',
+    sourceSize: { width: sourceWidth, height: sourceHeight },
+    landmarks,
+    rawLandmarks,
+    personSegmentationMask,
+    personCrop: { x: left, y: top, width: cropWidth, height: cropHeight },
+  }
+}
+
+function mapSegmentationMaskToSource(mask, crop, source) {
+  if (!mask?.data?.length || !mask.width || !mask.height || !crop?.width || !crop?.height) return null
+  const maskScale = Math.min(mask.width / crop.width, mask.height / crop.height)
+  const width = Math.max(1, Math.round(source.width * maskScale))
+  const height = Math.max(1, Math.round(source.height * maskScale))
+  const data = new Float32Array(width * height)
+  for (let y = 0; y < height; y += 1) {
+    const sourceY = (y + 0.5) * source.height / height
+    const cropY = (sourceY - crop.y) / crop.height
+    if (cropY < 0 || cropY >= 1) continue
+    const maskY = Math.min(mask.height - 1, Math.floor(cropY * mask.height))
+    for (let x = 0; x < width; x += 1) {
+      const sourceX = (x + 0.5) * source.width / width
+      const cropX = (sourceX - crop.x) / crop.width
+      if (cropX < 0 || cropX >= 1) continue
+      const maskX = Math.min(mask.width - 1, Math.floor(cropX * mask.width))
+      const value = mask.data[maskY * mask.width + maskX]
+      data[y * width + x] = Number.isFinite(value) ? value : 0
+    }
+  }
+  return { width, height, data }
+}
+
 export function disposePoseLandmarker() {
   poseLandmarker?.close()
   poseLandmarker = null

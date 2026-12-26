@@ -107,9 +107,9 @@ export function replaceHandRoisWithYoloDetections(roiSet, detection, landmarks, 
   }
 }
 
-// Convert normalized direct hand detections into the wrist-region pixel boxes
-// consumed by the V4.8.2 glove head. Pose-generated hand-only boxes remain
-// untouched, and only sides explicitly marked as direct YOLO detections change.
+// Convert normalized direct hand detections into wrist-region pixel boxes
+// consumed by the V4.8.1 and V4.8.2 glove heads. Pose-generated hand-only boxes
+// remain untouched, and only sides explicitly marked as direct YOLO detections change.
 export function applyLocalizedHandsToPrecisionBoxes(boxes, roiSet, directRoiIds, width, height) {
   const nextBoxes = { ...boxes }
   const pixelKeys = { leftHand: 'wristL', rightHand: 'wristR' }
