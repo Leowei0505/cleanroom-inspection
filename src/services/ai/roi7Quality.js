@@ -56,6 +56,19 @@ export function localizeRoi49(raw, p) {
     if (i===2) return dx<.65 && a.y>=b.y-.1*sy && a.y<=b.y+b.height+.1*sy
     if (i<2) return dx<.46 && dy<.47
     if (i<5 && b.confidence<.8 && b.y+b.height<a.y && dy>.27) return false
+    // Pose may stop at a long cuff. Only extend along a visible lowered arm,
+    // with the candidate close to the same-side finger and above the knee.
+    if ((i===3 || i===4) && b.confidence>=.65 && b.confidence<.8 &&
+        dx<.22 && dy<.72 && b.y>a.y && b.y-a.y<.42*sy) {
+      const side=sides[i-3]
+      const wrist=p[side+'Wrist'], elbow=p[side+'Elbow'], knee=p[side+'Knee']
+      if ([elbow,wrist,knee].every(inside) && wrist.y>elbow.y && a.y>wrist.y &&
+          b.y+b.height/2<knee.y && b.y<hip.y+.55*torso) {
+        const vx=(wrist.x-elbow.x)/sx, vy=(wrist.y-elbow.y)/sy
+        const hx=(b.x+b.width/2-wrist.x)/sx, hy=(b.y+b.height/2-wrist.y)/sy
+        if (vx*hx+vy*hy>.9*Math.hypot(vx,vy)*Math.hypot(hx,hy)) return true
+      }
+    }
     // A high-confidence hand can be more accurate than a displaced wrist.
     const tolerance = i>=5 ? .54 : b.confidence>=.8 ? 1.05 : b.confidence>=.6 ? .55 : .32
     return Math.hypot(dx,dy) <= tolerance && (i>=5 || b.y < hip.y+torso*.78)

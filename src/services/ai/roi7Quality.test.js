@@ -41,3 +41,20 @@ test('crossed arms and off-camera feet require retake',()=>{
   assert.equal(localizeRoi49(raw,p).boxes[6],null)
   assert.ok(localizeRoi49(raw,p).issues.some(s=>s.includes('往後')))
 })
+
+test('an aligned glove below a shortened Pose hand survives, but a shoe or lateral candidate does not',()=>{
+  const {raw,p}=scene()
+  p.leftHip.y=p.rightHip.y=.62
+  p.leftKnee={x:.6,y:.8}
+  const glove={...ROI7_ITEMS[4],x:.56,y:.72,width:.08,height:.10,confidence:.75}
+  raw.boxes[4]=glove
+  assert.equal(localizeRoi49(raw,p).boxes[4],glove)
+  for(const change of [{x:.66},{y:.76},{confidence:.55}]){
+    const bad={...glove,...change}
+    raw.boxes[4]=bad
+    assert.ok(localizeRoi49(raw,p).rejected.includes(bad))
+  }
+  raw.boxes[4]=glove
+  p.leftElbow.x=.42
+  assert.ok(localizeRoi49(raw,p).rejected.includes(glove))
+})

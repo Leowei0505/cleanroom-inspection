@@ -585,7 +585,7 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <span v-if="roi7PreviewResult?.verdict">4.9.8 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
+          <span v-if="roi7PreviewResult?.verdict">4.9.8.1 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
           <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
@@ -666,7 +666,7 @@ import { DEBUG_JUDGMENT_ITEM_DEFINITIONS, buildDebugJudgmentItems, buildDebugJud
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
 import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
 import { localizeRoi49 } from '../services/ai/roi7Quality.js'
-import { detectRoi7ForPerson, ROI7_ITEMS } from '../services/ai/roi7LocalizationService.js'
+import { createPersonCrop, detectRoi7ForPerson, ROI7_ITEMS } from '../services/ai/roi7LocalizationService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
@@ -2027,11 +2027,12 @@ async function runRoi7Preview(image) {
       ? selectPrimaryPersonDetection(personResult.personDetections || [], imageSize)
       : null
 
+    const personCrop = primaryPerson && createPersonCrop(image, primaryPerson, imageSize)
     const [pose, roi7] = await Promise.all([
       primaryPerson
-        ? detectPoseForPerson(image, primaryPerson)
+        ? detectPoseForPerson(image, primaryPerson, { personCrop })
         : Promise.resolve({ detected: false, reason: personResult.available ? 'person_not_found' : 'person_model_unavailable' }),
-      detectRoi7ForPerson(image, primaryPerson),
+      detectRoi7ForPerson(image, primaryPerson, { personCrop }),
     ])
     if (generation !== roi7PreviewGeneration) return
     const poseLandmarks = pose.detected ? pose.landmarks : null

@@ -22,6 +22,7 @@ export const ROI7_ITEMS = Object.freeze([
  * path intentionally performs no apparel PASS/NG classification.
  */
 export async function detectRoi7ForPerson(image, personDetection, {
+  personCrop = null,
   horizontalMargin = ROI7_PERSON_CROP_MARGIN_X,
   verticalMargin = ROI7_PERSON_CROP_MARGIN_Y,
   modelVersion = ROI7_MODEL_VERSION,
@@ -49,7 +50,7 @@ export async function detectRoi7ForPerson(image, personDetection, {
     }
   }
 
-  const crop = createPersonCrop(image, personDetection, sourceSize, horizontalMargin, verticalMargin)
+  const crop = personCrop || createPersonCrop(image, personDetection, sourceSize, horizontalMargin, verticalMargin)
   if (!crop) {
     return {
       available: true,
@@ -385,7 +386,8 @@ function isPosePointInFrame(point) {
   return point?.x >= 0 && point.x <= 1 && point?.y >= 0 && point.y <= 1
 }
 
-function createPersonCrop(image, personDetection, sourceSize, horizontalMargin, verticalMargin) {
+export function createPersonCrop(image, personDetection, sourceSize,
+  horizontalMargin = ROI7_PERSON_CROP_MARGIN_X, verticalMargin = ROI7_PERSON_CROP_MARGIN_Y) {
   const marginX = Math.max(0, Math.min(0.25, Number(horizontalMargin) || 0))
   const marginY = Math.max(0, Math.min(0.25, Number(verticalMargin) || 0))
   const left = Math.max(0, Math.floor(personDetection.x - personDetection.width * marginX))

@@ -5,11 +5,13 @@ import { initializeYoloPpeSession } from './yoloPpeDetectionService.js'
 import { ROI7_MODEL_VERSION, ROI7_MODEL_URL, ROI7_MODEL_SHA256, ROI7_CONFIG } from './roi7LocalizationService.js'
 
 export async function prepareRoi7() {
-  await initializeYoloPpeSession(PERSON_DETECTOR_CONFIG)
-  await initializeYoloPpeSession({
-    modelVersion: ROI7_MODEL_VERSION, modelUrl: ROI7_MODEL_URL,
-    modelSha256: ROI7_MODEL_SHA256, config: ROI7_CONFIG,
-  })
+  await Promise.all([
+    initializeYoloPpeSession(PERSON_DETECTOR_CONFIG),
+    initializeYoloPpeSession({
+      modelVersion: ROI7_MODEL_VERSION, modelUrl: ROI7_MODEL_URL,
+      modelSha256: ROI7_MODEL_SHA256, config: ROI7_CONFIG,
+    }),
+  ])
   await load()
 }
 
@@ -127,7 +129,7 @@ export async function judgeRoi7(image, items, boxes, pose) {
         pixels: { x, y, width: canvas.width, height: canvas.height },
       }
       const ctx = canvas.getContext('2d',{willReadFrequently:true})
-      ctx.drawImage(image,-x,-y)
+      ctx.drawImage(image,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height)
       src.create(canvas.height,canvas.width,cv.CV_8UC4)
       src.data.set(ctx.getImageData(0,0,canvas.width,canvas.height).data)
       cv.cvtColor(src,rgb,cv.COLOR_RGBA2RGB)
@@ -164,9 +166,12 @@ export async function judgeRoi7(image, items, boxes, pose) {
     })
     const previous = crops.map((raw,i)=> {
       if (!raw || !Number.isFinite(guard.data[i])) return '待複核'
-      const label = classify(cv,keep,raw,gain,i,prob.data[i],ordered[i]?.estimated)
-      if (guard.data[i] >= .25) return label
-      return ordered[i]?.estimated ? '待複核' : 'NG'
+      if (guard.data[i] < .25) return ordered[i]?.estimated ? '待複核' : 'NG'
+      // Only an old NG overrides the new head for mask, suit and gloves.
+      // Above these cutoffs the legacy rules cannot emit NG.
+      if ((i===1 || i===2) && prob.data[i]>=.5) return 'PASS'
+      if ((i===3 || i===4) && prob.data[i]>=.95) return 'PASS'
+      return classify(cv,keep,raw,gain,i,prob.data[i],ordered[i]?.estimated)
     })
     const labels = previous.map((old,i)=>{
       if (!crops[i]) return '待複核'

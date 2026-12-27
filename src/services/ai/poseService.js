@@ -238,6 +238,7 @@ export async function detectPose(image, { includeSegmentationMasks = false, maxP
  * normalized landmarks back to the full oriented source image.
  */
 export async function detectPoseForPerson(image, personBox, {
+  personCrop = null,
   includeSegmentationMasks = false,
   maxPoses = 1,
   horizontalMargin = 0.23,
@@ -283,12 +284,16 @@ export async function detectPoseForPerson(image, personBox, {
     }
   }
 
-  const cropCanvas = document.createElement('canvas')
-  cropCanvas.width = Math.max(1, Math.round(cropWidth))
-  cropCanvas.height = Math.max(1, Math.round(cropHeight))
-  const context = cropCanvas.getContext('2d', { alpha: false })
-  if (!context) throw new Error('無法建立 YOLO 人物裁切畫布。')
-  context.drawImage(source, left, top, cropWidth, cropHeight, 0, 0, cropCanvas.width, cropCanvas.height)
+  const shared = personCrop?.x === left && personCrop.y === top &&
+    personCrop.width === cropWidth && personCrop.height === cropHeight && personCrop.canvas
+  const cropCanvas = shared || document.createElement('canvas')
+  if (!shared) {
+    cropCanvas.width = cropWidth
+    cropCanvas.height = cropHeight
+    const context = cropCanvas.getContext('2d', { alpha: false })
+    if (!context) throw new Error('無法建立 YOLO 人物裁切畫布。')
+    context.drawImage(source, left, top, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight)
+  }
 
   const cropResult = await detectPose(cropCanvas, { includeSegmentationMasks, maxPoses })
   const mapPoint = (point) => point ? {
