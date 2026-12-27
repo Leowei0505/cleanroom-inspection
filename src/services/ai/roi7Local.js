@@ -18,7 +18,7 @@ let ready
 function load() {
   ready ??= Promise.all([
     import('./roi7Cv.js').then(m => m.initialized),
-    ort.InferenceSession.create(import.meta.env.BASE_URL + 'models/roi7-classifier-48.onnx', { executionProviders: ['wasm'] }),
+    ort.InferenceSession.create(import.meta.env.BASE_URL + 'models/roi7-classifier-498.onnx', { executionProviders: ['wasm'] }),
   ]).catch(error => { ready = null; throw error })
   return ready
 }
@@ -144,12 +144,41 @@ export async function judgeRoi7(image, items, boxes, pose) {
       cv.resize(rgb,raw,new cv.Size(128,128))
       return raw
     })
-    const {prob, guard} = await session.run({pixels:new ort.Tensor('uint8',pixels,[7,160,160,3])})
-    const labels = crops.map((raw,i)=> {
+    const hist = new Float32Array(384)
+    const white = [0, 0]
+    const hsv = keep(new cv.Mat())
+    for (let side = 0; side < 2; side++) {
+      const shoe = keep(cv.matFromArray(160,160,cv.CV_8UC3,pixels.subarray((5+side)*stride,(6+side)*stride)))
+      cv.cvtColor(shoe,hsv,cv.COLOR_RGB2HSV)
+      const rgbData = shoe.data, data = hsv.data
+      for (let j=0;j<stride;j+=3) {
+        const lo = Math.min(rgbData[j],rgbData[j+1],rgbData[j+2])
+        if (lo>120 && data[j+2]-lo<35) white[side]++
+        hist[side*192+Math.floor(data[j]/15)*16+(data[j+1]>>6)*4+(data[j+2]>>6)]++
+      }
+    }
+    for (let j=0;j<hist.length;j++) hist[j]=Math.sqrt(hist[j]/25600)
+    const {prob, guard, new_scores: scores} = await session.run({
+      pixels:new ort.Tensor('uint8',pixels,[7,160,160,3]),
+      hist:new ort.Tensor('float32',hist,[2,192]),
+    })
+    const previous = crops.map((raw,i)=> {
       if (!raw || !Number.isFinite(guard.data[i])) return '待複核'
       const label = classify(cv,keep,raw,gain,i,prob.data[i],ordered[i]?.estimated)
       if (guard.data[i] >= .25) return label
       return ordered[i]?.estimated ? '待複核' : 'NG'
+    })
+    const labels = previous.map((old,i)=>{
+      if (!crops[i]) return '待複核'
+      if (old==='NG') return old
+      const ng=scores.data[2*i], review=scores.data[2*i+1]
+      if (!Number.isFinite(ng) || !Number.isFinite(review)) return '待複核'
+      const next = Math.max(ng,review)<=0 ? 'PASS' : ng>=review ? 'NG' : '待複核'
+      if (i>=5 && old==='待複核') {
+        if (next==='PASS' && white[i-5]<10240) return old
+        if (next==='NG' && ordered[i].estimated) return old
+      }
+      return next
     })
     const decision = labels.includes('NG') ? 'NG' : !pose || labels.includes('待複核') ? '待複核' : 'PASS'
     return { labels, decision, crops: bounds }

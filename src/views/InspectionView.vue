@@ -585,13 +585,14 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
+          <span v-if="roi7PreviewResult?.verdict">4.9.8 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
           <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
           </button>
           <template v-else>
             <p class="decision-persistence-note" role="note">
-              {{ $tr((inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '辨識功能尚未完成，這張照片目前無法判定。')) }}
+              {{ $tr((inspectionResult?.source === 'manual_simulation' ? '模擬結果不會保存至歷史紀錄' : poseState === 'failed' ? (poseResult?.reason === 'posture_invalid' ? '站姿不符合檢查需求，請調整姿勢後重新拍攝。' : '照片品質或人體定位不足，請重新拍攝。') : '部分項目需要人工複核，請確認後重新拍攝。')) }}
             </p>
             <button v-if="inspectionResult?.source !== 'manual_simulation' && inspectionResult?.overallStatus === 'UNKNOWN' && poseState === 'failed'" class="action-button action-button--primary" type="button" :disabled="cameraStarting || isSaving" @click="retakePhoto">
               {{ $tr("重新拍攝") }}
@@ -2016,6 +2017,7 @@ async function runRoi7Preview(image) {
   poseState.value = 'processing'
 
   try {
+    await prepareInspectionModels()
     const personResult = await detectPeople(image)
     const imageSize = personResult.sourceSize || {
       width: image.naturalWidth || image.videoWidth || image.width,
@@ -2496,11 +2498,17 @@ function prepareInspectionModels() {
   modelPreparation.value = 'loading'
   modelPreparationDetail.value = ''
   preparationPromise = (async () => {
-      let stage = '人體骨架'
+      const stage = '骨架與穿戴判讀'
       try {
-      await initializePoseLandmarker()
-      stage = '穿戴判讀'
-      await prepareRoi7()
+      await Promise.all([initializePoseLandmarker(), prepareRoi7()])
+      // Exercise the WASM kernels before the first photo without reading the camera.
+      const frame = document.createElement('canvas')
+      frame.width = frame.height = 640
+      const person = { x: 160, y: 0, width: 320, height: 640 }
+      await detectPeople(frame)
+      await Promise.all([detectPoseForPerson(frame, person), detectRoi7ForPerson(frame, person)])
+      const sample = ROI7_ITEMS.map(item => ({ ...item, x: .25, y: .25, width: .25, height: .25 }))
+      await judgeRoi7(frame, ROI7_ITEMS, sample, true)
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)
@@ -2512,6 +2520,7 @@ function prepareInspectionModels() {
   return preparationPromise
 }
 onMounted(() => {
+  void prepareInspectionModels()
   if (typeof ResizeObserver !== 'undefined' && cameraStage.value) {
     cameraStageObserver = new ResizeObserver(updateCameraFrame)
     cameraStageObserver.observe(cameraStage.value)
