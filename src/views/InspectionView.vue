@@ -239,7 +239,7 @@
             <div class="camera-side-controls">
               <button type="button" class="camera-tool camera-tool--menu" :aria-label="$tr(&quot;相機選項&quot;)" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
               <button type="button" class="camera-shutter" :aria-label="$tr((cameraStream ? '拍攝並檢查' : '啟動相機'))"
-                :disabled="cameraStarting || cameraSwitching || cameraPhotoCapturing || cameraCountdown !== null"
+                :disabled="cameraStarting || cameraSwitching || cameraPhotoCapturing || cameraCountdown !== null || (cameraStream && modelPreparation !== 'ready')"
                 @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
               <button type="button" class="camera-tool" :aria-label="$tr(&quot;切換前後鏡頭&quot;)" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
               <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" :aria-label="$tr(&quot;關閉相機&quot;)" @click="stopCamera"><RotatingLabel text="關閉" /></button>
@@ -585,7 +585,7 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <span v-if="roi7PreviewResult?.verdict">4.9.8.2 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
+          <span v-if="roi7PreviewResult?.verdict">4.9.8.3 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒<template v-if="displayTimeMs != null"> · 總計 {{ (displayTimeMs / 1000).toFixed(2) }} 秒</template></span>
           <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
@@ -823,6 +823,7 @@ const poseInitializationState = ref('unknown')
 const roiGenerationMs = ref(null)
 const subRoiGenerationMs = ref(null)
 const photoDecodeMs = ref(null)
+const displayTimeMs = ref(null)
 const pipelineStartedAt = ref(null)
 const capturedPhotoFile = ref(null)
 const gallerySaveState = ref('')
@@ -1829,13 +1830,14 @@ async function takeCameraPhoto() {
     capturedPositioningDiagnostics.value = null
     let photo
     if (nativeCameraActive.value) {
+      nativeFreezeActive.value = true
+      let saved
       try {
-        await nativeInspectionCamera.freezePreview(nativeCameraFrame() || {})
-        nativeFreezeActive.value = true
+        saved = await nativeInspectionCamera.freezePreview({ capture: true })
       } catch (freezeError) {
-        console.warn('凍結 CameraX 預覽失敗，繼續使用原生拍照：', freezeError)
+        console.warn('快門畫面無法取用，改用原生拍照', freezeError)
       }
-      const saved = await nativeInspectionCamera.takePicture()
+      if (!saved?.uri) saved = await nativeInspectionCamera.takePicture()
       try {
         const response = await fetch(Capacitor.convertFileSrc(saved.uri))
         if (!response.ok) throw new Error('無法讀取 CameraX 拍攝的照片。')
@@ -1946,6 +1948,7 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
     ? '點選「儲存到相簿」，再於 iPad 分享面板選擇「儲存影像」。'
     : ''
   imageUnavailable.value = false
+  displayTimeMs.value = null
   pipelineStartedAt.value = pipelineStart
   photoDecodeMs.value = null
   poseWallMs.value = null
@@ -1955,8 +1958,8 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
   try {
     const decodeStart = performance.now()
     selectedImage.value = isCameraCapture
-      ? await createCapturedImage(file)
-      : await createSelectedImage(file)
+      ? await createCapturedImage(file, isNativeApp && !debugResultMode.value ? 1080 : 1600)
+      : await createSelectedImage(file, isNativeApp && !debugResultMode.value ? 1080 : 1600)
     selectedImage.value = { ...selectedImage.value, capturedAt: isCameraCapture ? new Date().toISOString() : null }
     const loadedImage = selectedImage.value
     photoDecodeMs.value = performance.now() - decodeStart
@@ -1965,15 +1968,7 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
     roi7PreviewResult.value = null
     roi7PreviewError.value = ''
     await nextTick()
-    if (nativeFreezeActive.value) {
-      try {
-        await nativeInspectionCamera.unfreezePreview()
-      } catch (error) {
-        console.warn('移除 CameraX 凍結畫面失敗：', error)
-      } finally {
-        nativeFreezeActive.value = false
-      }
-    }
+    // takeCameraPhoto restores the live preview in finally, after the verdict.
     await runFormalInspection()
     return true
   } catch (error) {
@@ -2093,7 +2088,14 @@ async function runRoi7Preview(image) {
           inspectionResult.value = result
           inspectionState.value = 'result'
           refreshLatestDiagnosticReport()
-          recordDiagnosticDecision(result, { totalProcessingMs: verdict.elapsedMs })
+          const start = pipelineStartedAt.value ?? startedAt
+          // Two animation frames bracket the first paint opportunity after Vue commits.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (generation === roi7PreviewGeneration && inspectionState.value === 'result') {
+              displayTimeMs.value = Math.round(performance.now() - start)
+              recordDiagnosticDecision(result, { totalProcessingMs: displayTimeMs.value })
+            }
+          }))
         }
       }
     }
@@ -2504,12 +2506,23 @@ function prepareInspectionModels() {
       await Promise.all([initializePoseLandmarker(), prepareRoi7()])
       // Exercise the WASM kernels before the first photo without reading the camera.
       const frame = document.createElement('canvas')
-      frame.width = frame.height = 640
+      frame.width = 1920
+      frame.height = 1080
+      // Warm up JPEG decoding, preview encoding and canvas-to-image transfers off the shutter path.
+      const context = frame.getContext('2d')
+      const gradient = context.createLinearGradient(0, 0, 1920, 1080)
+      gradient.addColorStop(0, '#ddd')
+      gradient.addColorStop(1, '#345')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, frame.width, frame.height)
+      const jpeg = await new Promise(resolve => frame.toBlob(resolve, 'image/jpeg'))
+      const warmImage = jpeg ? await createCapturedImage(new File([jpeg], 'warm.jpg', { type: 'image/jpeg' }), 1080) : null
+      const source = warmImage?.analysisSource || frame
       const person = { x: 160, y: 0, width: 320, height: 640 }
-      await detectPeople(frame)
-      await Promise.all([detectPoseForPerson(frame, person), detectRoi7ForPerson(frame, person)])
+      await detectPeople(source)
+      await Promise.all([detectPoseForPerson(source, person), detectRoi7ForPerson(source, person)])
       const sample = ROI7_ITEMS.map(item => ({ ...item, x: .25, y: .25, width: .25, height: .25 }))
-      await judgeRoi7(frame, ROI7_ITEMS, sample, true)
+      await judgeRoi7(source, ROI7_ITEMS, sample, true)
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

@@ -7,12 +7,12 @@ const captureTransforms = new WeakMap()
 /**
  * Convert a selected JPG/PNG into a local preview; persistence happens after confirmation.
  */
-export async function selectImage(file) {
+export async function selectImage(file, previewSize = 1600) {
   if (!file) return null
 
   validateImageFile(file)
 
-  const preview = await createPreviewData(file, 1600, 0.82, { sourceOrientation: 'browser-decoded' })
+  const preview = await createPreviewData(file, previewSize, 0.82, { sourceOrientation: 'browser-decoded' })
   return {
     previewUrl: preview.previewUrl,
     drawable: preview.drawable,
@@ -29,11 +29,11 @@ export async function selectImage(file) {
   }
 }
 
-export async function createCapturedImage(file) {
+export async function createCapturedImage(file, previewSize = 1600) {
   if (!file) return null
   validateImageFile(file)
 
-  const preview = await createPreviewData(file, 1600, 0.92, {
+  const preview = await createPreviewData(file, previewSize, 0.92, {
     sourceOrientation: 'capture-canonical',
     captureRotationApplied: captureTransforms.get(file)?.rotationApplied ?? 0,
     captureMirrorApplied: captureTransforms.get(file)?.mirrorApplied ?? false,

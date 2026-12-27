@@ -31,7 +31,6 @@ public class NativeInspectionCameraPlugin extends Plugin {
     private LifecycleCameraController camera;
     private FrameLayout parent;
     private boolean front;
-
     @PluginMethod
     public void startPreview(PluginCall call) {
         getActivity().runOnUiThread(() -> {
@@ -51,6 +50,7 @@ public class NativeInspectionCameraPlugin extends Plugin {
                 preview.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
                 preview.setScaleType(PreviewView.ScaleType.FIT_CENTER);
                 camera = new LifecycleCameraController(getContext());
+                camera.setImageCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY);
                 camera.setEnabledUseCases(CameraController.IMAGE_CAPTURE);
                 front = "user".equals(call.getString("facingMode"));
                 camera.setCameraSelector(front ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA);
@@ -95,7 +95,9 @@ public class NativeInspectionCameraPlugin extends Plugin {
                 frozenPreview.setImageBitmap(frame);
                 int webIndex = parent.indexOfChild(getBridge().getWebView());
                 parent.addView(frozenPreview, Math.max(0, webIndex), new FrameLayout.LayoutParams((FrameLayout.LayoutParams) preview.getLayoutParams()));
-                call.resolve();
+                preview.setVisibility(android.view.View.INVISIBLE);
+                if (call.getBoolean("capture", false)) takePicture(call);
+                else call.resolve();
             } catch (Exception error) {
                 call.reject("無法暫停相機預覽畫面", error);
             }
@@ -137,6 +139,45 @@ public class NativeInspectionCameraPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (camera == null) { call.reject("相機尚未啟動"); return; }
             File output = new File(getContext().getCacheDir(), "inspection-native-" + System.currentTimeMillis() + ".jpg");
+            // Use the actual shutter frame when the rear preview has enough pixels.
+            // Preserve native still capture for small previews, selfie orientation or a missing frame.
+            if (!front && frozenPreview != null &&
+                    frozenPreview.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) {
+                android.graphics.Bitmap frame = ((android.graphics.drawable.BitmapDrawable)
+                        frozenPreview.getDrawable()).getBitmap();
+                var transform = preview == null ? null : preview.getOutputTransform();
+                if (frame != null && transform != null) {
+                    // Remove FIT_CENTER padding via the CameraX normalized viewport.
+                    android.graphics.RectF area = new android.graphics.RectF(-1, -1, 1, 1);
+                    transform.getMatrix().mapRect(area);
+                    android.graphics.Rect crop = new android.graphics.Rect();
+                    area.round(crop);
+                    if (crop.intersect(0, 0, frame.getWidth(), frame.getHeight()) &&
+                            Math.min(crop.width(), crop.height()) >= 720 &&
+                            Math.max(crop.width(), crop.height()) >= 960) {
+                        getBridge().execute(() -> {
+                            try (java.io.FileOutputStream stream = new java.io.FileOutputStream(output)) {
+                                android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(frame,
+                                        crop.left, crop.top, crop.width(), crop.height());
+                                if (!shot.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, stream)) {
+                                    throw new java.io.IOException("JPEG encoding failed");
+                                }
+                            } catch (Exception error) {
+                                output.delete();
+                                call.reject("無法儲存快門畫面", error);
+                                return;
+                            }
+                            JSObject result = new JSObject();
+                            result.put("uri", Uri.fromFile(output).toString());
+                            result.put("width", crop.width());
+                            result.put("height", crop.height());
+                            result.put("bytes", output.length());
+                            call.resolve(result);
+                        });
+                        return;
+                    }
+                }
+            }
             ImageCapture.OutputFileOptions options = new ImageCapture.OutputFileOptions.Builder(output).build();
             camera.takePicture(options, ContextCompat.getMainExecutor(getContext()), new ImageCapture.OnImageSavedCallback() {
                 @Override public void onImageSaved(ImageCapture.OutputFileResults saved) {
@@ -195,6 +236,7 @@ public class NativeInspectionCameraPlugin extends Plugin {
     }
 
     private void removeFrozenPreview() {
+        if (preview != null) preview.setVisibility(android.view.View.VISIBLE);
         if (frozenPreview != null && frozenPreview.getParent() instanceof ViewGroup) {
             ((ViewGroup) frozenPreview.getParent()).removeView(frozenPreview);
         }
