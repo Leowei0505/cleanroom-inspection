@@ -7,43 +7,20 @@
   background:var(--panel-bg,var(--surface,#fff));
 }
 
-/* The redesigned Debug result owns its page flow, outside the legacy fixed result grid. */
-.inspection-view .inspection-workspace--debug {
-  display:block !important;
-  height:auto !important;
-  min-height:0 !important;
-  max-height:none !important;
-  overflow:visible !important;
+html .inspection-view .inspection-workspace.inspection-workspace--debug {
+  display: block !important;
+  position: fixed !important;
+  inset: env(safe-area-inset-top, 0px) 0 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden auto !important;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
 }
-
-html:has(.inspection-workspace--debug),
-body:has(.inspection-workspace--debug) {
-  height:auto !important;
-  min-height:100dvh;
-  overflow-x:hidden !important;
-  overflow-y:auto !important;
-  overscroll-behavior:auto;
-}
-html:has(.inspection-workspace--debug) .inspection-view {
-  position:static !important;
-  inset:auto !important;
-  height:auto !important;
-  min-height:100dvh !important;
-  overflow:visible !important;
-  overscroll-behavior:auto;
-}
-html:has(.inspection-workspace--debug) .app-shell--inspection {
-  position:static !important;
-  inset:auto !important;
-  height:auto !important;
-  min-height:100dvh !important;
-  overflow:visible !important;
-}
-html:has(.inspection-workspace--debug) .app-shell--inspection > .app-main {
-  height:auto !important;
-  min-height:0 !important;
-  overflow:visible !important;
-}
+.debug-judgment-view { height:auto; touch-action:pan-y pinch-zoom; }
+.debug-photo-viewport { grid-template-rows:minmax(0,1fr); grid-template-columns:minmax(0,1fr); }
 
 .debug-judgment-header {
   min-height:92px;

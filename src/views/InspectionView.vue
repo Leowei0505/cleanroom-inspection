@@ -28,10 +28,10 @@
         :image-url="displayedImage || ''"
         :image-width="selectedImage?.width || 1"
         :image-height="selectedImage?.height || 1"
+        :save-error="saveError"
         :item-rows="debugPartItems"
         :part-rois="debugPartRois"
         :hand-roi-localization="inspectionResult?.handRoiLocalization"
-        :hand-candidate-state="handCandidateState"
         :selected-item="debugSelectedItem"
         :selected-roi="debugSelectedPartRoi"
         :selected-roi-preview="selectedRoiPreview"
@@ -43,13 +43,6 @@
         :active-mode="overlayViewMode"
         :pose="poseResult"
         :visibility-threshold="POSE_CONFIG.visibilityThreshold"
-        :comparison="spatialComparison"
-        :detections="inspectionResult?.yoloPoseFusion?.detections || []"
-        :associations="inspectionResult?.yoloPoseFusion?.associations || []"
-        :comparison-layers="spatialOverlayLayers"
-        :baseline-rois="calibrationBaselineRois"
-        :manual-targets="calibrationTargetBoxes"
-        :calibration-rois="calibrationOverlayRois"
         :can-confirm="canSaveResult"
         :saving="isSaving"
         @mode-change="overlayViewMode = $event"
@@ -101,9 +94,7 @@
             class="inspection-camera-video"
             :class="{
               'inspection-camera-video--mirrored': currentFacingMode === 'user',
-              'inspection-camera-video--rotated': rotatePortraitCamera,
             }"
-            :style="cameraVideoDisplayStyle"
             @loadedmetadata="updateCameraFrame" @resize="updateCameraFrame"
             autoplay
             muted
@@ -113,7 +104,7 @@
           </div>
           </div>
           <img
-            v-if="cameraFreezeFrameUrl && cameraPhotoCapturing && !nativeCameraActive"
+            v-if="cameraFreezeFrameUrl && cameraPhotoCapturing && !cameraPhotoReview && !nativeCameraActive"
             class="camera-freeze-frame"
             :src="cameraFreezeFrameUrl"
             :alt="$tr(&quot;已拍攝，等待檢查的照片&quot;)"
@@ -359,6 +350,7 @@
             </button>
             <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">{{ $tr("關閉相機") }}</button>
           </template>
+          <template v-else-if="autoReturn"></template>
           <template v-else-if="cameraStream">
             <button class="action-button action-button--primary" type="button"
               :disabled="inspectionState === 'analyzing' || poseState === 'processing' || isSaving"
@@ -593,7 +585,8 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <button v-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
+          <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
+          <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
           </button>
           <template v-else>
@@ -630,9 +623,8 @@
 </template>
 
 <script setup>
-import { classifyPrecisionV451, warmPrecisionV451, classifyPrecisionV46Ppt136, warmPrecisionV46Ppt136, classifyPrecisionV47, warmPrecisionV47, classifyPrecisionV471, warmPrecisionV471, classifyPrecisionV472, warmPrecisionV472, classifyPrecisionV48, classifyPrecisionV481, warmPrecisionV481, classifyPrecisionV482, warmPrecisionV482 } from '../services/ai/precisionV3Service'
+import { roi7Decision } from '../services/ai/roi7Decision.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { detectPoseGuidedYoloHands } from '../services/ai/poseGuidedYoloHandLocalizationService.js'
 import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
@@ -687,7 +679,7 @@ const cameraAccess = registerPlugin('CameraAccess')
 const nativeInspectionCamera = registerPlugin('NativeInspectionCamera')
 const nativeCameraActive = ref(false)
 const nativeCameraStream = { native: true, getTracks: () => [] }
-const captureDelay = ref(5)
+const captureDelay = ref(0)
 const autoSaveGallery = ref(shouldAutoSaveCapturedPhoto())
 const cameraSettingsOpen = ref(false)
 const cameraSettingsSheet = ref(null)
@@ -749,7 +741,6 @@ let roi7PreviewGeneration = 0
 const selectedImage = ref(null)
 const calibrationTargetBoxes = shallowRef([])
 const inspectionResult = ref(null)
-const handCandidateState = shallowRef(null)
 const inspectionTrial = computed(() => createInspectionTrial(inspectionResult.value))
 const regionCropReviews = computed(() => {
   if (!debugResultMode.value) return []
@@ -788,7 +779,6 @@ const imageInput = ref(null)
 const nativeCameraInput = ref(null)
 const cameraVideo = ref(null)
 const cameraVideoSize = ref({ width: 0, height: 0 })
-const rotatePortraitCamera = computed(() => cameraPortrait && cameraVideoSize.value.width > cameraVideoSize.value.height)
 const cameraLiveContent = ref(null)
 let cameraStageObserver = null
 function usesPortraitCameraLayout() {
@@ -854,32 +844,6 @@ const spatialComparison = shallowRef(null)
 const capturedPositioningDiagnostics = shallowRef(null)
 const overlayViewMode = ref(DEFAULT_INSPECTION_OVERLAY_MODE)
 const overlayViewModes = INSPECTION_OVERLAY_MODES
-let handCandidateGeneration = 0
-watch(
-  [debugResultMode, overlayViewMode, selectedImage, poseResult, () => inspectionResult.value?.handRoiLocalization?.mode,
-    () => inspectionResult.value?.handRoiLocalization?.radiusFactor],
-  async ([debug, mode, image, pose, localizationMode, radiusFactor]) => {
-    const generation = ++handCandidateGeneration
-    handCandidateState.value = null
-    if (!debug || mode !== 'ppe' || !image?.drawable || !pose?.rawLandmarks?.length ||
-      localizationMode !== 'pose_guided_local_yolo') return
-    handCandidateState.value = { status: 'loading', candidates: [] }
-    try {
-      const result = await detectPoseGuidedYoloHands(image.drawable, pose.rawLandmarks, {
-        radiusFactor: radiusFactor || 0.65, includeDebugCandidates: true,
-      })
-      if (generation !== handCandidateGeneration) return
-      handCandidateState.value = {
-        status: result.available ? 'ready' : 'error',
-        candidates: result.debugCandidates || [],
-        sourceSize: result.sourceSize,
-      }
-    } catch {
-      if (generation === handCandidateGeneration) handCandidateState.value = { status: 'error', candidates: [] }
-    }
-  },
-)
-onBeforeUnmount(() => { handCandidateGeneration++ })
 const poseOverlayVisiblePointCount = computed(() => {
   const landmarks = poseResult.value?.landmarks
   const points = poseResult.value?.rawLandmarks?.length === 33 ? poseResult.value.rawLandmarks : Object.values(landmarks || {})
@@ -912,6 +876,7 @@ const rois = computed(() => roiSource.value === 'MANUAL'
     ? dynamicRois.value
     : [])
 const overlayRois = computed(() => {
+  if (inspectionResult.value?.roi7) return inspectionResult.value.roi7.rois
   const regions = inspectionResult.value?.regions
   const roiSet = inspectionRoiSet.value
   const mainRois = (roiSet?.mainRois || rois.value).map((roi) => {
@@ -985,6 +950,7 @@ const fallbackRoiLabels = Object.freeze({
   leftFoot: '左鞋定位', rightFoot: '右鞋定位',
 })
 const analysisOverlayRois = computed(() => {
+  if (inspectionResult.value?.roi7) return inspectionResult.value.roi7.rois
   const boxes = inspectionResult.value?.precisionV3?.rois || inspectionResult.value?.precisionV4?.rois
   if (boxes) return Object.entries(boxes).map(([id, box]) => ({
     ...box,
@@ -1012,6 +978,10 @@ const selectedRoiCoordinateLabel = computed(() => {
   const roi = debugSelectedPartRoi.value
   const image = selectedImage.value
   if (!roi || !image?.width || !image?.height) return '—'
+  if (roi.pixels) {
+    const { x, y, width, height } = roi.pixels
+    return `x ${x} · y ${y} · ${width} × ${height} px`
+  }
   const x = Math.round(roi.x * image.width)
   const y = Math.round(roi.y * image.height)
   const width = Math.round(roi.width * image.width)
@@ -1222,6 +1192,7 @@ const inspectionImageFrameStyle = computed(() => {
     transform: 'none',
     transformOrigin: 'center center',
   }
+  if (!focusedResultItem.value) return style
   const focusRoi = resultFocusRoi.value
   if (!focusRoi || inspectionState.value !== 'result') return style
   const zoom = 1.55
@@ -1285,28 +1256,14 @@ function cameraTouchDistance(touches) {
 }
 
 const phonePreview = ref(false)
-const cameraVideoDisplayStyle = computed(() => {
-  if (!rotatePortraitCamera.value) return undefined
-  const sourceWidth = cameraVideoSize.value.width
-  const sourceHeight = cameraVideoSize.value.height
-  const stageWidth = cameraStageSize.value.width
-  const stageHeight = cameraStageSize.value.height
-  if (!sourceWidth || !sourceHeight || !stageWidth || !stageHeight) return undefined
-
-  const sourceAspect = sourceWidth / sourceHeight
-  const fittedWidth = Math.min(stageHeight, stageWidth * sourceAspect)
-  const fittedHeight = fittedWidth / sourceAspect
-  const horizontalScale = currentFacingMode.value === 'user' ? -cameraZoom.value : cameraZoom.value
-  return {
-    inset: 'auto',
-    left: '50%',
-    top: '50%',
-    width: `${fittedWidth}px`,
-    height: `${fittedHeight}px`,
-    transform: `translate(-50%, -50%) rotate(90deg) scale(${horizontalScale}, ${cameraZoom.value})`,
-    transformOrigin: 'center center',
+watch(cameraStage, stage => {
+  cameraStageObserver?.disconnect()
+  if (stage) {
+    cameraStageObserver?.observe(stage)
+    updateCameraFrame()
+    if (!cameraPhotoReview.value) resumeVideo()
   }
-})
+}, { flush: 'post' })
 
 function updateCameraFrame() {
   phonePreview.value = phoneScreen.matches
@@ -1407,16 +1364,42 @@ onMounted(() => {
     pendingInspectionPhoto.value = null
     stopCamera()
     void loadImageFile(photo)
-  }
+  } else void restoreCamera()
 })
 onBeforeUnmount(() => {
   inspectionClosed = true
+  roi7PreviewGeneration++
   window.removeEventListener('deviceorientation', trackPhysicalTurn)
   document.documentElement.style.removeProperty('--inspection-physical-glyph-rotation')
   document.documentElement.style.removeProperty('--inspection-physical-order')
   if (orientationLocked) screen.orientation.unlock()
 })
+function resumeVideo() {
+  const video = cameraVideo.value
+  if (!nativeCameraActive.value && cameraStream.value && video) {
+    if (video.srcObject !== cameraStream.value) video.srcObject = cameraStream.value
+    void video.play().catch(() => {})
+  }
+}
+
+async function restoreCamera() {
+  if (document.hidden || inspectionClosed || selectedImage.value || cameraStarting.value) return
+  if (cameraStream.value) {
+    if (nativeCameraActive.value || cameraPhotoCapturing.value) return
+    if (cameraStream.value.active) return resumeVideo()
+    stopCamera()
+  }
+  if (Capacitor.getPlatform() !== 'android') {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return
+    const permission = await navigator.permissions?.query({ name: 'camera' }).catch(() => null)
+    if (permission?.state !== 'granted' && localStorage.getItem('inspection.camera.granted') !== '1') return
+    if (permission?.state === 'denied') return
+  }
+  if (!inspectionClosed && !selectedImage.value && !cameraStream.value && !document.hidden) await startCamera()
+}
+
 async function startCamera() {
+  if (cameraStarting.value || inspectionClosed) return
   if (phoneScreen.matches) {
     void enablePhysicalTurn()
     void lockInspectionPortrait()
@@ -1431,6 +1414,7 @@ async function startCamera() {
   try {
     if (Capacitor.getPlatform() === 'android') {
       const permission = await cameraAccess.requestPermission()
+      if (operationId !== cameraOperationId || inspectionClosed) return
       if (!permission?.granted) {
         cameraMessage.value = '相機權限未開啟，請在 Android 設定中允許相機權限後再試。'
         return
@@ -1456,6 +1440,7 @@ async function startCamera() {
       return
     }
     cameraStream.value = camera.stream
+    localStorage.setItem("inspection.camera.granted", "1")
     setCameraZoom(1)
     void nextTick(updateCameraFrame)
     currentFacingMode.value = camera.facingMode
@@ -1786,7 +1771,6 @@ function snapshotVideoFrame(video, frameId) {
 }
 
 function getCameraGuideBox() {
-  if (rotatePortraitCamera.value) return null
   const video = cameraVideo.value
   const frameRect = cameraLiveContent.value?.getBoundingClientRect()
   const guideRect = cameraGuide.value?.getBoundingClientRect()
@@ -1844,7 +1828,7 @@ async function takeCameraPhoto() {
     let photo
     if (nativeCameraActive.value) {
       try {
-        await nativeInspectionCamera.freezePreview()
+        await nativeInspectionCamera.freezePreview(nativeCameraFrame() || {})
         nativeFreezeActive.value = true
       } catch (freezeError) {
         console.warn('凍結 CameraX 預覽失敗，繼續使用原生拍照：', freezeError)
@@ -1859,10 +1843,10 @@ async function takeCameraPhoto() {
         void nativeInspectionCamera.releasePicture({ uri: saved.uri })
       }
     } else {
+      cameraVideo.value.pause()
       photo = await capturePhoto(cameraVideo.value, {
         mirror: currentFacingMode.value === 'user',
         zoom: cameraZoom.value,
-        rotate: rotatePortraitCamera.value,
         onSnapshot: (dataUrl) => { cameraFreezeFrameUrl.value = dataUrl },
       })
     }
@@ -1883,6 +1867,7 @@ async function takeCameraPhoto() {
       }
     }
     cameraPhotoCapturing.value = false
+    if (!cameraPhotoReview.value) resumeVideo()
     cameraFreezeFrameUrl.value = ''
   }
 }
@@ -1987,35 +1972,7 @@ async function loadImageFile(file, isCameraCapture = false, pipelineStart = perf
         nativeFreezeActive.value = false
       }
     }
-    if (roi7PreviewEnabled.value) {
-      await runRoi7Preview(loadedImage.analysisSource || loadedImage.drawable)
-      return true
-    }
-    const matchedTargets = await findCalibrationTargets(loadedImage)
-    if (selectedImage.value?.sourceBlob === loadedImage.sourceBlob) calibrationTargetBoxes.value = matchedTargets
-    dynamicRois.value = []
-    inspectionRoiSet.value = null
-    subRoiGenerationMs.value = null
-    poseResult.value = null
-    livePpeDetection.value = null
-    spatialComparison.value = null
-    footwearPersonMask.value = null
-    shoeRoiAdaptation.value = { mode: 'existing-range', reasonCode: 'analysis_pending', evidenceStrength: 0 }
-    poseInferenceMs.value = null
-    if (roiSource.value === 'AUTO') {
-      poseState.value = 'processing'
-      await prepareInspectionModels()
-      if (modelPreparation.value !== 'ready') {
-        poseResult.value = { detected: false, reason: 'model_error' }
-        poseState.value = 'failed'
-        saveError.value = modelPreparationDetail.value || '辨識模型準備失敗，請重新載入模型。'
-        refreshLatestDiagnosticReport()
-        return true
-      }
-      await runPoseDetection(selectedImage.value.drawable)
-    }
-    else poseState.value = 'manual'
-    if (roiSource.value === 'MANUAL') refreshLatestDiagnosticReport()
+    await runFormalInspection()
     return true
   } catch (error) {
     console.error('讀取檢查照片失敗：', error)
@@ -2033,7 +1990,7 @@ function activateRoi7Preview() {
   void Promise.allSettled([prepareRoi7(), initializePoseLandmarker()])
   debugViewEnabled.value = false
   if (selectedImage.value?.analysisSource || selectedImage.value?.drawable) {
-    void runRoi7Preview(selectedImage.value.analysisSource || selectedImage.value.drawable)
+    if (!roi7PreviewResult.value?.verdict && !roi7PreviewLoading.value) void runFormalInspection()
   }
 }
 
@@ -2054,7 +2011,7 @@ async function runRoi7Preview(image) {
   roi7PreviewError.value = ''
   roi7PreviewResult.value = null
   inspectionResult.value = null
-  inspectionState.value = 'preview'
+  inspectionState.value = 'analyzing'
   poseState.value = 'processing'
 
   try {
@@ -2115,194 +2072,26 @@ async function runRoi7Preview(image) {
     roi7PreviewError.value = error?.message || '新版 ROI 定位失敗。'
     roi7PreviewResult.value = { boxes: [], poseDetected: false, personDetected: false }
   } finally {
-    if (generation === roi7PreviewGeneration) roi7PreviewLoading.value = false
-  }
-}
-
-async function runPoseDetection(image) {
-  poseState.value = 'processing'
-  poseResult.value = null
-  footwearPersonMask.value = null
-  dynamicRois.value = []
-  inspectionRoiSet.value = null
-  subRoiGenerationMs.value = null
-  poseInferenceMs.value = null
-  poseWallMs.value = null
-  roiGenerationMs.value = null
-
-  const initializationBefore = getPoseInitializationMetrics()
-  const poseStart = performance.now()
-  const footMethod = getFootDecisionMethod()
-  const poseOptions = { includeSegmentationMasks: yoloPoseExperimentEnabled || [FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT].includes(footMethod) }
-  const personDetection = await detectPeople(image)
-  const personSourceSize = personDetection.sourceSize || {
-    width: image?.naturalWidth || image?.videoWidth || image?.width,
-    height: image?.naturalHeight || image?.videoHeight || image?.height,
-  }
-  const rawPersonDetections = personDetection.personDetections || []
-  const primaryPersonDetection = personDetection.available
-    ? selectPrimaryPersonDetection(rawPersonDetections, personSourceSize)
-    : null
-  let result
-  let poseOnlyFallback = false
-  if (personDetection.available && primaryPersonDetection) {
-    result = await detectPoseForPerson(image, primaryPersonDetection, poseOptions)
-    if (!result.detected) result = { ...result, reason: 'primary_person_pose_not_found' }
-  } else if (personDetection.available) {
-    result = {
-      detected: false,
-      reason: 'person_not_found',
-      landmarks: null,
-      rawLandmarks: [],
-      sourceSize: personSourceSize,
-      inferenceMs: 0,
-    }
-  } else {
-    result = await detectPose(image, poseOptions)
-  }
-  if (result.detected && !personDetection.available) {
-    // Verify the number of people using Pose when the auxiliary detector fails.
-    const fallback = await detectPose(image, { ...poseOptions, maxPoses: 2 })
-    if (fallback.detected && fallback.poseCount === 1 && validatePoseAnchor(fallback.landmarks).valid) {
-      result = fallback
-      poseOnlyFallback = true
-    }
-  }
-  const { personSegmentationMask, ...poseOutput } = result
-  const poseBodyValidation = result.detected ? validatePoseAnchor(result.landmarks) : null
-  const personBox = personDetection.available && primaryPersonDetection
-    ? {
-        ...primaryPersonDetection,
-        x: primaryPersonDetection.x / personSourceSize.width,
-        y: primaryPersonDetection.y / personSourceSize.height,
-        width: primaryPersonDetection.width / personSourceSize.width,
-        height: primaryPersonDetection.height / personSourceSize.height,
+    if (generation === roi7PreviewGeneration) {
+      roi7PreviewLoading.value = false
+      const verdict = roi7PreviewResult.value?.verdict
+      if (!verdict) {
+        inspectionState.value = 'preview'
+        saveError.value = roi7PreviewError.value
+      } else {
+        roi7PreviewResult.value = { ...roi7PreviewResult.value, boxes: verdict.crops.filter(Boolean) }
+        if (!roi7PreviewEnabled.value) {
+          const result = roi7Decision(verdict)
+          result.imagePath = selectedImage.value.previewUrl
+          dynamicRois.value = result.roi7.rois
+          inspectionRoiSet.value = { mainRois: result.roi7.rois, subRois: {} }
+          inspectionResult.value = result
+          inspectionState.value = 'result'
+          refreshLatestDiagnosticReport()
+          recordDiagnosticDecision(result, { totalProcessingMs: verdict.elapsedMs })
+        }
       }
-    : null
-  const selectedPersonDetections = primaryPersonDetection ? [primaryPersonDetection] : []
-  poseOutput.coordinateSystem = 'normalized-0-1-of-oriented-source'
-  poseOutput.canonicalSourceSize = { width: selectedImage.value.width, height: selectedImage.value.height }
-  poseOutput.analysisInputSize = { width: selectedImage.value.drawable.width, height: selectedImage.value.drawable.height }
-  poseOutput.analysisToSourceTransform = selectedImage.value.coordinateTransform
-  poseOutput.personBox = personBox
-  poseOutput.rawPersonDetectionCount = rawPersonDetections.length
-  poseOutput.personDetectionResult = {
-    ...personDetection,
-    detections: selectedPersonDetections,
-    targetDetections: selectedPersonDetections,
-    personDetections: selectedPersonDetections,
-    personCount: selectedPersonDetections.length,
-    rawPersonCount: rawPersonDetections.length,
-    primarySelectionRule: 'largest_person_box_then_center_proximity',
-    primaryPersonDetection,
-  }
-  footwearPersonMask.value = personSegmentationMask || null
-  poseWallMs.value = performance.now() - poseStart
-  const initializationAfter = getPoseInitializationMetrics()
-  poseInitializationMs.value = initializationAfter.initializationMs
-  poseInitializationState.value = initializationBefore.initialized ? 'warm' : 'cold-start'
-  poseResult.value = poseOutput
-  shoeRoiAdaptation.value = measureShoeRoiMode(image, result.landmarks)
-  poseInferenceMs.value = result.inferenceMs
-  if (!result.detected) {
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(result.reason || '未偵測到完整人體。')
-    return
-  }
-
-  if (!poseBodyValidation.valid) {
-    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: poseBodyValidation.reason, validation: poseBodyValidation }
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(poseBodyValidation.reason)
-    return
-  }
-
-  if (!poseOnlyFallback && (!personDetection.available || !primaryPersonDetection)) {
-    const reason = !personDetection.available
-      ? 'person_model_unavailable'
-      : 'person_not_found'
-    poseResult.value = { ...poseOutput, detected: false, personDetected: personDetections.length > 0, reason, validation: { valid: false, reason, missing: [] } }
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(reason)
-    return
-  }
-
-  const validation = validatePoseAnchor(result.landmarks, { personBox })
-  if (!validation.valid) {
-    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: validation.reason, validation }
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(validation.reason || '照片未完整包含人體。')
-    return
-  }
-
-  const posture = validateInspectionPosture(result.landmarks)
-  if (!posture.valid) {
-    const reason = posture.reason === 'arms_crossed' ? '雙手交叉，請自然下垂並分開。' : '雙腳張開過寬，請自然站立。'
-    const crossedArms = posture.reason === 'arms_crossed'
-    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: crossedArms ? 'posture_ng' : 'posture_invalid', postureReason: posture.reason }
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(reason)
-    if (crossedArms && inspectionResult.value) {
-      inspectionResult.value = applyPostureNgToInspectionDecision(inspectionResult.value, reason)
-      recordDiagnosticDecision(inspectionResult.value, { totalProcessingMs: inspectionResult.value.timings.endToEndMs })
     }
-    return
-  }
-
-  try {
-    const roiStart = performance.now()
-    inspectionRoiSet.value = createInspectionRoiSetFromPose(result.landmarks, result.sourceSize, { personBox })
-    dynamicRois.value = inspectionRoiSet.value.mainRois
-    roiGenerationMs.value = inspectionRoiSet.value.timings?.mainRoiMs ?? performance.now() - roiStart
-    subRoiGenerationMs.value = inspectionRoiSet.value.timings?.subRoiMs ?? 0
-    poseState.value = 'success'
-    refreshLatestDiagnosticReport()
-    await runFormalInspection()
-  } catch (error) {
-    console.error('根據人體關鍵點建立 ROI 失敗：', error)
-    poseResult.value = { ...poseOutput, detected: false, personDetected: true, reason: error.reason ?? 'incomplete_body' }
-    dynamicRois.value = []
-    inspectionRoiSet.value = null
-    subRoiGenerationMs.value = null
-    poseState.value = 'failed'
-    refreshLatestDiagnosticReport()
-    await runUnknownDemoDecision(error.reason || error.message || 'Dynamic ROI 無法可靠建立。')
-  }
-}
-
-async function runUnknownDemoDecision(reason) {
-  if (!selectedImage.value) return
-  const unavailable = (id) => ({ status: 'unavailable', reason })
-  const roiSet = {
-    mainRois: [],
-    subRois: { hood: unavailable('hood'), mask: unavailable('mask'), collar: unavailable('collar'), fullSuit: unavailable('fullSuit'), upperGarment: unavailable('upperGarment'), lowerGarment: unavailable('lowerGarment'), leftSleeve: unavailable('leftSleeve'), rightSleeve: unavailable('rightSleeve'), zipper: unavailable('zipper') },
-    unavailableReason: reason,
-  }
-  try {
-    let result = await runInspection(selectedImage.value.drawable || selectedImage.value.previewUrl, roiSet, {
-      sourceBlob: selectedImage.value.sourceBlob,
-      upstreamTimings: {
-        photoDecodeMs: photoDecodeMs.value,
-        poseInferenceMs: poseInferenceMs.value,
-        poseWallMs: poseWallMs.value,
-        mainRoiGenerationMs: roiGenerationMs.value,
-        pipelineStartedAt: pipelineStartedAt.value,
-      },
-    })
-    if (yoloPoseExperimentEnabled) result = await runPpePoseExperiment(result, roiSet)
-    result.imagePath = selectedImage.value.previewUrl
-    inspectionResult.value = result
-    inspectionState.value = 'result'
-    recordDiagnosticDecision(result, { totalProcessingMs: result.timings.endToEndMs })
-  } catch (error) {
-    console.error('建立 UNKNOWN Demo 結果失敗：', error)
-    inspectionResult.value = null
-    inspectionState.value = 'preview'
   }
 }
 
@@ -2325,19 +2114,6 @@ function refreshLatestDiagnosticReport() {
   }))
 }
 
-function handleRoiSourceChange() {
-  if (roiSource.value === 'MANUAL') {
-    poseState.value = selectedImage.value ? 'manual' : 'idle'
-    dynamicRois.value = []
-    inspectionRoiSet.value = null
-    subRoiGenerationMs.value = null
-    return
-  }
-  if (selectedImage.value?.previewUrl && poseState.value !== 'success') {
-    void runPoseDetection(selectedImage.value.drawable)
-  }
-}
-
 async function retakePhoto() {
   const keepCameraOpen = Boolean(cameraStream.value)
   resetInspection({ keepCamera: keepCameraOpen })
@@ -2345,58 +2121,16 @@ async function retakePhoto() {
 }
 
 async function runFormalInspection() {
-  if (inspectionState.value === 'analyzing' || poseState.value !== 'success' || !selectedImage.value || !inspectionRoiSet.value) return
-
+  const photo = selectedImage.value
+  if (!photo) return
   clearCurrentNotices()
-  inspectionState.value = 'analyzing'
-  const resultStart = performance.now()
-  try {
-    const classifierStart = performance.now()
-    const isV4 = true
-    const modelUsed = selectedModel.value
-    const classify = modelUsed === 'v482' ? classifyPrecisionV482 : modelUsed === 'v481' ? classifyPrecisionV481 : modelUsed === 'v48' ? classifyPrecisionV48 : modelUsed === 'v472' ? classifyPrecisionV472 : modelUsed === 'v471' ? classifyPrecisionV471 : modelUsed === 'v47' ? classifyPrecisionV47 : modelUsed === 'v46ppt136' ? classifyPrecisionV46Ppt136 : classifyPrecisionV451
-    const prediction = await classify(selectedImage.value.drawable, poseResult.value?.rawLandmarks,
-      ['v472', 'v48', 'v481', 'v482'].includes(modelUsed) ? selectedImage.value.analysisSource : null)
-    const names = { hood: '頭套', mask: '口罩', suit: '無塵衣', gloves: '手套', shoes: '鞋套' }
-    const items = Object.fromEntries(Object.entries(names).map(([key, name]) => {
-      const value = prediction.items[name]
-      const status = value === '合格' ? 'PASS' : value === 'NG' ? 'NG' : 'UNKNOWN'
-      return [key, { status, passed: status === 'PASS' ? true : status === 'NG' ? false : undefined,
-        method: isV4 ? 'precision_v4' : 'precision_v3', reason: status === 'NG' ? name + '未符合規範' : status === 'UNKNOWN' ? name + '需要人工確認' : '',
-        regions: {}, roiIds: [] }]
-    }))
-    const overallStatus = Object.values(items).some(i => i.status === 'NG') ? 'NG'
-      : Object.values(items).every(i => i.status === 'PASS') ? 'PASS' : 'UNKNOWN'
-    const result = { source: 'ai', items, regions: {},
-      ...(isV4 ? { precisionV4: { rois: prediction.rois, evidence: prediction.evidence, timings: prediction.timings } }
-        : { precisionV3: { rois: prediction.rois, evidence: prediction.evidence } }),
-      ...(prediction.handRoiLocalization ? { handRoiLocalization: prediction.handRoiLocalization } : {}),
-      status: overallStatus, overallStatus,
-      passed: overallStatus === 'PASS' ? true : overallStatus === 'NG' ? false : undefined,
-      ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,
-      overallReason: overallStatus === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
-      method: isV4 ? 'precision_v4' : 'precision_v3',
-      decisionMode: isV4 ? 'precision_v4' : 'precision_v3',
-      modelVersion: modelUsed === 'v482' ? 'V4.8.2' : modelUsed === 'v481' ? 'V4.8.1' : modelUsed === 'v48' ? 'V4.8' : modelUsed === 'v472' ? 'V4.7.2' : modelUsed === 'v471' ? 'V4.7.1' : modelUsed === 'v47' ? 'V4.7' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136' : 'V4.5.1',
-      classifierMethod: modelUsed === 'v482' ? 'V4.8.2 帽子與手套修正' : modelUsed === 'v481' ? 'V4.8.1 手套修正' : modelUsed === 'v48' ? 'V4.8 解析度強化' : modelUsed === 'v472' ? 'V4.7.2 黑帽優化' : modelUsed === 'v471' ? 'V4.7.1 測試' : modelUsed === 'v47' ? 'V4.7 測試' : modelUsed === 'v46ppt136' ? 'V4.6 PPT136 測試' : 'V4.5.1', inferenceTime: prediction.ms,
-      timings: { photoDecodeMs: photoDecodeMs.value, poseInferenceMs: poseInferenceMs.value,
-        [isV4 ? 'precisionV4Ms' : 'precisionV3Ms']: performance.now() - classifierStart,
-        classifierStages: prediction.timings || null } }
-    result.imagePath = selectedImage.value.previewUrl
-    const uiUpdateStart = performance.now()
-    inspectionResult.value = result
-    inspectionState.value = 'result'
-    await nextTick()
-    inspectionResult.value.timings.uiUpdateMs = Math.round((performance.now() - uiUpdateStart) * 10) / 10
-    inspectionResult.value.timings.endToEndMs = pipelineStartedAt.value === null
-      ? Math.round((performance.now() - resultStart) * 10) / 10
-      : Math.round((performance.now() - pipelineStartedAt.value) * 10) / 10
-    recordDiagnosticDecision(result, { uiUpdateMs: result.timings.uiUpdateMs, totalProcessingMs: result.timings.endToEndMs })
-  } catch (error) {
-    console.error('執行穿戴判定服務失敗：', error)
-    inspectionState.value = 'preview'
-    saveError.value = error.message || '判定服務執行失敗。'
-  }
+  clearRoiSelection()
+  dynamicRois.value = []
+  inspectionRoiSet.value = null
+  poseResult.value = null
+  spatialComparison.value = null
+  livePpeDetection.value = null
+  await runRoi7Preview(photo.analysisSource || photo.drawable)
 }
 
 async function runPpePoseExperiment(baseResult, roiSet) {
@@ -2603,6 +2337,7 @@ function itemRegionSummary(key) {
     gloves: [['leftHand', '左手套'], ['rightHand', '右手套']],
     shoes: [['leftFoot', '左無塵鞋'], ['rightFoot', '右無塵鞋']],
   }
+  if (key === 'suit' && inspectionResult.value?.roi7) return ''
   if (key === 'suit') {
     const type = inspectionResult.value?.regions?.fullSuit?.garmentType
     const bodyLabels = type === 'ONE_PIECE' ? [['fullSuit', '整件衣身']]
@@ -2621,6 +2356,15 @@ function selectRoi(roi) {
   const source = selectedImage.value?.drawable
   if (!source || !roi?.width || !roi?.height) return
   try {
+    if (roi.pixels) {
+      const canvas = document.createElement('canvas')
+      const { x, y, width, height } = roi.pixels
+      canvas.width = width
+      canvas.height = height
+      canvas.getContext('2d').drawImage(selectedImage.value.analysisSource || source, -x, -y)
+      selectedRoiPreview.value = canvas.toDataURL('image/png')
+      return
+    }
     selectedRoiPreview.value = cropRoiImage(source, roi).image.toDataURL('image/jpeg', 0.82)
   } catch (error) {
     console.warn('無法建立 ROI 裁切預覽：', error)
@@ -2630,7 +2374,8 @@ function selectRoi(roi) {
 function selectDebugItem(itemKey) {
   debugSelectedItemKey.value = itemKey
   const row = debugPartItems.value.find(({ key }) => key === itemKey)
-  const roi = debugPartRois.value.find(({ id }) => id === row?.roiId)
+  const roi = debugPartRois.value.find(r => r.itemKey === itemKey && r.status === row?.status)
+    || debugPartRois.value.find(({ id }) => id === row?.roiId)
   if (roi) selectRoi(roi)
   else clearRoiSelection()
 }
@@ -2646,7 +2391,10 @@ function clearRoiSelection() {
 }
 
 function resetInspection({ keepCamera = false } = {}) {
+  roi7PreviewGeneration++
+  roi7PreviewResult.value = null
   if (!keepCamera) stopCamera()
+  else void nextTick(resumeVideo)
   inspectionState.value = 'idle'
   inspectionResult.value = null
   selectedImage.value = null
@@ -2680,6 +2428,20 @@ function clearCurrentNotices() {
   window.clearTimeout(saveSuccessTimer)
 }
 
+const autoReturn = computed(() => cameraPhotoReview.value && !debugViewEnabled.value &&
+  !roi7PreviewEnabled.value && inspectionState.value === 'result' &&
+  ['PASS', 'NG'].includes(resultOverallStatus.value) && !saveError.value)
+
+watch([autoReturn, selectedImage], ([active, photo], _, onCleanup) => {
+  if (!active) return
+  const timer = window.setTimeout(() => {
+    if (inspectionClosed || !autoReturn.value || selectedImage.value !== photo || isSaving.value) return
+    if (canSaveResult.value) void confirmInspection()
+    else void retakePhoto()
+  }, 3000)
+  onCleanup(() => window.clearTimeout(timer))
+}, { flush: 'post' })
+
 async function confirmInspection() {
   if (inspectionState.value !== 'result' || isSaving.value || !canSaveResult.value) return
 
@@ -2695,9 +2457,9 @@ async function confirmInspection() {
       imagePath: storedPhotoPath || image?.previewUrl || inspectionResult.value.imagePath,
       imageWidth: selectedImage.value?.width,
       imageHeight: selectedImage.value?.height,
-      roiAnnotations: officialBodyPartOverlayRois.value.length
+      roiAnnotations: inspectionResult.value.roi7?.rois ?? (officialBodyPartOverlayRois.value.length
         ? officialBodyPartOverlayRois.value
-        : overlayRois.value,
+        : overlayRois.value),
     })
     let gallerySaveFailed = false
     if (isNativeApp && image?.source === 'camera-capture' && shouldAutoSaveCapturedPhoto() && capturedPhotoFile.value && gallerySaveState.value !== 'saved') {
@@ -2709,6 +2471,7 @@ async function confirmInspection() {
       }
     }
     resetInspection({ keepCamera: Boolean(cameraStream.value) })
+    if (!cameraStream.value) void restoreCamera()
     saveSuccess.value = gallerySaveFailed
       ? '檢查紀錄與照片已儲存；相簿存檔失敗。'
       : '檢查紀錄與照片已儲存。'
@@ -2722,7 +2485,7 @@ async function confirmInspection() {
   }
 }
 
-const selectedModel = ref('v481')
+
 const modelPreparation = ref('idle')
 const modelPreparationDetail = ref('')
 let preparationPromise = null
@@ -2735,7 +2498,7 @@ function prepareInspectionModels() {
       try {
       await initializePoseLandmarker()
       stage = '穿戴判讀'
-      await warmPrecisionV481()
+      await prepareRoi7()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)
@@ -2752,17 +2515,18 @@ onMounted(() => {
     cameraStageObserver.observe(cameraStage.value)
   }
   window.addEventListener('resize', handleCameraViewportResize)
+  document.addEventListener('visibilitychange', restoreCamera)
 })
 
 async function retryModelPreparation() {
   await prepareInspectionModels()
   if (modelPreparation.value !== 'ready' || !selectedImage.value?.drawable) return
   saveError.value = ''
-  if (roiSource.value === 'AUTO') await runPoseDetection(selectedImage.value.drawable)
-  else await runFormalInspection()
+  await runFormalInspection()
 }
 
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', restoreCamera)
   cameraStageObserver?.disconnect()
   window.removeEventListener('resize', handleCameraViewportResize)
   stopCamera()
@@ -2771,6 +2535,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.camera-stage--photo .inspection-image-stage {
+  position: absolute !important;
+  inset: 0;
+  margin: auto !important;
+  max-width: 100%;
+  max-height: 100%;
+}
+
 .region-crop-review {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

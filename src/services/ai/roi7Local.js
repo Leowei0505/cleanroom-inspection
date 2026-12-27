@@ -115,12 +115,17 @@ export async function judgeRoi7(image, items, boxes, pose) {
   try {
     const src = keep(new cv.Mat()), rgb = keep(new cv.Mat()), temp = keep(new cv.Mat())
     const canvas = document.createElement('canvas')
+    const bounds = Array(7).fill(null)
     const crops = ordered.map((box,i) => {
       if (!box) return null
       const x = Math.max(0,Math.floor(w*box.x)), y = Math.max(0,Math.floor(h*box.y))
       canvas.width = Math.max(0,Math.min(w,Math.ceil(w*(box.x+box.width)))-x)
       canvas.height = Math.max(0,Math.min(h,Math.ceil(h*(box.y+box.height)))-y)
       if (!canvas.width || !canvas.height) return null
+      bounds[i] = {
+        ...box, x: x/w, y: y/h, width: canvas.width/w, height: canvas.height/h,
+        pixels: { x, y, width: canvas.width, height: canvas.height },
+      }
       const ctx = canvas.getContext('2d',{willReadFrequently:true})
       ctx.drawImage(image,-x,-y)
       src.create(canvas.height,canvas.width,cv.CV_8UC4)
@@ -147,7 +152,7 @@ export async function judgeRoi7(image, items, boxes, pose) {
       return ordered[i]?.estimated ? '待複核' : 'NG'
     })
     const decision = labels.includes('NG') ? 'NG' : !pose || labels.includes('待複核') ? '待複核' : 'PASS'
-    return { labels, decision }
+    return { labels, decision, crops: bounds }
   } finally {
     allocated.reverse().forEach(m => m.delete())
   }

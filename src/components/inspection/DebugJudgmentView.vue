@@ -11,7 +11,7 @@
       </div>
       <div class="debug-judgment-header__tools">
         <span class="debug-analysis-state"><i aria-hidden="true"></i>{{ $tr("分析完成") }}</span>
-        <button type="button" class="debug-return-button" @click="emit('return-formal')">{{ $tr("正式檢視") }}</button>
+        <button v-if="!canConfirm" type="button" class="debug-return-button" @click="emit('return-formal')">{{ $tr("正式檢視") }}</button>
       </div>
     </header>
 
@@ -30,12 +30,6 @@
             >{{ $tr(tab.label) }}</button>
           </div>
           <span class="debug-photo-card__hint">{{ $tr(activeModeHint) }}</span>
-        </div>
-        <div v-if="activeMode === 'ppe' && handCandidateState" class="debug-hand-candidate-control">
-          <label><input v-model="showHandCandidates" type="checkbox"> {{ $tr("顯示手部低分候選") }}</label>
-          <span v-if="handCandidateState.status === 'loading'">{{ $tr("低分候選載入中") }}</span>
-          <span v-else-if="handCandidateState.status === 'error'">{{ $tr("低分候選載入失敗") }}</span>
-          <span v-else>{{ $tr("橘色虛線為低分候選，不影響正式判定") }} · 0.03–&lt;0.10 · {{ handCandidateState.candidates.length }}</span>
         </div>
 
         <div ref="photoViewport" class="debug-photo-viewport">
@@ -59,43 +53,11 @@
               :raw-landmarks="pose.rawLandmarks"
               :visibility-threshold="visibilityThreshold"
             />
-            <DetectionOverlay
-              v-if="activeMode === 'ppe' && (comparison || calibrationRois.length || detections.length)"
-              :source-width="imageWidth"
-              :source-height="imageHeight"
-              :pose="pose"
-              :detections="detections"
-              :associations="associations"
-              :comparison="comparison"
-              :layers="comparisonLayers"
-              :baseline-rois="baselineRois"
-              :manual-targets="manualTargets"
-              :calibration-rois="calibrationRois"
-            />
-            <svg
-              v-if="activeMode === 'ppe' && showHandCandidates && handCandidateState?.status === 'ready' && handCandidateState.sourceSize"
-              class="debug-hand-candidate-overlay"
-              :viewBox="`0 0 ${handCandidateState.sourceSize.width} ${handCandidateState.sourceSize.height}`"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <g v-for="(box, index) in handCandidateState.candidates" :key="index">
-                <rect :x="box.x" :y="box.y" :width="box.width" :height="box.height" vector-effect="non-scaling-stroke" />
-                <text
-                  :x="box.x + 3"
-                  :y="Math.max(handCandidateFontSize, box.y - 3)"
-                  :style="{ fontSize: handCandidateFontSize + 'px' }"
-                >{{ $tr(box.side === 'leftHand' ? '左手' : '右手') }} {{ box.confidence.toFixed(2) }}</text>
-              </g>
-            </svg>
             <div v-if="activeMode === 'parts' && !partRois.length" class="debug-photo-empty-state">
               {{ $tr("目前沒有可顯示的判定框") }}
             </div>
             <div v-if="activeMode === 'skeleton' && !pose?.landmarks" class="debug-photo-empty-state">
               {{ $tr("人體骨架資料尚未產生") }}
-            </div>
-            <div v-if="activeMode === 'ppe' && !comparison && !calibrationRois.length && !detections.length && !handCandidateState" class="debug-photo-empty-state">
-              {{ $tr("比較候選框尚未產生") }}
             </div>
           </div>
           <div v-else class="debug-photo-empty-state debug-photo-empty-state--viewport">
@@ -161,7 +123,10 @@
               {{ $tr("判定") }} {{ $tr(statusLabel(selectedItem?.status || 'UNKNOWN')) }}
             </span>
           </div>
-          <div v-if="selectedItem?.key === 'gloves'" class="debug-hand-source-details" :aria-label="$tr('ROI 來源')">
+          <div v-if="selectedRoi?.pixels" class="debug-hand-source-details">
+            {{ selectedRoi.label }} · {{ selectedRoi.estimated ? '推估框' : 'YOLO11n 直接定位' }} · {{ statusLabel(selectedRoi.status) }}
+          </div>
+          <div v-else-if="selectedItem?.key === 'gloves'" class="debug-hand-source-details" :aria-label="$tr('ROI 來源')">
             <span class="debug-hand-source-details__heading">{{ $tr("ROI 來源") }}</span>
             <span
               v-for="hand in handRoiIds"
@@ -180,13 +145,13 @@
         <div class="debug-position-state"><i aria-hidden="true"></i>{{ $tr("人體定位") }} {{ $tr(positionStatusLabel) }}</div>
       </section>
 
-      <p class="debug-comparison-note">{{ $tr("骨架與校正前後候選框集中在「比較」頁，不與主判定框同時疊圖。") }}</p>
     </div>
 
     <footer class="debug-judgment-actions">
-      <button type="button" class="debug-action-button" @click="emit('retake')">{{ $tr("再檢查一張") }}</button>
+      <button v-if="!canConfirm" type="button" class="debug-action-button" @click="emit('retake')">{{ $tr("再檢查一張") }}</button>
+      <span v-if="saveError" role="alert">{{ saveError }}</span>
       <button v-if="canConfirm" type="button" class="debug-action-button debug-action-button--primary" :disabled="saving" @click="emit('confirm')">
-        {{ $tr(saving ? "儲存中…" : "確認結果") }}
+        {{ $tr(saving ? "儲存中…" : "確認儲存") }}
       </button>
     </footer>
   </main>
@@ -196,7 +161,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import RoiOverlay from './RoiOverlay.vue'
 import PoseOverlay from './PoseOverlay.vue'
-import DetectionOverlay from './DetectionOverlay.vue'
 import '../../assets/styles/DebugJudgmentView.css'
 
 const props = defineProps({
@@ -206,7 +170,6 @@ const props = defineProps({
   itemRows: { type: Array, default: () => [] },
   partRois: { type: Array, default: () => [] },
   handRoiLocalization: { type: Object, default: null },
-  handCandidateState: { type: Object, default: null },
   selectedItem: { type: Object, default: null },
   selectedRoi: { type: Object, default: null },
   selectedRoiPreview: { type: String, default: '' },
@@ -218,13 +181,7 @@ const props = defineProps({
   activeMode: { type: String, default: 'parts' },
   pose: { type: Object, default: null },
   visibilityThreshold: { type: Number, default: 0.5 },
-  comparison: { type: Object, default: null },
-  detections: { type: Array, default: () => [] },
-  associations: { type: Array, default: () => [] },
-  comparisonLayers: { type: Object, default: null },
-  baselineRois: { type: Array, default: () => [] },
-  manualTargets: { type: Array, default: () => [] },
-  calibrationRois: { type: Array, default: () => [] },
+  saveError: String,
   canConfirm: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
 })
@@ -233,18 +190,12 @@ const emit = defineEmits(['mode-change', 'select-item', 'select-roi', 'return-fo
 const tabs = [
   { id: 'parts', label: '判定框' },
   { id: 'skeleton', label: '骨架' },
-  { id: 'ppe', label: '比較' },
 ]
 const handRoiIds = Object.freeze([
   { id: 'leftHand', label: '左手' },
   { id: 'rightHand', label: '右手' },
 ])
 const photoViewport = ref(null)
-const showHandCandidates = ref(true)
-const handCandidateFontSize = computed(() => Math.max(12, Math.max(
-  props.handCandidateState?.sourceSize?.width || 1,
-  props.handCandidateState?.sourceSize?.height || 1,
-) * 0.018))
 const photoSize = ref({ width: 0, height: 0 })
 let photoResizeObserver
 
@@ -254,14 +205,10 @@ const photoContentStyle = computed(() => ({
 }))
 const activeModeHint = computed(() => props.activeMode === 'parts'
   ? '預設只顯示實際裁切範圍'
-  : props.activeMode === 'skeleton'
-    ? '只顯示人體 Pose 骨架'
-    : '檢視校正候選與 PPE 比較框')
+  : '只顯示人體 Pose 骨架')
 const activeModeCaption = computed(() => props.activeMode === 'parts'
   ? '點選照片中的框線或右側項目，可查看對應的實際裁切內容。'
-  : props.activeMode === 'skeleton'
-    ? '骨架定位資訊僅供 Debug 檢視。'
-    : '比較用候選框不影響正式判定結果。')
+  : '骨架定位資訊僅供 Debug 檢視。')
 
 function handLocalizationSource(roiId) {
   if (props.handRoiLocalization?.directRoiIds?.includes(roiId)) return 'YOLO11n 直接定位'

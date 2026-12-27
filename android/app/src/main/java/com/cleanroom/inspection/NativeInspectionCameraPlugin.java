@@ -94,7 +94,7 @@ public class NativeInspectionCameraPlugin extends Plugin {
                 frozenPreview.setBackgroundColor(Color.BLACK);
                 frozenPreview.setImageBitmap(frame);
                 int webIndex = parent.indexOfChild(getBridge().getWebView());
-                parent.addView(frozenPreview, Math.max(0, webIndex), frameParams(call));
+                parent.addView(frozenPreview, Math.max(0, webIndex), new FrameLayout.LayoutParams((FrameLayout.LayoutParams) preview.getLayoutParams()));
                 call.resolve();
             } catch (Exception error) {
                 call.reject("無法暫停相機預覽畫面", error);
