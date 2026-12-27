@@ -322,6 +322,8 @@
         <p v-if="gallerySaveMessage" class="gallery-save-message" :class="`gallery-save-message--${gallerySaveState}`" role="status">
           {{ $tr((gallerySaveMessage)) }}
         </p>
+      </section>
+
         <input
           ref="imageInput"
           class="camera-file-input"
@@ -333,9 +335,7 @@
         <input ref="nativeCameraInput" class="camera-file-input" type="file"
           accept="image/*" capture="environment" :aria-label="$tr(&quot;使用裝置相機拍照&quot;)"
           @change="handleImageSelected">
-      </section>
-
-        <div v-if="!debugResultMode" class="camera-actions" :aria-label="$tr(&quot;相機操作&quot;)">
+        <div v-if="!debugResultMode && !roi7PreviewActive" class="camera-actions" :aria-label="$tr(&quot;相機操作&quot;)">
           <div v-if="modelPreparation === 'loading' || modelPreparation === 'error'" role="status" aria-live="polite">
             {{ $tr((modelPreparation === 'error' ? '模型準備失敗，請重試' : '正在準備辨識模型，請稍候')) }}
             <button v-if="modelPreparation === 'error'" type="button" class="action-button" @click="retryModelPreparation">{{ $tr("重新載入") }}</button>
@@ -664,7 +664,8 @@ import { DEFAULT_INSPECTION_OVERLAY_MODE, getInspectionOverlayLayers, INSPECTION
 import { DEBUG_JUDGMENT_ITEM_DEFINITIONS, buildDebugJudgmentItems, buildDebugJudgmentRois } from '../config/debugJudgmentRegions.js'
 import { COLLAR_ROI_STYLES, DEFAULT_COLLAR_ROI_STYLE } from '../config/collarRoiCalibration.js'
 import { detectYoloPpeModel, YOLO_PPE_CLASSES, YOLO_PPE_MODEL_SHA256, YOLO_PPE_MODEL_URL, YOLO_PPE_MODEL_VERSION, YOLO_PPE_CONFIG } from '../services/ai/yoloPpeDetectionService.js'
-import { detectRoi7ForPerson, fillMissingHandRoiByPose, fillMissingHandRoiBySymmetry, fillMissingShoeRoiByPose, fillMissingShoeRoiBySymmetry, ROI7_ITEMS } from '../services/ai/roi7LocalizationService.js'
+import { localizeRoi49 } from '../services/ai/roi7Quality.js'
+import { detectRoi7ForPerson, ROI7_ITEMS } from '../services/ai/roi7LocalizationService.js'
 import { FOOT_DECISION_METHOD_CLEANROOM_YOLO_EXPERIMENT, FOOT_DECISION_METHOD_HYBRID_EXPERIMENT, FOOT_DECISION_METHOD_TEACHER_YOLO_EXPERIMENT, getFootDecisionMethod } from '../config/footDecisionMethod.js'
 import { savePhotoToNativeGallery, sharePhotoToGallery } from '../services/photoGalleryService'
 import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspectionPhotoStorage'
@@ -733,7 +734,7 @@ const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: fa
 const inspectionState = ref('idle')
 const debugResultMode = computed(() => debugViewEnabled.value && inspectionState.value === 'result')
 const roi7PreviewEnabled = ref(false)
-const roi7PreviewActive = computed(() => roi7PreviewEnabled.value && Boolean(selectedImage.value))
+const roi7PreviewActive = computed(() => (roi7PreviewEnabled.value || !!roi7PreviewResult.value?.issues?.length) && Boolean(selectedImage.value))
 const roi7PreviewResult = shallowRef(null)
 const roi7PreviewLoading = ref(false)
 const roi7PreviewError = ref('')
@@ -2032,10 +2033,7 @@ async function runRoi7Preview(image) {
     ])
     if (generation !== roi7PreviewGeneration) return
     const poseLandmarks = pose.detected ? pose.landmarks : null
-    const roi7WithPoseHandFallback = fillMissingHandRoiByPose(roi7, poseLandmarks)
-    const roi7WithHandFallback = fillMissingHandRoiBySymmetry(roi7WithPoseHandFallback, poseLandmarks)
-    const roi7WithPoseShoeFallback = fillMissingShoeRoiByPose(roi7WithHandFallback, poseLandmarks)
-    const roi7WithBilateralFallback = fillMissingShoeRoiBySymmetry(roi7WithPoseShoeFallback, poseLandmarks)
+    const localized = localizeRoi49(roi7, poseLandmarks)
 
     poseState.value = pose.detected ? 'success' : 'failed'
     poseResult.value = {
@@ -2050,14 +2048,18 @@ async function runRoi7Preview(image) {
       primarySelectionRule: 'largest_person_box_then_center_proximity',
     }
     roi7PreviewResult.value = {
-      ...roi7WithBilateralFallback,
+      ...localized,
       poseDetected: Boolean(pose.detected),
       personDetected: Boolean(primaryPerson),
       rawPersonCount: personResult.personCount ?? personResult.personDetections?.length ?? 0,
     }
+    if (roi7.available && primaryPerson && localized.issues.length) {
+      roi7PreviewError.value = localized.issues.join('。') + '，請重新拍攝'
+      return
+    }
     if (roi7.available && primaryPerson) {
       try {
-        const verdict = await judgeRoi7(image, ROI7_ITEMS, roi7WithBilateralFallback.boxes, !!pose.detected)
+        const verdict = await judgeRoi7(image, ROI7_ITEMS, localized.boxes, !!pose.detected)
         if (generation !== roi7PreviewGeneration) return
         roi7PreviewResult.value = { ...roi7PreviewResult.value, verdict: { ...verdict, elapsedMs: Math.round(performance.now() - startedAt) } }
       } catch {
