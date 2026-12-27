@@ -585,7 +585,7 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <span v-if="roi7PreviewResult?.verdict">4.9.8.1 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
+          <span v-if="roi7PreviewResult?.verdict">4.9.8.2 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒</span>
           <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}

@@ -181,7 +181,9 @@ export async function judgeRoi7(image, items, boxes, pose) {
       const next = Math.max(ng,review)<=0 ? 'PASS' : ng>=review ? 'NG' : '待複核'
       if (i>=5 && old==='待複核') {
         if (next==='PASS' && white[i-5]<10240) return old
-        if (next==='NG' && ordered[i].estimated) return old
+        // Estimated boxes can still show ordinary shoes. Keep borderline
+        // or occlusion-like logits in review, independently for each foot.
+        if (next==='NG' && ordered[i].estimated && !(ng>=3 && review<=-1)) return old
       }
       return next
     })
