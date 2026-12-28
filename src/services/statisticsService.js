@@ -3,6 +3,8 @@ import {
   createDailyTrend,
   createNgStatistics,
   createRecentFailedInspections,
+  createRecentReviewInspections,
+  createReviewStatistics,
   createStatisticsSummary,
 } from '../utils/inspectionStatistics.js'
 
@@ -22,12 +24,18 @@ export async function getRecentFailedInspections(startDate, endDate, limit = 5) 
   return createRecentFailedInspections(await getRecords(startDate, endDate), limit)
 }
 
+export async function getRecentReviewInspections(startDate, endDate, limit = 5) {
+  return createRecentReviewInspections(await getRecords(startDate, endDate), limit)
+}
+
 export async function getStatisticsData(startDate, endDate) {
   const records = await getRecords(startDate, endDate)
   return {
     summary: createStatisticsSummary(records),
     ngStatistics: createNgStatistics(records),
+    reviewStatistics: createReviewStatistics(records),
     recentFailedInspections: createRecentFailedInspections(records),
+    recentReviewInspections: createRecentReviewInspections(records),
     dailyTrend: createDailyTrend(records),
   }
 }

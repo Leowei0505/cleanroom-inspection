@@ -54,6 +54,11 @@
         <strong class="statistics-summary-card__value">{{ $tr((summary.failed)) }}</strong>
         <span class="statistics-summary-card__note">{{ $tr("需要留意的紀錄") }}</span>
       </article>
+      <article class="statistics-summary-card statistics-summary-card--review">
+        <span class="statistics-summary-card__label">{{ $tr("待複核筆數") }}</span>
+        <strong class="statistics-summary-card__value">{{ $tr((summary.review)) }}</strong>
+        <span class="statistics-summary-card__note">{{ $tr("已列入總筆數，尚未計入通過率") }}</span>
+      </article>
       <article class="statistics-summary-card">
         <span class="statistics-summary-card__label">{{ $tr("通過率") }}</span>
         <strong class="statistics-summary-card__value">{{ $tr((summary.passRate === null ? '—' : summary.passRate)) }}<small v-if="summary.passRate !== null">%</small></strong>
@@ -76,6 +81,30 @@
         </p>
         <div v-else class="statistics-reason-list" :aria-busy="loading">
           <div v-for="item in ngItems" :key="item.key" class="statistics-reason-row">
+            <span class="statistics-reason-row__label">{{ $tr((item.label)) }}</span>
+            <div class="statistics-reason-row__track" aria-hidden="true">
+              <span :style="{ width: `${item.width}%` }"></span>
+            </div>
+            <strong class="statistics-reason-row__count">{{ $tr((item.count)) }}</strong>
+          </div>
+          <p v-if="loading" class="statistics-loading">{{ $tr("正在讀取統計資料…") }}</p>
+        </div>
+      </section>
+
+      <section class="statistics-panel statistics-panel--reviews" aria-labelledby="review-statistics-title">
+        <header class="statistics-panel__header">
+          <div>
+            <p class="section-kicker">{{ $tr("REVIEW BREAKDOWN") }}</p>
+            <h2 id="review-statistics-title">{{ $tr("待複核項目統計") }}</h2>
+          </div>
+          <span class="statistics-panel__caption">{{ $tr("依待複核項目計數") }}</span>
+        </header>
+
+        <p v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">
+          {{ $tr((errorMessage)) }}
+        </p>
+        <div v-else class="statistics-reason-list" :aria-busy="loading">
+          <div v-for="item in reviewItems" :key="item.key" class="statistics-reason-row statistics-reason-row--review">
             <span class="statistics-reason-row__label">{{ $tr((item.label)) }}</span>
             <div class="statistics-reason-row__track" aria-hidden="true">
               <span :style="{ width: `${item.width}%` }"></span>
@@ -118,6 +147,38 @@
           </RouterLink>
         </div>
       </section>
+      <section class="statistics-panel statistics-panel--recent-review" aria-labelledby="recent-reviews-title">
+        <header class="statistics-panel__header">
+          <div>
+            <p class="section-kicker">{{ $tr("RECENT REVIEWS") }}</p>
+            <h2 id="recent-reviews-title">{{ $tr("最近含待複核項目的紀錄") }}</h2>
+          </div>
+          <span class="statistics-panel__caption">{{ $tr("最多顯示 5 筆") }}</span>
+        </header>
+
+        <p v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">
+          {{ $tr((errorMessage)) }}
+        </p>
+        <div v-else-if="loading" class="statistics-empty" aria-live="polite">{{ $tr("正在讀取紀錄…") }}</div>
+        <div v-else-if="recentReviews.length === 0" class="statistics-empty">
+          {{ $tr("目前期間沒有待複核紀錄") }}
+        </div>
+        <div v-else class="statistics-failure-list">
+          <RouterLink
+            v-for="record in recentReviews"
+            :key="record.id"
+            class="statistics-failure-row statistics-failure-row--review"
+            :to="`/history/${record.id}`"
+          >
+            <time class="statistics-failure-row__time" :datetime="record.inspectTime">
+              {{ $tr((formatInspectionTime(record.inspectTime))) }}
+            </time>
+            <span class="statistics-failure-row__operator">{{ $tr((formatOperatorNo(record.operatorNo))) }}</span>
+            <span class="statistics-failure-row__reason">{{ $tr((record.reviewReason)) }}</span>
+            <span class="statistics-failure-row__arrow" aria-hidden="true">→</span>
+          </RouterLink>
+        </div>
+      </section>
       <section class="statistics-panel statistics-panel--trend" aria-labelledby="daily-trend-title">
         <header class="statistics-panel__header">
           <div>
@@ -127,6 +188,7 @@
           <div class="statistics-chart-legend">
             <span><i class="statistics-chart-legend__pass"></i>{{ $tr('通過') }}</span>
             <span><i class="statistics-chart-legend__ng"></i>{{ $tr('未通過') }}</span>
+            <span><i class="statistics-chart-legend__review"></i>{{ $tr('待複核') }}</span>
           </div>
         </header>
         <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ $tr((errorMessage)) }}</div>
@@ -147,13 +209,14 @@
             :aria-pressed="rangeStart === day.date && rangeEnd === day.date"
             @click="selectTrendDay(day.date)"
           >
-            <div class="statistics-trend-track" :style="{ '--passed-share': `${day.passedWidth}%`, '--failed-share': `${day.failedWidth}%` }" :aria-label="$tr((`PASS ${day.passed}、NG ${day.failed}`))">
+            <div class="statistics-trend-track" :style="{ '--passed-share': `${day.passedWidth}%`, '--failed-share': `${day.failedWidth}%`, '--review-share': `${day.reviewWidth}%` }" :aria-label="$tr((`通過 ${day.passed}、未通過 ${day.failed}、待複核 ${day.review}`))">
               <span class="statistics-trend-track__passed"></span>
               <span class="statistics-trend-track__failed"></span>
+              <span class="statistics-trend-track__review"></span>
             </div>
             <strong>{{ $tr((day.total)) }}</strong>
             <time :datetime="day.date" :title="formatDate(day.date)">{{ formatChartDate(day.date) }}</time>
-            <small>{{ $tr("通過") }} {{ $tr((day.passed)) }} {{ $tr("· 未通過") }} {{ $tr((day.failed)) }}</small>
+            <small>{{ $tr("通過") }} {{ $tr((day.passed)) }} {{ $tr("· 未通過") }} {{ $tr((day.failed)) }} {{ $tr("· 待複核") }} {{ $tr((day.review)) }}</small>
           </button>
           </div>
           </div>
@@ -190,9 +253,11 @@ const customStartDate = ref('')
 const customEndDate = ref('')
 const rangeStart = ref('')
 const rangeEnd = ref('')
-const summary = ref({ total: 0, passed: 0, failed: 0, passRate: null })
+const summary = ref({ total: 0, passed: 0, failed: 0, review: 0, passRate: null })
 const ngStatistics = ref({ hood: 0, mask: 0, suit: 0, gloves: 0, shoes: 0 })
+const reviewStatistics = ref({ hood: 0, mask: 0, suit: 0, gloves: 0, shoes: 0 })
 const recentFailures = ref([])
+const recentReviews = ref([])
 const dailyTrend = ref([])
 const loading = ref(false)
 const errorMessage = ref('')
@@ -211,6 +276,13 @@ const ngItems = computed(() => {
     return { ...item, count, width: maximum === 0 ? 0 : (count / maximum) * 100 }
   })
 })
+const reviewItems = computed(() => {
+  const maximum = Math.max(0, ...itemDefinitions.map(({ key }) => Number(reviewStatistics.value[key]) || 0))
+  return itemDefinitions.map((item) => {
+    const count = Number(reviewStatistics.value[item.key]) || 0
+    return { ...item, count, width: maximum === 0 ? 0 : (count / maximum) * 100 }
+  })
+})
 const chartPeak = computed(() => Math.max(1, ...dailyTrend.value.map(({ total }) => Number(total) || 0)))
 const chartTickCount = computed(() => Math.min(5, chartPeak.value))
 const chartStep = computed(() => Math.ceil(chartPeak.value / chartTickCount.value))
@@ -222,6 +294,7 @@ const dailyTrendItems = computed(() => {
     ...day,
     passedWidth: maximum ? day.passed / maximum * 100 : 0,
     failedWidth: maximum ? day.failed / maximum * 100 : 0,
+    reviewWidth: maximum ? day.review / maximum * 100 : 0,
   }))
 })
 
@@ -271,7 +344,9 @@ async function refreshStatistics(startDate, endDate) {
     if (requestId !== currentRequest) return
     summary.value = result.summary
     ngStatistics.value = result.ngStatistics
+    reviewStatistics.value = result.reviewStatistics
     recentFailures.value = result.recentFailedInspections
+    recentReviews.value = result.recentReviewInspections
     dailyTrend.value = result.dailyTrend
   } catch (error) {
     if (requestId !== currentRequest) return

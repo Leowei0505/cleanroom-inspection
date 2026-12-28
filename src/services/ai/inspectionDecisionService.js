@@ -275,7 +275,7 @@ export function createManualInspectionSimulation(regionStatuses = MANUAL_SIMULAT
 export function isPersistableInspectionDecision(result) {
   if (result?.source === 'manual_simulation' || result?.method === 'manual_simulation') return false
   const itemStatuses = Object.keys(ITEM_REGION_IDS).map((key) => result?.items?.[key]?.status)
-  if (!itemStatuses.every((status) => ['PASS', 'NG'].includes(status))) return false
+  if (!itemStatuses.every((status) => ['PASS', 'NG', 'UNKNOWN'].includes(status))) return false
   const expectedOverall = itemStatuses.includes('NG')
     ? 'NG'
     : itemStatuses.every((status) => status === 'PASS') ? 'PASS' : 'UNKNOWN'

@@ -62,7 +62,7 @@ const startDate = ref('')
 const endDate = ref('')
 const currentPage = ref(1)
 const pageSize = 10
-const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }, { key: 'unknown', label: '無法判定' }, { key: 'simulation', label: '測試範例' }]
+const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }, { key: 'unknown', label: '待複核' }, { key: 'simulation', label: '測試範例' }]
 const entries = ref([])
 const allCount = ref(0)
 const isLoading = ref(true)
@@ -115,7 +115,7 @@ async function refreshEntries() {
 }
 
 function getStatus(entry) { return getOverallInspectionStatus(entry) }
-function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定' }
+function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '待複核' }
 
 function clearDateRange() {
   startDate.value = ''

@@ -293,12 +293,12 @@ test('crossed-arm posture forces a persistable glove NG result', () => {
   assert.equal(isPersistableInspectionDecision(result), true)
 })
 
-test('unconfigured regions require review and cannot pass', async () => {
+test('unconfigured regions require review and a complete review decision can be persisted', async () => {
   const decision = await runInspectionDecision({ image: {}, roiSet: createTestRoiSet() })
   assert.equal(decision.status, 'UNKNOWN')
   assert.equal(decision.timings.aiModelsConfigured, false)
   assert.ok(Object.values(decision.items).every((item) => item.status === 'UNKNOWN'))
-  assert.equal(isPersistableInspectionDecision(decision), false)
+  assert.equal(isPersistableInspectionDecision(decision), true)
   assert.equal(isPersistableInspectionDecision({ status: 'UNKNOWN', items: {} }), false)
 })
 
@@ -459,8 +459,8 @@ test('manual simulations are never persistable; a complete real decision can be'
   assert.equal(isPersistableInspectionDecision(manual), false)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'PASS', items: itemStatuses('PASS') }), true)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', decisionMode: 'demo', overallStatus: 'PASS', items: itemStatuses('PASS') }), true)
-  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'NG', items: { ...itemStatuses('NG'), shoes: { status: 'UNKNOWN' } } }), false)
-  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'UNKNOWN', items: itemStatuses('UNKNOWN') }), false)
+  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'NG', items: { ...itemStatuses('NG'), shoes: { status: 'UNKNOWN' } } }), true)
+  assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'UNKNOWN', items: itemStatuses('UNKNOWN') }), true)
   assert.equal(isPersistableInspectionDecision({ source: 'ai', overallStatus: 'PASS', items: { ...itemStatuses('PASS'), gloves: { status: 'NG' } } }), false)
 })
 

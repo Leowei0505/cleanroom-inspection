@@ -39,6 +39,21 @@ test('analysis JSON contains photo, item statuses, image size and saved region a
   assert.equal(json.analysisMillis, 1374.25)
 })
 
+test('pending-review verdict and item statuses survive history export', () => {
+  const json = createInspectionExportJson({
+    ...inspection,
+    overall_status: 'UNKNOWN',
+    hood_status: 'PASS',
+    mask_status: 'UNKNOWN',
+    suit_status: 'PASS',
+    gloves_status: 'PASS',
+    shoes_status: 'PASS',
+  })
+  assert.equal(json.verdict, 'UNKNOWN')
+  assert.equal(json.items.find(({ key }) => key === 'mask').status, 'UNKNOWN')
+  assert.equal(json.items.find(({ key }) => key === 'mask').passed, null)
+})
+
 test('timing JSON does not invent stage timings that are absent from history', () => {
   const timing = createInspectionTimingJson(inspection)
   assert.equal(timing.analysisMillis, 1374.25)

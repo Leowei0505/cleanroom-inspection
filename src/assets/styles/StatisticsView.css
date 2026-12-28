@@ -101,7 +101,7 @@
 
 .statistics-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(10px, 1.4vw, 18px);
 }
 
@@ -180,6 +180,10 @@
 
 .statistics-trend-track__passed { background: #69a88e; }
 .statistics-trend-track__failed { background: #d27f73; }
+.statistics-trend-track__review { background: #d6a449; }
+.statistics-trend-track__passed { flex-basis: var(--passed-share); }
+.statistics-trend-track__failed { flex-basis: var(--failed-share); }
+.statistics-trend-track__review { flex-basis: var(--review-share); }
 .statistics-summary-card {
   display: grid;
   align-content: center;
@@ -215,6 +219,14 @@
 
 .statistics-summary-card--failed .statistics-summary-card__value {
   color: #bb5b52;
+}
+
+.statistics-summary-card--review {
+  background: #fffaf0;
+}
+
+.statistics-summary-card--review .statistics-summary-card__value {
+  color: #9b6d17;
 }
 
 .statistics-summary-card__value small {
@@ -296,6 +308,10 @@
   transition: width .2s ease;
 }
 
+.statistics-reason-row--review .statistics-reason-row__track span {
+  background: #d6a449;
+}
+
 .statistics-reason-row__count {
   color: #516c64;
   font-size: 14px;
@@ -325,6 +341,10 @@
 .statistics-failure-row:hover .statistics-failure-row__reason,
 .statistics-failure-row:hover .statistics-failure-row__arrow {
   color: #176f61;
+}
+
+.statistics-failure-row--review .statistics-failure-row__reason {
+  color: #9b6d17;
 }
 
 .statistics-failure-row__time {

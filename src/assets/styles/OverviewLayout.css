@@ -87,6 +87,7 @@ html[data-theme] .statistics-chart {
 .statistics-chart-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .statistics-chart-legend__pass { background: #71bd8a; }
 .statistics-chart-legend__ng { background: #e3817a; }
+.statistics-chart-legend__review { background: #d6a449; }
 .statistics-chart__scroll { overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 0 8px; }
 html[data-theme] .statistics-chart .statistics-trend-list {
   display: grid;
@@ -133,6 +134,7 @@ html[data-theme] .statistics-chart .statistics-trend-track {
 }
 .statistics-chart .statistics-trend-track__passed { bottom: 0; height: var(--passed-share); }
 .statistics-chart .statistics-trend-track__failed { bottom: var(--passed-share); height: var(--failed-share); }
+.statistics-chart .statistics-trend-track__review { bottom: calc(var(--passed-share) + var(--failed-share)); height: var(--review-share); }
 .statistics-chart .statistics-trend-row small { grid-column: auto; font-size: 10px; line-height: 1.35; }
 .statistics-chart .statistics-trend-row time { font-size: 12px; }
 @media (max-width: 600px) {

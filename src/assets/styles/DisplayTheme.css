@@ -88,6 +88,7 @@ html[data-theme] :is(.statistics-reason-row__track,.statistics-trend-track) { ba
 html[data-theme] .statistics-reason-row__track span { background:var(--fail-text); }
 html[data-theme] .statistics-trend-track__passed { background:#71bd8a; }
 html[data-theme] .statistics-trend-track__failed { background:#e3817a; }
+html[data-theme] .statistics-trend-track__review { background:#e0b45c; }
 html[data-theme] :is(.statistics-failure-row,.history-row,.detail-item) { border-color:var(--border-ui); }
 html[data-theme] :is(.history-table__header-row,.history-row--unknown,.detail-evidence__empty,
   .settings-method-list > div) { background:var(--raised-bg); color:var(--muted-ui); border-color:var(--border-ui); }

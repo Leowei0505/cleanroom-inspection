@@ -103,7 +103,7 @@ const recordMetadata = computed(() => decodeInspectionRecordMetadata(entry.value
 const failedRois = computed(() => getFailedInspectionRois(itemResults.value, savedRoiData.value?.rois || []))
 const markedFailedKeys = computed(() => new Set(failedRois.value.flatMap(({ itemKeys = [] }) => itemKeys)))
 const unmarkedFailedItems = computed(() => failedItems.value.filter(({ key }) => !markedFailedKeys.value.has(key)))
-function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '無法判定' }
+function statusLabel(status) { return status === 'PASS' ? '通過' : status === 'NG' ? '未通過' : '待複核' }
 function updatePhotoSize(event) {
   const image = event.currentTarget
   if (image.naturalWidth > 0 && image.naturalHeight > 0) {
