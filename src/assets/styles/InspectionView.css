@@ -998,6 +998,14 @@
   line-height:1.5;
 }
 
+.inspection-item__subresults--review {
+  color:#a37a2b;
+}
+
+.inspection-item__subresults--failed {
+  color:#b4534b;
+}
+
 .decision-persistence-note {
   max-width:300px;
   text-align:right;

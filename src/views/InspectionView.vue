@@ -444,7 +444,7 @@
             :role="inspectionState === 'result' && !debugResultMode && itemStatus(itemKeys[index]) === 'NG' ? 'button' : undefined"
             :tabindex="inspectionState === 'result' && !debugResultMode && itemStatus(itemKeys[index]) === 'NG' ? 0 : undefined"
             :aria-pressed="inspectionState === 'result' && !debugResultMode && itemStatus(itemKeys[index]) === 'NG' ? focusedResultItem === itemKeys[index] : undefined"
-            :aria-label="$tr((`${item}，${itemResult(itemKeys[index])}${itemStatus(itemKeys[index]) === 'NG' ? `，${itemReason(itemKeys[index])}，選取以放大照片位置` : ''}`))"
+            :aria-label="$tr((itemAriaLabel(item, itemKeys[index])))"
             @click="!debugResultMode && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
             @keydown.enter.prevent="!debugResultMode && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])"
             @keydown.space.prevent="!debugResultMode && itemStatus(itemKeys[index]) === 'NG' && focusResultItem(itemKeys[index])">
@@ -458,7 +458,15 @@
               <small v-else class="inspection-item__state" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
                 {{ $tr((itemResult(itemKeys[index]))) }}
               </small>
-              <small v-if="debugResultMode && ['suit', 'gloves', 'shoes'].includes(itemKeys[index])" class="inspection-item__subresults">
+              <small
+                v-if="(debugResultMode && ['suit', 'gloves', 'shoes'].includes(itemKeys[index]))
+                  || (!debugResultMode && ['gloves', 'shoes'].includes(itemKeys[index]) && itemStatus(itemKeys[index]) !== 'PASS')"
+                class="inspection-item__subresults"
+                :class="{
+                  'inspection-item__subresults--review': itemStatus(itemKeys[index]) === 'UNKNOWN',
+                  'inspection-item__subresults--failed': itemStatus(itemKeys[index]) === 'NG',
+                }"
+              >
                 {{ $tr((itemRegionSummary(itemKeys[index]))) }}
               </small>
             </span>
@@ -674,6 +682,7 @@ import { deleteInspectionPhoto, saveInspectionPhoto } from '../services/inspecti
 import { shouldAutoSaveCapturedPhoto, configureGalleryAutoSave } from '../services/historyRetentionService'
 import { createDiagnosticReport, recordDiagnosticDecision, recordDiagnosticSpatialComparison, setLatestDiagnosticReport } from '../services/diagnostics/diagnosticReportService'
 import { buildFormalInspectionOverlays } from '../utils/formalInspectionOverlays.js'
+import { inspectionItemRegionSummary } from '../utils/inspectionItemRegionSummary.js'
 import '../assets/styles/InspectionView.css'
 import '../assets/styles/InspectionCameraTheme.css'
 
@@ -2265,6 +2274,14 @@ function itemResult(key) {
   return statusLabel(itemStatus(key))
 }
 
+function itemAriaLabel(label, key) {
+  const status = itemStatus(key)
+  const details = itemRegionSummary(key)
+  const reason = status === 'NG' ? itemReason(key) : ''
+  const action = status === 'NG' ? '選取以放大照片位置' : ''
+  return [label, itemResult(key), details, reason, action].filter(Boolean).join('，')
+}
+
 function itemReason(key) {
   if (inspectionState.value !== 'result' || itemStatus(key) !== 'NG') return ''
   if (debugResultMode.value) return inspectionResult.value?.items?.[key]?.reason || '已確認未通過。'
@@ -2340,11 +2357,10 @@ function garmentTypeLabel(type) {
 }
 
 function itemRegionSummary(key) {
-  if (inspectionResult.value?.precisionV4 || inspectionResult.value?.precisionV3) return ''
-  const labels = {
-    gloves: [['leftHand', '左手套'], ['rightHand', '右手套']],
-    shoes: [['leftFoot', '左無塵鞋'], ['rightFoot', '右無塵鞋']],
+  if (key === 'gloves' || key === 'shoes') {
+    return inspectionItemRegionSummary(inspectionResult.value, key, itemStatus(key))
   }
+  if (inspectionResult.value?.precisionV4 || inspectionResult.value?.precisionV3) return ''
   if (key === 'suit' && inspectionResult.value?.roi7) return ''
   if (key === 'suit') {
     const type = inspectionResult.value?.regions?.fullSuit?.garmentType
@@ -2354,7 +2370,7 @@ function itemRegionSummary(key) {
     return [...bodyLabels, ['collar', '領口'], ['leftSleeve', '左袖'], ['rightSleeve', '右袖']]
       .map(([regionId, label]) => `${label} ${statusLabel(inspectionResult.value?.regions?.[regionId]?.status || 'UNKNOWN')}`).join(' · ')
   }
-  return (labels[key] || []).map(([regionId, label]) => `${label} ${statusLabel(inspectionResult.value?.regions?.[regionId]?.status || 'UNKNOWN')}`).join(' · ')
+  return ''
 }
 
 function selectRoi(roi) {

@@ -19,5 +19,7 @@ test('ROI7 skips missing crops and retains estimated location metadata', () => {
   const result = roi7Decision({ crops, labels: Array(7).fill('PASS'), decision: '待複核' })
   assert.equal(result.roi7.rois.length, 6)
   assert.equal(result.items.gloves.status, 'UNKNOWN')
+  assert.equal(result.regions.rightHand.status, 'UNKNOWN')
+  assert.equal(result.regions.leftHand.status, 'PASS')
   assert.deepEqual(result.handRoiLocalization.poseFallbackRoiIds, ['leftHand'])
 })
