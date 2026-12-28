@@ -7,6 +7,7 @@
       'inspection-workspace--result-pass': inspectionState === 'result' && !debugResultMode && resultOverallStatus === 'PASS',
       'inspection-workspace--result-ng': inspectionState === 'result' && !debugResultMode && resultOverallStatus === 'NG',
       'inspection-workspace--result-unknown': inspectionState === 'result' && !debugResultMode && resultOverallStatus === 'UNKNOWN',
+      'inspection-workspace--auto-return': autoReturn,
       'inspection-workspace--debug': debugResultMode,
       'inspection-workspace--roi7-preview': roi7PreviewActive,
     }">
@@ -19,6 +20,7 @@
         :items="ROI7_ITEMS" :verdict="roi7PreviewResult?.verdict"
         :loading="roi7PreviewLoading"
         :error="roi7PreviewError"
+        :guidance="roi7PreviewGuidance"
         @exit="exitRoi7Preview"
         @select-photo="selectImage"
         @retake="retakePhoto"
@@ -39,6 +41,10 @@
         :position-status-label="selectedRoiPositionLabel"
         :overall-status="resultOverallStatus"
         :overall-label="resultTitle"
+        :app-version="APP_VERSION"
+        :decision-elapsed-ms="roi7PreviewResult?.verdict?.elapsedMs"
+        :pose-inference-ms="poseInferenceMs"
+        :total-elapsed-ms="displayTimeMs"
         :completed-count="debugCompletedCount"
         :active-mode="overlayViewMode"
         :pose="poseResult"
@@ -61,7 +67,7 @@
               <div>
                 <label>{{ $tr("拍攝倒數") }}
                   <select v-model.number="captureDelay">
-                    <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
+                    <option v-for="seconds in CAPTURE_DELAY_OPTIONS" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
                   </select>
                 </label>
                 <label><input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"> {{ $tr("自動儲存照片") }}</label>
@@ -71,11 +77,6 @@
               <i aria-hidden="true"></i>{{ $tr((cameraStatus)) }}
             </span>
             <small v-if="debugResultMode && poseState === 'failed'" class="pose-debug-reason">{{ $tr("人體定位原因：") }}{{ $tr((poseResult?.reason || 'unknown')) }}</small>
-            <div class="inspection-view-mode" role="group" :aria-label="$tr(&quot;檢查畫面模式&quot;)">
-              <button type="button" :aria-pressed="!debugViewEnabled && !roi7PreviewEnabled" :class="{ 'inspection-view-mode__button--active': !debugViewEnabled && !roi7PreviewEnabled }" @click="roi7PreviewEnabled = false; debugViewEnabled = false">{{ $tr("正式") }}</button>
-              <button type="button" :aria-pressed="debugViewEnabled" :class="{ 'inspection-view-mode__button--active': debugViewEnabled }" @click="roi7PreviewEnabled = false; debugViewEnabled = true">Debug</button>
-              <button type="button" :aria-pressed="roi7PreviewEnabled" :class="{ 'inspection-view-mode__button--active': roi7PreviewEnabled }" @click="activateRoi7Preview">{{ $tr("新版 ROI") }}</button>
-            </div>
           </div>
         </div>
 
@@ -116,7 +117,7 @@
             <strong>{{ $tr((cameraCountdown)) }}</strong>
             <span>{{ $tr("秒後拍攝") }}</span>
           </div>
-          <div v-if="cameraStream && !cameraPhotoReview" class="camera-zoom-control" :aria-label="$tr(&quot;鏡頭縮放&quot;)">
+          <div v-if="cameraStream && !cameraPhotoReview && zoomControlsEnabled" class="camera-zoom-control" :aria-label="$tr(&quot;鏡頭縮放&quot;)">
             <button type="button" :aria-label="$tr(&quot;縮小&quot;)" :disabled="cameraZoom <= 1" @click="setCameraZoom(cameraZoom - .5)">−</button>
             <button type="button" :aria-label="$tr(&quot;重設為一倍&quot;)" @click="setCameraZoom(1)">{{ $tr((cameraZoom.toFixed(1).replace(/\.0$/, ''))) }}×</button>
             <button type="button" :aria-label="$tr(&quot;放大&quot;)" :disabled="cameraZoom >= 5" @click="setCameraZoom(cameraZoom + .5)">＋</button>
@@ -223,34 +224,31 @@
           <template v-if="!debugResultMode && (inspectionState === 'idle' || (cameraStream && !cameraPhotoReview))">
             <div class="camera-grid" aria-hidden="true"></div>
             <div class="camera-quick-tools">
-              <button type="button" class="camera-tool" :aria-label="$tr(&quot;設定拍攝倒數&quot;)" @click="cameraSettingsOpen = true">
+              <button type="button" class="camera-tool" :aria-label="$tr(&quot;循環拍攝倒數&quot;)" @click="cycleCaptureDelay">
                 <span class="rotating-icon"><CameraIcon name="timer" /></span> <RotatingLabel :text="captureDelay ? captureDelay + ' 秒' : '立即'" />
               </button>
               <button type="button" class="camera-tool" :aria-pressed="autoSaveGallery" @click="toggleGalleryAutoSave">
                 <RotatingLabel :text="autoSaveGallery ? '自動儲存' : '手動儲存'" />
               </button>
-              <button
-                type="button"
-                class="camera-tool camera-tool--roi7-preview"
-                :aria-pressed="roi7PreviewEnabled"
-                @click="roi7PreviewEnabled ? exitRoi7Preview() : activateRoi7Preview()"
-              >{{ roi7PreviewEnabled ? $tr("ROI 預覽中") : "七項判定" }}</button>
             </div>
             <div class="camera-side-controls">
               <button type="button" class="camera-tool camera-tool--menu" :aria-label="$tr(&quot;相機選項&quot;)" @click="cameraSettingsOpen = true"><CameraIcon name="menu" /></button>
-              <button type="button" class="camera-shutter" :aria-label="$tr((cameraStream ? '拍攝並檢查' : '啟動相機'))"
+              <button type="button" class="camera-shutter" :class="{ 'camera-shutter--pressed': shutterFeedback }" :aria-label="$tr((cameraStream ? '拍攝並檢查' : '啟動相機'))"
                 :disabled="cameraStarting || cameraSwitching || cameraPhotoCapturing || cameraCountdown !== null || (cameraStream && modelPreparation !== 'ready')"
-                @click="cameraStream ? captureCameraPhoto() : startCamera()"><span></span></button>
+                @click="handleShutterPress"><span></span></button>
               <button type="button" class="camera-tool" :aria-label="$tr(&quot;切換前後鏡頭&quot;)" :disabled="!cameraStream || cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera"><CameraIcon name="flip" /></button>
-              <button v-if="cameraStream" type="button" class="camera-tool camera-tool--close" :aria-label="$tr(&quot;關閉相機&quot;)" @click="stopCamera"><RotatingLabel text="關閉" /></button>
             </div>
           </template>
           <div v-if="cameraStream && debugResultMode" class="camera-live-controls">
             <button class="camera-control-button" type="button" :aria-label="$tr(&quot;切換前後鏡頭&quot;)" :disabled="cameraSwitching || cameraCountdown !== null" @click="handleSwitchCamera">↻</button>
-            <button class="camera-control-button" type="button" :aria-label="$tr(&quot;關閉相機&quot;)" :disabled="cameraSwitching" @click="stopCamera">×</button>
           </div>
           <div v-if="!debugResultMode && inspectionState === 'result' && inspectionResult?.overallStatus === 'PASS'" class="camera-pass-mark" role="status">
             <span aria-hidden="true">✓</span> {{ $tr("合格") }}
+          </div>
+          <div v-if="!debugResultMode && poseGuidance" class="camera-pose-guidance" role="status" aria-live="polite">
+            <span class="camera-pose-guidance__badge"><span aria-hidden="true">!</span>{{ $tr(poseGuidance.badge) }}</span>
+            <strong>{{ $tr(poseGuidance.title) }}</strong>
+            <small>{{ $tr(poseGuidance.detail) }}</small>
           </div>
           <p v-if="cameraMessage && cameraStream" class="camera-notice" role="alert">{{ $tr((cameraMessage)) }}</p>
           <div v-if="!cameraStream && displayedImage && !imageUnavailable" class="camera-overlay" aria-hidden="true"></div>
@@ -311,7 +309,7 @@
             <img v-if="selectedRoiPreview" :src="selectedRoiPreview" :alt="$tr(&quot;選取 ROI 裁切預覽&quot;)">
           </div>
         </section>
-        <div v-if="poseState !== 'idle'" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
+        <div v-if="poseState !== 'idle' && (debugResultMode || !poseGuidance)" class="pose-feedback" :class="`pose-feedback--${poseState}`" role="status" aria-live="polite">
           <strong>{{ $tr((poseMessage)) }}</strong>
           <span v-if="poseState === 'failed'">{{ $tr((poseFailureHint)) }}</span>
           <small v-if="debugResultMode && inspectionRoiSet?.partial && poseResult?.landmarks">
@@ -348,7 +346,6 @@
             <button class="action-button action-button--primary" type="button" :disabled="cameraSwitching || cameraPhotoCapturing || cameraCountdown !== null" @click="captureCameraPhoto">
               {{ $tr((cameraCountdown === null ? '拍照' : `拍攝倒數 ${cameraCountdown} 秒`)) }}
             </button>
-            <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">{{ $tr("關閉相機") }}</button>
           </template>
           <template v-else-if="autoReturn"></template>
           <template v-else-if="cameraStream">
@@ -357,7 +354,6 @@
               @click="retakePhoto">
               {{ $tr((inspectionState === 'result' ? '再檢查一張' : '返回相機')) }}
             </button>
-            <button class="action-button" type="button" :disabled="cameraSwitching" @click="stopCamera">{{ $tr("關閉相機") }}</button>
             <button
               v-if="capturedPhotoFile && (!isNativeApp || gallerySaveState === 'available' || gallerySaveState === 'failed')"
               class="action-button action-button--compact"
@@ -452,15 +448,17 @@
             <span class="inspection-item__name">
               {{ $tr((item)) }}
               <small v-if="debugResultMode && itemKeys[index] === 'mask'" class="inspection-item__subresults">{{ $tr("口罩配戴與嘴部遮覆判定；鼻子露出可接受") }}</small>
+              <small class="inspection-item__state inspection-item__state--desktop" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
+                {{ $tr((itemResult(itemKeys[index]))) }}
+              </small>
+              <small class="inspection-item__state inspection-item__state--mobile" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
+                {{ $tr((compactItemResult(itemKeys[index]))) }}
+              </small>
               <small v-if="itemStatus(itemKeys[index]) === 'NG'" class="inspection-item__reason">
                 <span>{{ $tr((itemReason(itemKeys[index]))) }}</span>
               </small>
-              <small v-else class="inspection-item__state" :class="`inspection-item__state--${itemStatus(itemKeys[index]).toLowerCase()}`">
-                {{ $tr((itemResult(itemKeys[index]))) }}
-              </small>
               <small
-                v-if="(debugResultMode && ['suit', 'gloves', 'shoes'].includes(itemKeys[index]))
-                  || (!debugResultMode && ['gloves', 'shoes'].includes(itemKeys[index]) && itemStatus(itemKeys[index]) !== 'PASS')"
+                v-if="debugResultMode && ['suit', 'gloves', 'shoes'].includes(itemKeys[index])"
                 class="inspection-item__subresults"
                 :class="{
                   'inspection-item__subresults--review': itemStatus(itemKeys[index]) === 'UNKNOWN',
@@ -593,8 +591,8 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <span v-if="roi7PreviewResult?.verdict">4.9.8.5 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒<template v-if="displayTimeMs != null"> · 總計 {{ (displayTimeMs / 1000).toFixed(2) }} 秒</template></span>
-          <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
+          <span v-if="roi7PreviewResult?.verdict">{{ APP_VERSION }} · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒<template v-if="displayTimeMs != null"> · 總計 {{ (displayTimeMs / 1000).toFixed(2) }} 秒</template></span>
+          <span v-if="autoReturn" role="status">{{ isSaving ? $tr("儲存中…") : $tr("5 秒後自動儲存並返回相機") }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
           </button>
@@ -614,11 +612,19 @@
         <header><strong>{{ $tr("相機設定") }}</strong><button type="button" :aria-label="$tr(&quot;關閉設定&quot;)" @click="cameraSettingsOpen = false">×</button></header>
         <label>{{ $tr("拍攝倒數") }}
           <select v-model.number="captureDelay">
-            <option v-for="seconds in [0, 3, 5, 10]" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
+            <option v-for="seconds in CAPTURE_DELAY_OPTIONS" :key="seconds" :value="seconds">{{ $tr((seconds === 0 ? '立即拍攝' : seconds + ' 秒')) }}</option>
           </select>
         </label>
         <label>{{ $tr("自動儲存照片") }} <input v-model="autoSaveGallery" type="checkbox" @change="configureGalleryAutoSave(autoSaveGallery)"></label>
-        <label><span>{{ $tr("Debug 檢視") }}</span><input v-model="debugViewEnabled" type="checkbox"></label>
+        <section class="camera-settings-developer-section" :aria-label="$tr(&quot;開發者檢視&quot;)">
+          <div class="camera-settings-developer-heading">
+            <strong>{{ $tr("開發者檢視") }}</strong>
+            <small>{{ $tr((debugViewEnabled ? 'DEBUG 已啟用' : '正式模式')) }}</small>
+          </div>
+          <p>{{ $tr("正常模式維持原本畫面；啟用 Debug 後，判定結果會改用獨立的診斷畫面。") }}</p>
+          <label><span>{{ $tr("Debug 結果畫面") }}</span><input v-model="debugViewEnabled" type="checkbox" @change="roi7PreviewEnabled = false"></label>
+          <button type="button" @click="cameraSettingsOpen = false; activateRoi7Preview()">{{ $tr("開啟新版七項 ROI 預覽") }}</button>
+        </section>
         <button class="camera-settings-system-link" type="button" @click="cameraSettingsOpen = false; openSettingsPanel()">{{ $tr("系統設定") }}</button>
         <button class="camera-settings-done" type="button" @click="cameraSettingsOpen = false">{{ $tr("完成") }}</button>
       </section>
@@ -632,6 +638,8 @@
 </template>
 
 <script setup>
+import { APP_VERSION } from '../config/appVersion.js'
+import { CAPTURE_DELAY_OPTIONS, nextCaptureDelay, readCaptureDelayPreference, writeCaptureDelayPreference } from '../services/cameraPreferenceService.js'
 import { roi7Decision } from '../services/ai/roi7Decision.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { registerPlugin } from '@capacitor/core'
@@ -691,7 +699,8 @@ const cameraAccess = registerPlugin('CameraAccess')
 const nativeInspectionCamera = registerPlugin('NativeInspectionCamera')
 const nativeCameraActive = ref(false)
 const nativeCameraStream = { native: true, getTracks: () => [] }
-const captureDelay = ref(0)
+const captureDelay = ref(readCaptureDelayPreference())
+watch(captureDelay, value => writeCaptureDelayPreference(value))
 const autoSaveGallery = ref(shouldAutoSaveCapturedPhoto())
 const cameraSettingsOpen = ref(false)
 const cameraSettingsSheet = ref(null)
@@ -740,12 +749,19 @@ const teacherRegionNames = {
   leftFoot: '左鞋套', rightFoot: '右鞋套',
 }
 const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
-const debugViewEnabled = ref(localStorage.getItem('cleanroom.inspection.viewMode') === 'debug')
+const debugViewEnabled = ref(false)
 const productionPersonOverlayLayers = Object.freeze({ person: true, baseline: false, legacy: false, shoeAnalysis: false, candidates: false, manualTargets: false, shoeDetection: false, fused: false, ppe: false, pose: false, landmarkDetails: false })
 const inspectionState = ref('idle')
 const debugResultMode = computed(() => debugViewEnabled.value && inspectionState.value === 'result')
 const roi7PreviewEnabled = ref(false)
 const roi7PreviewActive = computed(() => (roi7PreviewEnabled.value || !!roi7PreviewResult.value?.issues?.length) && Boolean(selectedImage.value))
+const roi7PreviewGuidance = computed(() => {
+  if (roi7PreviewLoading.value) return null
+  const issues = roi7PreviewResult.value?.issues || []
+  if (issues.some(issue => issue.includes('往後站'))) return { badge: '距離太近', title: '請後退一步', detail: '讓頭頂與鞋套完整入鏡' }
+  if (issues.some(issue => issue.includes('放下雙手') || issue.includes('雙腳自然站立') || issue.includes('正面'))) return { badge: '姿勢需調整', title: '放下雙手，雙腳自然站立', detail: '手臂與身體稍微分開' }
+  return null
+})
 const roi7PreviewResult = shallowRef(null)
 const roi7PreviewLoading = ref(false)
 const roi7PreviewError = ref('')
@@ -1049,7 +1065,6 @@ let personCountTimer = null
 let personCountGeneration = 0
 
 if (isDevelopmentBuild) watch(roiSource, (source) => localStorage.setItem('cleanroom.debug.roiSource', source))
-watch(debugViewEnabled, (enabled) => localStorage.setItem('cleanroom.inspection.viewMode', enabled ? 'debug' : 'official'))
 watch([debugResultMode, debugPartRois], ([active, rois]) => {
   if (!active) {
     debugSelectedItemKey.value = 'suit'
@@ -1129,6 +1144,17 @@ const poseFailureHint = computed(() => {
   if (reason === 'multiple_people') return debugResultMode.value ? '請確認 YOLO 只框住一個人。' : '請讓其他人離開畫面後重新拍攝。'
   return debugResultMode.value ? '請確認 YOLO 框住一個人，且 Pose 關鍵點清楚並落在人物框內。' : '請調整距離與站位後重新拍攝。'
 })
+const poseGuidance = computed(() => {
+  if (!displayedImage.value || inspectionState.value === 'idle') return null
+  const reason = poseResult.value?.reason
+  if (reason === 'posture_invalid' || reason === 'posture_ng') {
+    return { badge: '姿勢需調整', title: '放下雙手，雙腳自然站立', detail: '手臂與身體稍微分開' }
+  }
+  if (['too_close', 'body_incomplete', 'landmark_out_of_frame', 'pose_insufficient', 'roi_unavailable'].includes(reason) && poseState.value === 'failed') {
+    return { badge: reason === 'too_close' ? '距離太近' : '全身未入鏡', title: '請後退一步', detail: '讓頭頂與鞋套完整入鏡' }
+  }
+  return null
+})
 const resultBadgeClass = computed(() => {
   if (inspectionState.value === 'analyzing') return 'pending-badge--analyzing'
   if (inspectionState.value !== 'result') return ''
@@ -1192,6 +1218,10 @@ function openSystemCamera() {
 }
 
 const cameraStageSize = ref({ width: 0, height: 0 })
+const zoomControlsEnabled = ref(false)
+let zoomControlsTimer = 0
+const shutterFeedback = ref(false)
+let shutterFeedbackTimer = 0
 const inspectionImageFrameStyle = computed(() => {
   const sourceWidth = selectedImage.value?.width
   const sourceHeight = selectedImage.value?.height
@@ -1257,11 +1287,24 @@ function clearResultFocus() {
   focusedResultItem.value = null
 }
 
-function setCameraZoom(value) {
+function setCameraZoom(value, { revealControls = true } = {}) {
   if (Number.isFinite(value)) {
-    cameraZoom.value = Math.min(5, Math.max(1, Math.round(value * 100) / 100))
+    const normalized = Math.min(5, Math.max(1, Math.round(value * 100) / 100))
+    if (revealControls && !inspectionClosed && Math.abs(normalized - cameraZoom.value) > 0.01) {
+      zoomControlsEnabled.value = true
+      window.clearTimeout(zoomControlsTimer)
+      zoomControlsTimer = window.setTimeout(() => {
+        zoomControlsEnabled.value = false
+        zoomControlsTimer = 0
+      }, 2000)
+    }
+    cameraZoom.value = normalized
     if (nativeCameraActive.value) void nativeInspectionCamera.setZoom({ zoom: cameraZoom.value })
   }
+}
+
+function cycleCaptureDelay() {
+  captureDelay.value = nextCaptureDelay(captureDelay.value)
 }
 
 function cameraTouchDistance(touches) {
@@ -1444,7 +1487,7 @@ async function startCamera() {
       }
       currentFacingMode.value = camera.facingMode
       nativeCameraActive.value = true
-      setCameraZoom(1)
+      setCameraZoom(1, { revealControls: false })
       return
     }
     const camera = await startCameraPreview('environment', cameraVideo.value)
@@ -1454,7 +1497,7 @@ async function startCamera() {
     }
     cameraStream.value = camera.stream
     localStorage.setItem("inspection.camera.granted", "1")
-    setCameraZoom(1)
+    setCameraZoom(1, { revealControls: false })
     void nextTick(updateCameraFrame)
     currentFacingMode.value = camera.facingMode
   } catch (error) {
@@ -1485,7 +1528,7 @@ function stopCamera() {
   cameraStream.value = null
   cameraVideoSize.value = { width: 0, height: 0 }
   cameraPinch = null
-  setCameraZoom(1)
+  setCameraZoom(1, { revealControls: false })
   cameraStarting.value = false
   cameraSwitching.value = false
   cameraMessage.value = ''
@@ -1499,7 +1542,7 @@ async function handleSwitchCamera() {
     try {
       const camera = await nativeInspectionCamera.switchCamera()
       currentFacingMode.value = camera.facingMode
-      setCameraZoom(1)
+      setCameraZoom(1, { revealControls: false })
     } catch (error) {
       cameraMessage.value = '無法切換鏡頭，請確認裝置是否支援其他相機。'
     } finally {
@@ -1526,7 +1569,7 @@ async function handleSwitchCamera() {
       return
     }
     cameraStream.value = camera.stream
-    setCameraZoom(1)
+    setCameraZoom(1, { revealControls: false })
     currentFacingMode.value = camera.facingMode
     await nextTick()
     updateCameraFrame()
@@ -1831,6 +1874,15 @@ function captureCameraPhoto() {
   }, 1000)
 }
 
+function handleShutterPress() {
+  if (cameraStarting.value || cameraSwitching.value || cameraPhotoCapturing.value || cameraCountdown.value !== null) return
+  shutterFeedback.value = true
+  window.clearTimeout(shutterFeedbackTimer)
+  shutterFeedbackTimer = window.setTimeout(() => { shutterFeedback.value = false }, 260)
+  if (cameraStream.value) captureCameraPhoto()
+  else void startCamera()
+}
+
 async function takeCameraPhoto() {
   const captureStartedAt = performance.now()
   if (!cameraStream.value || cameraPhotoCapturing.value) return
@@ -2013,6 +2065,7 @@ function exitRoi7Preview() {
 async function runRoi7Preview(image) {
   if (!image) return
   const startedAt = performance.now()
+  const stageTimings = {}
   const generation = ++roi7PreviewGeneration
   roi7PreviewLoading.value = true
   roi7PreviewError.value = ''
@@ -2022,8 +2075,12 @@ async function runRoi7Preview(image) {
   poseState.value = 'processing'
 
   try {
+    let stageStartedAt = performance.now()
     await prepareInspectionModels()
+    stageTimings.modelPreparationMs = roundStageMs(stageStartedAt)
+    stageStartedAt = performance.now()
     const personResult = await detectPeople(image)
+    stageTimings.personDetectionMs = roundStageMs(stageStartedAt)
     const imageSize = personResult.sourceSize || {
       width: image.naturalWidth || image.videoWidth || image.width,
       height: image.naturalHeight || image.videoHeight || image.height,
@@ -2032,16 +2089,28 @@ async function runRoi7Preview(image) {
       ? selectPrimaryPersonDetection(personResult.personDetections || [], imageSize)
       : null
 
+    stageStartedAt = performance.now()
     const personCrop = primaryPerson && createPersonCrop(image, primaryPerson, imageSize)
+    stageTimings.personCropMs = roundStageMs(stageStartedAt)
+    const poseStartedAt = performance.now()
+    const localizationStartedAt = performance.now()
     const [pose, roi7] = await Promise.all([
       primaryPerson
         ? detectPoseForPerson(image, primaryPerson, { personCrop })
         : Promise.resolve({ detected: false, reason: personResult.available ? 'person_not_found' : 'person_model_unavailable' }),
       detectRoi7ForPerson(image, primaryPerson, { personCrop }),
     ])
+    stageTimings.poseWallMs = roundStageMs(poseStartedAt)
+    stageTimings.poseInferenceMs = Number.isFinite(pose?.inferenceMs) ? Math.round(pose.inferenceMs * 10) / 10 : null
+    stageTimings.roiLocalizationMs = roundStageMs(localizationStartedAt)
+    poseWallMs.value = stageTimings.poseWallMs
+    poseInferenceMs.value = stageTimings.poseInferenceMs
     if (generation !== roi7PreviewGeneration) return
     const poseLandmarks = pose.detected ? pose.landmarks : null
+    stageStartedAt = performance.now()
     const localized = localizeRoi49(roi7, poseLandmarks)
+    stageTimings.roiGeometryMs = roundStageMs(stageStartedAt)
+    roiGenerationMs.value = stageTimings.roiGeometryMs
 
     poseState.value = pose.detected ? 'success' : 'failed'
     poseResult.value = {
@@ -2067,7 +2136,14 @@ async function runRoi7Preview(image) {
     }
     if (roi7.available && primaryPerson) {
       try {
+        stageStartedAt = performance.now()
         const verdict = await judgeRoi7(image, ROI7_ITEMS, localized.boxes, !!pose.detected)
+        stageTimings.classifierWallMs = Number.isFinite(verdict.classifierWallMs)
+          ? verdict.classifierWallMs
+          : roundStageMs(stageStartedAt)
+        stageTimings.classifierPreprocessingMs = Number.isFinite(verdict.preprocessingMs) ? verdict.preprocessingMs : null
+        stageTimings.classifierInferenceMs = Number.isFinite(verdict.modelInferenceMs) ? verdict.modelInferenceMs : null
+        stageTimings.classifierPostprocessingMs = Number.isFinite(verdict.postprocessingMs) ? verdict.postprocessingMs : null
         if (generation !== roi7PreviewGeneration) return
         roi7PreviewResult.value = { ...roi7PreviewResult.value, verdict: { ...verdict, elapsedMs: Math.round(performance.now() - startedAt) } }
       } catch {
@@ -2092,6 +2168,12 @@ async function runRoi7Preview(image) {
         roi7PreviewResult.value = { ...roi7PreviewResult.value, boxes: verdict.crops.filter(Boolean) }
         if (!roi7PreviewEnabled.value) {
           const result = roi7Decision(verdict)
+          result.timings = {
+            ...result.timings,
+            ...stageTimings,
+            photoDecodeMs: photoDecodeMs.value,
+            endToEndMs: roi7PreviewResult.value.verdict.elapsedMs,
+          }
           result.imagePath = selectedImage.value.previewUrl
           dynamicRois.value = result.roi7.rois
           inspectionRoiSet.value = { mainRois: result.roi7.rois, subRois: {} }
@@ -2103,6 +2185,7 @@ async function runRoi7Preview(image) {
           requestAnimationFrame(() => requestAnimationFrame(() => {
             if (generation === roi7PreviewGeneration && inspectionState.value === 'result') {
               displayTimeMs.value = Math.round(performance.now() - start)
+              result.timings = { ...result.timings, captureToResultMs: displayTimeMs.value }
               recordDiagnosticDecision(result, { totalProcessingMs: displayTimeMs.value })
             }
           }))
@@ -2110,6 +2193,10 @@ async function runRoi7Preview(image) {
       }
     }
   }
+}
+
+function roundStageMs(startedAt) {
+  return Math.round((performance.now() - startedAt) * 10) / 10
 }
 
 function refreshLatestDiagnosticReport() {
@@ -2272,6 +2359,11 @@ function itemResult(key) {
   if (inspectionState.value === 'analyzing') return '分析中…'
   if (inspectionState.value !== 'result') return '等待檢查'
   return statusLabel(itemStatus(key))
+}
+
+function compactItemResult(key) {
+  const status = itemStatus(key)
+  return status === 'NG' ? 'NG' : statusLabel(status)
 }
 
 function itemAriaLabel(label, key) {
@@ -2454,7 +2546,21 @@ function clearCurrentNotices() {
 
 const autoReturn = computed(() => cameraPhotoReview.value && !debugViewEnabled.value &&
   !roi7PreviewEnabled.value && inspectionState.value === 'result' &&
-  ['PASS', 'NG'].includes(resultOverallStatus.value) && !saveError.value)
+  ['PASS', 'NG', 'UNKNOWN'].includes(resultOverallStatus.value) &&
+  canSaveResult.value && !saveError.value &&
+  !roi7PreviewGuidance.value && !poseGuidance.value)
+
+const autoRetakeGuidance = computed(() => cameraPhotoReview.value && !debugViewEnabled.value &&
+  !roi7PreviewEnabled.value && !roi7PreviewLoading.value &&
+  Boolean(roi7PreviewGuidance.value || poseGuidance.value))
+
+watch([autoRetakeGuidance, selectedImage], ([active, photo], _, onCleanup) => {
+  if (!active) return
+  const timer = window.setTimeout(() => {
+    if (!inspectionClosed && autoRetakeGuidance.value && selectedImage.value === photo) void retakePhoto()
+  }, 5000)
+  onCleanup(() => window.clearTimeout(timer))
+}, { flush: 'post' })
 
 watch([autoReturn, selectedImage], ([active, photo], _, onCleanup) => {
   if (!active) return
@@ -2462,7 +2568,7 @@ watch([autoReturn, selectedImage], ([active, photo], _, onCleanup) => {
     if (inspectionClosed || !autoReturn.value || selectedImage.value !== photo || isSaving.value) return
     if (canSaveResult.value) void confirmInspection()
     else void retakePhoto()
-  }, 3000)
+  }, 5000)
   onCleanup(() => window.clearTimeout(timer))
 }, { flush: 'post' })
 
@@ -2552,6 +2658,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', restoreCamera)
   cameraStageObserver?.disconnect()
   window.removeEventListener('resize', handleCameraViewportResize)
+  window.clearTimeout(zoomControlsTimer)
+  zoomControlsTimer = 0
   stopCamera()
   window.clearTimeout(saveSuccessTimer)
 })

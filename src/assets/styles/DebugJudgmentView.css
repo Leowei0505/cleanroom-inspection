@@ -143,6 +143,7 @@ html .inspection-view .inspection-workspace.inspection-workspace--debug {
 .debug-comparison-note { grid-area:note; margin:0 2px; color:var(--muted-ui,#526a75); font-size:11px; line-height:1.4; }
 
 .debug-judgment-actions { min-height:66px; padding:10px clamp(16px,2vw,28px); display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--border-ui,var(--line,#d4dfe3)); background:var(--panel-bg,var(--surface,#fff)); }
+.debug-runtime-summary { min-width:0; margin-right:auto; color:var(--muted-ui,#526a75); font-size:11px; line-height:1.35; }
 .debug-action-button { min-height:42px; padding:0 16px; border:1px solid var(--border-ui,var(--line,#d4dfe3)); border-radius:8px; color:var(--text-ui,var(--ink,#20343e)); background:var(--raised-bg,#f1f5f6); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
 .debug-action-button:hover:not(:disabled) { background:var(--hover-bg,#e3ecee); }
 .debug-action-button--primary { color:#fff; border-color:var(--accent-ui,#176b68); background:var(--accent-ui,#176b68); }
@@ -179,7 +180,8 @@ html .inspection-view .inspection-workspace.inspection-workspace--debug {
   .debug-position-state { grid-column:1/-1; }
   .debug-crop-preview img { height:66px; }
   .debug-comparison-note { font-size:10px; }
-  .debug-judgment-actions { min-height:60px; padding:9px 14px; }
+  .debug-judgment-actions { min-height:72px; padding:8px 14px; flex-wrap:wrap; }
+  .debug-runtime-summary { flex:1 1 100%; text-align:center; }
   .debug-action-button { flex:1; min-width:0; }
 }
 

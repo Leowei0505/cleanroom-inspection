@@ -7,13 +7,15 @@ test('V3 hides passed groups even without side results', () => {
     precisionV3: { rois: { wristL: { x: .2, y: .3, width: .1, height: .1 } } } }
   assert.deepEqual(buildFormalInspectionOverlays(result, []), [])
 })
-test('V3 flags the group using its crop bounds', () => {
+test('V3 flags both hand crops using their own bounds', () => {
   const result = { source: 'ai', items: { gloves: { status: 'NG' } },
     precisionV3: { rois: { wristL: { x: .2, y: .3, width: .1, height: .1 }, wristR: { x: .6, y: .3, width: .1, height: .1 } } } }
   const boxes = buildFormalInspectionOverlays(result, [])
-  assert.equal(boxes.length, 1)
-  assert.equal(boxes[0].label, '手套 NG')
-  assert.equal(boxes[0].x, .2)
+  assert.equal(boxes.length, 2)
+  assert.deepEqual(boxes.map(({ label, status, x }) => ({ label, status, x })), [
+    { label: '手套 NG', status: 'NG', x: .2 },
+    { label: '手套 NG', status: 'NG', x: .6 },
+  ])
 })
 
 test('V4 photo labels match the five item decisions even without legacy region results', () => {

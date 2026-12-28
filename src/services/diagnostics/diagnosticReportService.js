@@ -1,8 +1,9 @@
 import { Capacitor } from '@capacitor/core'
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { APP_VERSION } from '../../config/appVersion.js'
 
-const REPORT_VERSION = '1.3.0'
+const REPORT_VERSION = '1.4.0'
 let latestReport = null
 
 export function createDiagnosticReport({ image, pose, roiSet, timings = {}, decision = null, cameraPositioning = null, ppeDetection = null, photoDecodeMs = null } = {}) {
@@ -24,7 +25,7 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
     reportVersion: REPORT_VERSION,
     generatedAt: now.toISOString(),
     system: {
-      appVersion: '0.1.0',
+      appVersion: APP_VERSION,
       platform: Capacitor.getPlatform(),
       browserWebView: globalThis.navigator?.userAgent || null,
       modelVersion: 'MobileNetV3-Small (project asset version not declared)',
@@ -80,6 +81,7 @@ export function createDiagnosticReport({ image, pose, roiSet, timings = {}, deci
       patchBank: { status: 'not_run', anomalyScore: null, comparisonStatistics: null, experimentalThreshold: null, source: null, version: null },
     },
     validation: { status: 'not_run', testType: null, referenceGroups: null, evaluatedSamples: null, perSampleScores: null, comparisonStatistics: null, warnings: [], executionMs: null },
+    stageTimings: decision?.timings ? cleanJson(decision.timings) : { status: 'not_run' },
     decision: decision ? serializeDecision(decision) : {
       source: 'not_implemented', method: 'not_implemented', thresholdSource: null,
       decisionMode: null, classifierMethod: null, thresholdVersion: null, referenceVersion: null, thresholds: null,
@@ -119,6 +121,7 @@ export function getLatestDiagnosticReport() {
 export function recordDiagnosticDecision(decision, timings = {}, wearEvidenceRules = null) {
   if (!latestReport || decision?.source === 'manual_simulation') return getLatestDiagnosticReport()
   latestReport.decision = serializeDecision(decision)
+  latestReport.stageTimings = cleanJson(decision?.timings || {})
   latestReport.wearEvidenceRuleExperiment = wearEvidenceRules ? cleanJson(wearEvidenceRules) : { status: 'not_run' }
   if (decision?.decisionMode === 'teacher_yolo_pose_experiment') {
     latestReport.system.personModelVersion = decision.yoloPoseFusion?.personModelVersion || latestReport.cameraPositioning?.modelVersion || null
@@ -140,6 +143,13 @@ export function recordDiagnosticDecision(decision, timings = {}, wearEvidenceRul
     ruleEngineMs: finiteOrNull(decision?.timings?.ruleEngineMs),
     uiUpdateMs: finiteOrNull(timings.uiUpdateMs),
     totalProcessingMs: finiteOrNull(timings.totalProcessingMs ?? decision?.timings?.endToEndMs),
+    captureToResultMs: finiteOrNull(decision?.timings?.captureToResultMs ?? timings.totalProcessingMs),
+    modelPreparationMs: finiteOrNull(decision?.timings?.modelPreparationMs),
+    personDetectionMs: finiteOrNull(decision?.timings?.personDetectionMs),
+    poseInferenceMs: finiteOrNull(decision?.timings?.poseInferenceMs),
+    roiLocalizationMs: finiteOrNull(decision?.timings?.roiLocalizationMs),
+    roiGeometryMs: finiteOrNull(decision?.timings?.roiGeometryMs),
+    classifierInferenceMs: finiteOrNull(decision?.timings?.classifierInferenceMs),
     ppeYoloInferenceMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.inferenceMs),
     ppeYoloPreprocessingMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.preprocessMs),
     ppeYoloTotalMs: finiteOrNull(decision?.yoloPoseFusion?.timings?.totalMs),

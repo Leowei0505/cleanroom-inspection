@@ -104,11 +104,19 @@ export function evaluateCameraPosition({ detections = [], pose = null, guideBox,
   }
   const body = validatePoseAnchor(pose.landmarks, { personBox: person })
   if (!body.valid) return result('body_incomplete', '請讓全身進入畫面', 0, body.missing, person, { heightRatio, poseReason: body.reason })
+  const clippedFeet = ['leftHeel', 'rightHeel', 'leftFootIndex', 'rightFootIndex']
+    .filter((name) => Number.isFinite(pose.landmarks[name]?.y) && pose.landmarks[name].y >= 0.97)
+  if (clippedFeet.length) return result('body_incomplete', '請讓全身進入畫面', 0, clippedFeet, person, { heightRatio, poseReason: 'feet_at_frame_edge' })
   let roiSet
   try {
     roiSet = createInspectionRoiSetFromPose(pose.landmarks, pose.sourceSize, { personBox: person })
   } catch (error) {
     return result('roi_unavailable', '必要檢查區域無法建立，請調整站位', 0, error.missing || [], person, { heightRatio, roiError: error.reason || error.message })
+  }
+  const essentialRoiUnavailable = roiSet.quality?.unavailable?.filter((id) => ['fullSuit', 'lowerGarment'].includes(id)) || []
+  const missingRois = [...essentialRoiUnavailable, ...(roiSet.quality?.missing || []), ...(roiSet.quality?.invalid || [])]
+  if (missingRois.length) {
+    return result('roi_unavailable', '必要檢查區域無法建立，請調整站位', 0, [...new Set(missingRois)], person, { heightRatio, roiQuality: roiSet.quality })
   }
   const landmarkOutside = ['nose', 'leftShoulder', 'rightShoulder', 'leftHip', 'rightHip'].some((name) =>
     pose.landmarks[name]?.visibility >= .5 && !insideExpandedBox(pose.landmarks[name], person, config.landmarkBoxTolerance))

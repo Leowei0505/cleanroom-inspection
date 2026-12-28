@@ -1,3 +1,17 @@
+/* Prevent casual copying and dragging of app content while preserving normal controls. */
+html, body, #app {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img, canvas, video, svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
 html[data-theme="dark"] {
   color-scheme: dark;
   --page-bg:#080808;
@@ -100,8 +114,18 @@ html[data-theme] :is(.history-row:not(.history-table__header-row):hover,.statist
 html[data-theme] .result-badge--pass, html[data-theme] .result-badge--passed { background:var(--pass-bg); color:var(--pass-text); }
 html[data-theme] .result-badge--ng, html[data-theme] .result-badge--failed { background:var(--fail-bg); color:var(--fail-text); }
 html[data-theme] .result-badge--unknown { background:var(--raised-bg); color:var(--muted-ui); }
-html[data-theme] .bottom-navigation { background:var(--raised-bg); border-color:var(--border-ui); }
-html[data-theme] .bottom-navigation__indicator { background:var(--accent-surface); }
+html[data-theme] .bottom-navigation {
+  background:var(--raised-bg);
+  background:color-mix(in srgb,var(--raised-bg) 82%,transparent);
+  border-color:var(--border-ui);
+  border-color:color-mix(in srgb,var(--border-ui) 72%,white 28%);
+}
+html[data-theme] .bottom-navigation__indicator {
+  background:var(--accent-surface);
+  background:color-mix(in srgb,var(--accent-surface) 82%,transparent);
+  border-color:var(--accent-ui);
+  border-color:color-mix(in srgb,var(--accent-ui) 28%,transparent);
+}
 html[data-theme] .bottom-navigation__link { color:var(--muted-ui); }
 html[data-theme] .bottom-navigation__link--active { color:var(--accent-ui); }
 html:is([lang="en"],[lang="vi"]) .bottom-navigation { width:min(580px,calc(100vw - 112px)); }
@@ -135,7 +159,9 @@ html[data-theme] .bottom-navigation--inspection {
   left:50%;
   transform:translateX(-50%);
   background:var(--raised-bg);
+  background:color-mix(in srgb,var(--raised-bg) 82%,transparent);
   border-color:var(--border-ui);
+  border-color:color-mix(in srgb,var(--border-ui) 72%,white 28%);
   --inspection-control-rotation:0deg;
 }
 html[data-theme] .bottom-navigation--inspection .bottom-navigation__indicator { background:var(--accent-surface); }

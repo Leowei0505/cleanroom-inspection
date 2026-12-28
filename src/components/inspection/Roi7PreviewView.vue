@@ -1,6 +1,11 @@
 <template>
   <main class="roi7-preview-view" aria-labelledby="roi7-preview-title">
-    <header class="roi7-preview-header">
+    <header v-if="guidance" class="roi7-guidance-header" role="status">
+      <span class="roi7-guidance-badge">! {{ guidance.badge }}</span>
+      <strong>{{ guidance.title }}</strong>
+      <small>{{ guidance.detail }}</small>
+    </header>
+    <header v-else class="roi7-preview-header">
       <div>
         <p>{{ verdict ? '裝置判定耗時 ' + verdict.elapsedMs + ' ms' : '新版定位檢視' }}</p>
         <h1 id="roi7-preview-title">七大 ROI {{ verdict ? '判定 · ' + verdict.decision : '區域' }}</h1>
@@ -16,7 +21,7 @@
       <div class="roi7-preview-stage">
         <div v-if="imageUrl" class="roi7-preview-image-wrap">
           <img :src="imageUrl" :width="imageWidth" :height="imageHeight" alt="檢查照片與新版七大 ROI 框">
-          <svg class="roi7-preview-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="新版七大 ROI 框">
+          <svg v-if="!guidance" class="roi7-preview-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="新版七大 ROI 框">
             <g v-for="box in visibleBoxes" :key="box.id" class="roi7-preview-box" :class="{ 'roi7-preview-box--estimated': box.estimated }" :style="{ '--roi-color': box.color }">
               <rect :x="box.x * 100" :y="box.y * 100" :width="box.width * 100" :height="box.height * 100" vector-effect="non-scaling-stroke" />
               <rect class="roi7-preview-tag" :x="tagX(box)" :y="tagY(box)" width="5.5" height="3.7" rx="0.65" vector-effect="non-scaling-stroke" />
@@ -29,15 +34,15 @@
         <div v-else class="roi7-preview-empty roi7-preview-empty--stage">請先拍攝或選擇照片</div>
       </div>
 
-      <div class="roi7-preview-legend" aria-label="七大 ROI 項目">
+      <div v-if="!guidance" class="roi7-preview-legend" aria-label="七大 ROI 項目">
         <span v-for="(item, index) in items" :key="item.id" :class="{ 'roi7-preview-legend__missing': !boxIds.has(item.id) }">
           <i :style="{ backgroundColor: item.color }" aria-hidden="true"></i>{{ item.label }} <strong v-if="verdict" :class="{ 'roi7-preview-error': verdict.labels[index] !== 'PASS' }">{{ verdict.labels[index] }}</strong>
         </span>
       </div>
-      <p v-if="hasEstimatedBox" class="roi7-preview-estimate-note">* 虛線框為 Pose 骨架點位估算或對側鏡射推算，非 YOLO 直接偵測，也不代表穿戴通過。</p>
+      <p v-if="!guidance && hasEstimatedBox" class="roi7-preview-estimate-note">* 虛線框為 Pose 骨架點位估算或對側鏡射推算，非 YOLO 直接偵測，也不代表穿戴通過。</p>
     </section>
 
-    <footer class="roi7-preview-footer">
+    <footer v-if="!guidance" class="roi7-preview-footer">
       <button type="button" class="roi7-preview-button" @click="emit('select-photo')">重新選擇照片</button>
       <button type="button" class="roi7-preview-button roi7-preview-button--primary" @click="emit('retake')">重新拍攝</button>
     </footer>
@@ -56,6 +61,7 @@ const props = defineProps({
   items: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  guidance: { type: Object, default: null },
 })
 const emit = defineEmits(['exit', 'select-photo', 'retake'])
 const visibleBoxes = computed(() => props.boxes.filter(Boolean).map((box, index) => ({ ...box, index: props.items.findIndex(({ id }) => id === box.id) + 1 || index + 1 })))
@@ -82,6 +88,10 @@ function tagY(box) {
 .roi7-preview-header p { margin:0 0 3px; color:var(--muted-ui,#526a75); font-size:11px; font-weight:700; letter-spacing:.08em; }
 .roi7-preview-header h1 { margin:0; font-size:clamp(18px,2vw,25px); }
 .roi7-preview-header__actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; color:var(--muted-ui,#526a75); font-size:12px; }
+.roi7-guidance-header { display:grid; justify-items:center; gap:5px; padding:8px 6px; text-align:center; }
+.roi7-guidance-badge { padding:4px 12px; border-radius:999px; background:rgba(168,101,15,.28); color:#e6a83c; font-size:13px; font-weight:700; }
+.roi7-guidance-header strong { color:var(--text-ui,#f5f8f7); font-size:clamp(22px,4vw,34px); line-height:1.25; }
+.roi7-guidance-header small { color:var(--muted-ui,#adbbb8); font-size:clamp(13px,2vw,17px); }
 .roi7-preview-state { color:#14735c; font-weight:700; }
 .roi7-preview-error { color:#a43b35; font-weight:650; }
 .roi7-preview-photo-card { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; gap:10px; padding:10px; border:1px solid var(--border-ui,var(--line,#d4dfe3)); border-radius:13px; background:var(--raised-bg,#f1f5f6); }

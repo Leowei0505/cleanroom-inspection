@@ -148,6 +148,10 @@
     </div>
 
     <footer class="debug-judgment-actions">
+      <span v-if="appVersion" class="debug-runtime-summary" role="status" :aria-label="$tr('判定耗時')">
+        {{ appVersion }} · {{ $tr("判定") }} {{ formatSeconds(decisionElapsedMs) }} {{ $tr("秒") }} ·
+        Pose {{ formatMilliseconds(poseInferenceMs) }} ms · {{ $tr("總計") }} {{ formatSeconds(totalElapsedMs) }} {{ $tr("秒") }}
+      </span>
       <button v-if="!canConfirm" type="button" class="debug-action-button" @click="emit('retake')">{{ $tr("再檢查一張") }}</button>
       <span v-if="saveError" role="alert">{{ saveError }}</span>
       <button v-if="canConfirm" type="button" class="debug-action-button debug-action-button--primary" :disabled="saving" @click="emit('confirm')">
@@ -177,6 +181,10 @@ const props = defineProps({
   positionStatusLabel: { type: String, default: '尚未完成' },
   overallStatus: { type: String, default: 'UNKNOWN' },
   overallLabel: { type: String, default: '待複核' },
+  appVersion: { type: String, default: '' },
+  decisionElapsedMs: { type: Number, default: null },
+  poseInferenceMs: { type: Number, default: null },
+  totalElapsedMs: { type: Number, default: null },
   completedCount: { type: Number, default: 0 },
   activeMode: { type: String, default: 'parts' },
   pose: { type: Object, default: null },
@@ -187,6 +195,12 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['mode-change', 'select-item', 'select-roi', 'return-formal', 'retake', 'confirm'])
+function formatSeconds(value) {
+  return Number.isFinite(value) ? (value / 1000).toFixed(2) : '—'
+}
+function formatMilliseconds(value) {
+  return Number.isFinite(value) ? String(Math.round(value)) : '—'
+}
 const tabs = [
   { id: 'parts', label: '判定框' },
   { id: 'skeleton', label: '骨架' },

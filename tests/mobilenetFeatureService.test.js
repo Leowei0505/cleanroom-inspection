@@ -17,7 +17,7 @@ test('concurrent ROI calls run one at a time and a failed inference does not blo
       await new Promise((resolve) => setImmediate(resolve))
       active -= 1
       if (run === 3) throw new Error('test inference failure')
-      return { features: { data: vector } }
+      return { features: { data: vector, dispose() {} } }
     },
   }
   t.mock.method(ort.InferenceSession, 'create', async () => session)

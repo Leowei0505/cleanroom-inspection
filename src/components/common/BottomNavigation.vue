@@ -1,10 +1,6 @@
 <template>
   <div :class="route.name === 'inspection' ? 'navigation-host--inspection' : 'navigation-host'"
     :style="route.name === 'inspection' ? inspectionNavigationRotation : undefined">
-  <button v-if="route.name !== 'inspection'" class="navigation-tool navigation-tool--gallery" type="button" @click="photoInput?.click()">
-    <CameraIcon name="gallery" /><RotatingLabel text="相簿" />
-  </button>
-  <input ref="photoInput" type="file" accept="image/*" hidden @change="selectPhoto">
   <nav class="bottom-navigation" :class="{ 'bottom-navigation--inspection': route.name === 'inspection' }" :aria-label="$tr(&quot;底部導覽&quot;)" :style="{ '--active-index': activeIndex }">
     <span v-if="activeIndex >= 0" class="bottom-navigation__indicator" aria-hidden="true"></span>
     <RouterLink v-for="link in links" :key="link.to" :to="link.to"
@@ -13,22 +9,16 @@
       <RotatingLabel :text="link.label" />
     </RouterLink>
   </nav>
-  <button v-if="route.name !== 'inspection'" class="navigation-tool navigation-tool--settings" type="button" @click="openSettingsPanel">
-    <CameraIcon name="settings" /><RotatingLabel text="設定" />
-  </button>
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import CameraIcon from '../inspection/CameraIcon.vue'
 import RotatingLabel from './RotatingLabel.vue'
-import { openSettingsPanel, pendingInspectionPhoto } from '../../services/settingsPanel.js'
 
 const route = useRoute()
-const router = useRouter()
-const photoInput = ref(null)
 const inspectionNavigationRotation = ref({})
 function updateInspectionNavigationRotation() {
   const angle = Number(window.screen.orientation?.angle ?? window.orientation ?? 90)
@@ -50,18 +40,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('orientationchange', updateInspectionNavigationRotation)
   window.screen.orientation?.removeEventListener('change', updateInspectionNavigationRotation)
 })
-async function selectPhoto(event) {
-  const [file] = event.target.files ?? []
-  event.target.value = ''
-  if (!file) return
-  pendingInspectionPhoto.value = file
-  try {
-    await router.push('/inspection')
-  } catch (error) {
-    pendingInspectionPhoto.value = null
-    console.error('無法開啟穿戴檢查：', error)
-  }
-}
 const links = [
   { to: '/statistics', label: '統計總覽', icon: 'stats' },
   { to: '/inspection', label: '穿戴檢查', icon: 'inspect' },
@@ -79,22 +57,17 @@ const activeIndex = computed(() => links.findIndex(link => isActive(link.to)))
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
   min-height: calc(80px + env(safe-area-inset-bottom, 0px));
   padding: 8px max(20px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
-  background: var(--panel-bg); border-top: 1px solid var(--border-ui);
+  pointer-events: none;
 }
-.navigation-tool {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 48px; min-height: 48px; border: 0; border-radius: 12px;
-  background: transparent; color: var(--muted-ui); font-size: 11px; font-weight: 600;
-}
-.navigation-tool svg { width: 22px; height: 22px; }
-.navigation-tool--gallery { justify-self: start; }
-.navigation-tool--settings { justify-self: end; }
-.navigation-host .bottom-navigation { position: relative; left: auto; bottom: auto; transform: none; }
-.navigation-host .bottom-navigation { width: min(340px, calc(100vw - 136px)); }
-html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation { width: min(580px, calc(100vw - 136px)); }
+.navigation-host .bottom-navigation,
+.navigation-host--inspection .bottom-navigation--inspection { width: min(340px, calc(100vw - 136px)); }
+html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation,
+html:is([lang="en"], [lang="vi"]) .navigation-host--inspection .bottom-navigation--inspection { width: min(580px, calc(100vw - 136px)); }
 @media (max-width: 400px) {
-  .navigation-host { padding-inline: 8px; }
-  .navigation-host .bottom-navigation, html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation { width: calc(100vw - 112px); }
+  .navigation-host .bottom-navigation,
+  .navigation-host--inspection .bottom-navigation--inspection,
+  html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation,
+  html:is([lang="en"], [lang="vi"]) .navigation-host--inspection .bottom-navigation--inspection { width: calc(100vw - 136px); }
 }
 .bottom-navigation {
   position: fixed;
@@ -106,26 +79,43 @@ html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation { width: m
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: min(340px, calc(100vw - 112px));
   padding: 4px;
-  border: 1px solid #393939;
+  border: 1px solid rgba(255, 255, 255, .16);
   border-radius: 32px;
-  background: #222;
+  background: rgba(32, 33, 35, .78);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
   isolation: isolate;
   touch-action: manipulation;
+  pointer-events: auto;
+}
+.bottom-navigation::before {
+  position: absolute;
+  z-index: 0;
+  inset: 1px;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, .025);
+  content: '';
+  pointer-events: none;
 }
 .bottom-navigation__indicator {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   top: 4px;
   bottom: 4px;
   left: 4px;
   width: calc((100% - 10px) / 3);
   border-radius: 26px;
-  background: #39352a;
+  border: 1px solid rgba(243, 213, 104, .24);
+  background: rgba(243, 213, 104, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 10px rgba(0, 0, 0, .12);
   transform: translateX(calc(var(--active-index) * 100%));
   transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
   pointer-events: none;
 }
 .bottom-navigation__link {
+  position: relative;
+  z-index: 2;
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -164,12 +154,12 @@ html:is([lang="en"], [lang="vi"]) .navigation-host .bottom-navigation { width: m
     position: absolute;
     bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
     left: 50%;
-    width: min(340px, calc(100% - 24px));
+    width: min(340px, calc(100% - 136px));
     transform: translateX(-50%);
     pointer-events: auto;
   }
   html:is([lang="en"], [lang="vi"]) .navigation-host--inspection .bottom-navigation--inspection {
-    width: min(580px, calc(100% - 24px));
+    width: min(580px, calc(100% - 136px));
   }
 }
 @media (max-width: 600px), (max-height: 520px) and (pointer: coarse) {

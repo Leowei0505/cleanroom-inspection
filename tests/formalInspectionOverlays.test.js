@@ -12,33 +12,47 @@ test('formal overlay omits PASS regions and uses one broad garment ROI for NG', 
   ])
 })
 
-test('formal glove overlays preserve independent left and right statuses', () => {
+test('formal glove NG marks both hand ROIs with the item-level status', () => {
   const result = {
     source: 'ai',
     items: { gloves: { status: 'NG', regions: { leftHand: { status: 'PASS' }, rightHand: { status: 'NG' } } } },
   }
-  const overlays = buildFormalInspectionOverlays(result, [roi('leftHand'), roi('rightHand')])
-  assert.deepEqual(overlays.map(({ id, label }) => ({ id, label })), [
-    { id: 'formal-rightHand', label: '右手套 NG' },
+  const overlays = buildFormalInspectionOverlays(result, [roi('leftHand', .2), roi('rightHand', .6)])
+  assert.deepEqual(overlays.map(({ id, label, status }) => ({ id, label, status })), [
+    { id: 'formal-gloves-left', label: '手套 NG', status: 'NG' },
+    { id: 'formal-gloves-right', label: '手套 NG', status: 'NG' },
   ])
 })
 
-test('formal overlays leave UNKNOWN items to the result list instead of drawing them as violations', () => {
+test('formal overlays frame UNKNOWN items for review', () => {
   const result = { source: 'ai', items: { mask: { status: 'UNKNOWN' }, hood: { status: 'NG' } } }
   const overlays = buildFormalInspectionOverlays(result, [roi('mask')])
-  assert.deepEqual(overlays, [])
+  assert.deepEqual(overlays.map(({ id, label, status }) => ({ id, label, status })), [
+    { id: 'formal-mask', label: '口罩 待複核', status: 'UNKNOWN' },
+  ])
 })
 
-test('identical bilateral shoe NG ROIs share one combined visual label', () => {
+test('shoe NG marks both feet and identical ROIs are drawn once', () => {
   const result = { source: 'ai', items: { shoes: { status: 'NG', regions: { leftFoot: { status: 'NG' }, rightFoot: { status: 'NG' } } } } }
   const overlays = buildFormalInspectionOverlays(result, [roi('leftFoot'), roi('rightFoot')])
-  assert.deepEqual(overlays.map(({ label }) => label), ['無塵鞋 NG'])
+  assert.deepEqual(overlays.map(({ label, status }) => ({ label, status })), [{ label: '無塵鞋 NG', status: 'NG' }])
 })
 
-test('an NG item keeps its visible violation overlay when another side is UNKNOWN', () => {
+test('shoe review marks both feet with a review label', () => {
+  const result = { source: 'ai', items: { shoes: { status: 'UNKNOWN' } } }
+  const overlays = buildFormalInspectionOverlays(result, [roi('leftFoot', .2), roi('rightFoot', .6)])
+  assert.deepEqual(overlays.map(({ label, status }) => ({ label, status })), [
+    { label: '無塵鞋 待複核', status: 'UNKNOWN' },
+    { label: '無塵鞋 待複核', status: 'UNKNOWN' },
+  ])
+})
+
+test('one hand NG marks the paired hand ROI with the shared item status', () => {
   const result = { source: 'ai', items: { gloves: { regions: { leftHand: { status: 'UNKNOWN' }, rightHand: { status: 'NG' } } } } }
-  const overlays = buildFormalInspectionOverlays(result, [roi('leftHand'), roi('rightHand')])
-  assert.equal(overlays.length, 1)
-  assert.equal(overlays[0].status, 'NG')
-  assert.equal(overlays[0].label, '右手套 NG')
+  const overlays = buildFormalInspectionOverlays(result, [roi('leftHand', .2), roi('rightHand', .6)])
+  assert.equal(overlays.length, 2)
+  assert.deepEqual(overlays.map(({ label, status }) => ({ label, status })), [
+    { label: '手套 NG', status: 'NG' },
+    { label: '手套 NG', status: 'NG' },
+  ])
 })

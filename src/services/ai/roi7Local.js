@@ -113,6 +113,7 @@ function classify(cv, keep, raw, gain, i, prob, estimated) {
 }
 
 export async function judgeRoi7(image, items, boxes, pose) {
+  const startedAt = performance.now()
   const [{cv},session] = await load()
   const ordered = items.map(item => boxes.find(box => box?.id === item.id))
   const w = image.naturalWidth || image.videoWidth || image.width
@@ -168,10 +169,14 @@ export async function judgeRoi7(image, items, boxes, pose) {
       }
     }
     for (let j=0;j<hist.length;j++) hist[j]=Math.sqrt(hist[j]/25600)
-    const {prob, guard, new_scores: scores} = await session.run({
+    const inferenceStartedAt = performance.now()
+    const outputs = await session.run({
       pixels:new ort.Tensor('uint8',pixels,[7,160,160,3]),
       hist:new ort.Tensor('float32',hist,[2,192]),
     })
+    const modelInferenceMs = roundElapsedMs(inferenceStartedAt)
+    const {prob, guard, new_scores: scores} = outputs
+    const postprocessStartedAt = performance.now()
     const previous = crops.map((raw,i)=> {
       if (!raw || !Number.isFinite(guard.data[i])) return '待複核'
       if (guard.data[i] < .25) return ordered[i]?.estimated ? '待複核' : 'NG'
@@ -196,9 +201,22 @@ export async function judgeRoi7(image, items, boxes, pose) {
       return next
     })
     const decision = labels.includes('NG') ? 'NG' : !pose || labels.includes('待複核') ? '待複核' : 'PASS'
-    return { labels, decision, crops: bounds }
+    const classifierWallMs = roundElapsedMs(startedAt)
+    return {
+      labels,
+      decision,
+      crops: bounds,
+      preprocessingMs: Math.max(0, roundElapsedMs(startedAt) - roundElapsedMs(inferenceStartedAt)),
+      modelInferenceMs,
+      postprocessingMs: roundElapsedMs(postprocessStartedAt),
+      classifierWallMs,
+    }
   } finally {
     allocated.reverse().forEach(m => m.delete())
   }
+}
+
+function roundElapsedMs(startedAt) {
+  return Math.round((performance.now() - startedAt) * 10) / 10
 }
 

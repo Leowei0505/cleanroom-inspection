@@ -138,8 +138,8 @@ test('the mouth-coverage ROI classifier drives the saved item and overall PASS/N
     }
     roiSet.subRois.mask = { status: 'unavailable', reason: 'missing face ROI' }
     const missing = await runInspectionDecision(options)
-    assert.equal(missing.items.mask.status, 'NG')
-    assert.equal(missing.overallStatus, 'NG')
+    assert.equal(missing.items.mask.status, 'UNKNOWN')
+    assert.equal(missing.overallStatus, 'UNKNOWN')
     assert.equal(runs, 3)
   } finally {
     if (originalDocument === undefined) delete globalThis.document

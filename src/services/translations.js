@@ -48,6 +48,15 @@ PORT 必須是 1 至 65535 的整數。|Port must be an integer from 1 to 65535.
 匯出本機保留的檢查照片、每筆判定 JSON 與辨識耗時 JSON，整理成 ZIP。|Export locally retained inspection photos, one decision JSON and one timing JSON per record, packaged as a ZIP.|Xuất ảnh kiểm tra được lưu cục bộ, JSON kết quả và JSON thời gian cho từng bản ghi dưới dạng ZIP.
 正在整理檢查資料…|Preparing inspection data…|Đang chuẩn bị dữ liệu kiểm tra…
 匯出檢查資料|Export inspection data|Xuất dữ liệu kiểm tra
+刪除歷史紀錄|Delete history|Xóa lịch sử
+清除此裝置的全部檢查紀錄、測試資料及 App 內檢查照片。相簿副本不會刪除。|Permanently remove all inspection records, test data, and in-app inspection photos from this device. Gallery copies will remain.|Xóa vĩnh viễn mọi bản ghi kiểm tra, dữ liệu thử nghiệm và ảnh kiểm tra trong ứng dụng trên thiết bị này. Bản sao trong thư viện sẽ được giữ lại.
+清除全部歷史紀錄|Clear all history|Xóa toàn bộ lịch sử
+正在清除歷史紀錄…|Clearing history…|Đang xóa lịch sử…
+清除確認訊息|This will permanently delete all inspection records, test data, and in-app inspection photos from this device. Gallery copies will remain. Continue?|Thao tác này sẽ xóa vĩnh viễn mọi bản ghi kiểm tra, dữ liệu thử nghiệm và ảnh trong ứng dụng trên thiết bị này. Bản sao trong thư viện sẽ được giữ lại. Tiếp tục?
+已清除|Removed|Đã xóa
+筆檢查紀錄及 App 內照片。|inspection records and in-app photos.|bản ghi kiểm tra và ảnh trong ứng dụng.
+目前沒有歷史紀錄。|There are no history records to remove.|Không có bản ghi lịch sử nào để xóa.
+清除失敗，請確認裝置儲存空間後再試。|Unable to clear history. Check the device storage and try again.|Không thể xóa lịch sử. Hãy kiểm tra bộ nhớ thiết bị rồi thử lại.
 目前沒有可匯出的檢查紀錄。|There are no inspection records to export.|Không có bản ghi kiểm tra để xuất.
 匯出失敗，請確認儲存空間後再試。|Export failed. Check available storage and try again.|Xuất thất bại. Hãy kiểm tra dung lượng lưu trữ rồi thử lại.
 已準備匯出資料|Export package is ready|Gói dữ liệu đã sẵn sàng
@@ -63,6 +72,9 @@ PORT 必須是 1 至 65535 的整數。|Port must be an integer from 1 to 65535.
 開發工具|Developer tools|Công cụ phát triển
 查看目前正式使用的 PPE 判定方法。|View the current PPE decision methods.|Xem phương pháp đánh giá PPE hiện tại.
 正式 PPE 判定方法|Current PPE decision methods|Phương pháp đánh giá PPE hiện tại
+使用模組|Active modules|Mô-đun đang dùng
+正式判定流程使用的模型與方法版本。|Model and method versions used by the production inspection flow.|Phiên bản mô hình và phương pháp được dùng trong quy trình kiểm tra chính thức.
+ACTIVE MODULES|ACTIVE MODULES|MÔ-ĐUN ĐANG DÙNG
 關於系統|About|Giới thiệu
 無塵衣穿戴檢查系統|Cleanroom inspection system|Hệ thống kiểm tra trang phục phòng sạch
 本機模式|Local mode|Chế độ cục bộ
@@ -94,6 +106,9 @@ NG 原因統計|NG reasons|Nguyên nhân không đạt
 正在讀取紀錄…|Loading records…|Đang tải bản ghi…
 目前期間沒有未通過紀錄|No failed records in this period|Không có bản ghi không đạt trong khoảng này
 每日檢查結果|Daily inspection results|Kết quả kiểm tra hằng ngày
+當日結果分佈|Daily result breakdown|Phân bố kết quả trong ngày
+返回每日長條圖|Back to daily bars|Quay lại biểu đồ cột theo ngày
+筆檢查|inspections|lượt kiểm tra
 PASS · NG（點日期查看單日）|PASS · NG (select a date)|PASS · NG (chọn ngày để xem)
 目前期間沒有檢查紀錄|No inspections in this period|Không có kiểm tra trong khoảng này
 通過|Passed|Đạt
@@ -177,6 +192,7 @@ V4.7.2 黑帽優化|V4.7.2 Black hood optimization|V4.7.2 Tối ưu mũ đen
 重新載入模型|Reload model|Tải lại mô hình
 查看錯誤資訊|View error details|Xem thông tin lỗi
 設定拍攝倒數|Set capture countdown|Đặt đếm ngược
+循環拍攝倒數|Cycle capture delay|Đổi thời gian đếm ngược
 相機選項|Camera options|Tùy chọn máy ảnh
 切換前後鏡頭|Switch cameras|Đổi camera trước/sau
 關閉相機|Close camera|Tắt máy ảnh
@@ -203,9 +219,26 @@ V4.7.2 黑帽優化|V4.7.2 Black hood optimization|V4.7.2 Tối ưu mũ đen
 設定|Settings|Cài đặt
 立即|Now|Ngay
 秒|seconds|giây
+距離太近|Too close|Quá gần
+全身未入鏡|Full body out of frame|Chưa thấy toàn thân
+姿勢需調整|Adjust posture|Cần chỉnh tư thế
+請後退一步|Please step back|Vui lòng lùi một bước
+讓頭頂與鞋套完整入鏡|Keep your head and shoe covers fully in frame|Để đầu và bao giày nằm trọn trong khung hình
+放下雙手，雙腳自然站立|Lower both hands and stand naturally|Hạ hai tay và đứng tự nhiên
+手臂與身體稍微分開|Keep your arms slightly away from your body|Giữ tay hơi cách xa cơ thể
+判定|Decision|Đánh giá
+總計|Total|Tổng cộng
+判定耗時|Decision timing|Thời gian đánh giá
 自動儲存|Auto save|Tự lưu
 手動儲存|Manual save|Lưu thủ công
 Debug 檢視|Debug view|Xem gỡ lỗi
+開發者檢視|Developer tools|Công cụ nhà phát triển
+DEBUG 已啟用|DEBUG enabled|DEBUG đã bật
+正式模式|Standard mode|Chế độ tiêu chuẩn
+正常模式維持原本畫面；啟用 Debug 後，判定結果會改用獨立的診斷畫面。|The normal capture screen stays the same. When enabled, Debug opens a separate diagnostic result view.|Màn hình chụp thông thường giữ nguyên. Khi bật, Debug mở màn hình kết quả chẩn đoán riêng.
+Debug 結果畫面|Debug result view|Màn hình kết quả Debug
+開啟新版七項 ROI 預覽|Open new seven-ROI preview|Mở xem trước bảy ROI mới
+5 秒後自動儲存並返回相機|Auto-save and return to camera in 5 seconds|Tự lưu và quay lại máy ảnh sau 5 giây
 秒後拍攝|seconds to capture|giây đến khi chụp
 站姿不符合檢查需求，請調整姿勢後重新拍攝。|Posture is unsuitable. Adjust your posture and retake the photo.|Tư thế chưa phù hợp. Hãy điều chỉnh và chụp lại.
 照片品質或人體定位不足，請重新拍攝。|Image quality or body tracking is insufficient. Retake the photo.|Chất lượng ảnh hoặc định vị cơ thể chưa đủ. Hãy chụp lại.

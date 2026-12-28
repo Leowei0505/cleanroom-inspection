@@ -19,7 +19,7 @@ test('creates a parseable diagnostic JSON with normalized and pixel ROI bounds, 
   })
   const serialized = JSON.stringify(report)
   const parsed = JSON.parse(serialized)
-  assert.equal(parsed.reportVersion, '1.3.0')
+  assert.equal(parsed.reportVersion, '1.4.0')
   assert.equal(parsed.rois.main[0].pixels.x, 120)
   assert.equal(parsed.rois.main[0].pixels.height, 320)
   assert.equal(parsed.rois.sub[1].validity, 'unavailable')
@@ -27,6 +27,23 @@ test('creates a parseable diagnostic JSON with normalized and pixel ROI bounds, 
   assert.equal(parsed.featureAnalysis.status, 'not_run')
   assert.equal(parsed.validation.status, 'not_run')
   assert.equal(serialized.includes('secret'), false)
+})
+
+test('keeps per-stage work times in the diagnostic JSON', () => {
+  setLatestDiagnosticReport(createDiagnosticReport({ image: { width: 128, height: 256 } }))
+  const timings = {
+    modelPreparationMs: 43.5,
+    personDetectionMs: 18.2,
+    poseWallMs: 120.4,
+    poseInferenceMs: 91.7,
+    roiLocalizationMs: 22.1,
+    classifierInferenceMs: 48.9,
+    captureToResultMs: 523.6,
+  }
+  const report = recordDiagnosticDecision({ source: 'ai', overallStatus: 'UNKNOWN', items: {}, regions: {}, timings })
+  assert.deepEqual(report.stageTimings, timings)
+  assert.equal(report.performance.poseInferenceMs, 91.7)
+  assert.equal(report.performance.classifierInferenceMs, 48.9)
 })
 
 test('stores experimental wear-rule evidence beside the diagnostic without changing the baseline decision', () => {
@@ -220,7 +237,7 @@ test('copying diagnostic JSON requires a user initiated clipboard API call', asy
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async (value) => { copied = value } } } })
   try {
     assert.equal((await copyLatestDiagnosticReport()).status, 'copied')
-    assert.equal(JSON.parse(copied).reportVersion, '1.3.0')
+    assert.equal(JSON.parse(copied).reportVersion, '1.4.0')
   } finally {
     if (saved) Object.defineProperty(globalThis, 'navigator', saved)
     else delete globalThis.navigator

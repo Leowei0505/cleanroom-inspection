@@ -3,6 +3,8 @@ package com.cleanroom.inspection;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
+import android.view.OrientationEventListener;
+import android.view.Surface;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -31,6 +33,8 @@ public class NativeInspectionCameraPlugin extends Plugin {
     private LifecycleCameraController camera;
     private FrameLayout parent;
     private boolean front;
+    private OrientationEventListener deviceOrientationListener;
+    private volatile boolean deviceHeldLandscape;
     @PluginMethod
     public void startPreview(PluginCall call) {
         getActivity().runOnUiThread(() -> {
@@ -57,6 +61,7 @@ public class NativeInspectionCameraPlugin extends Plugin {
                 parent.addView(preview, 0, frameParams(call));
                 preview.setController(camera);
                 camera.bindToLifecycle((LifecycleOwner) getActivity());
+                startDeviceOrientationMonitoring();
                 getBridge().getWebView().setBackgroundColor(Color.TRANSPARENT);
                 JSObject result = new JSObject();
                 result.put("facingMode", front ? "user" : "environment");
@@ -139,9 +144,12 @@ public class NativeInspectionCameraPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (camera == null) { call.reject("相機尚未啟動"); return; }
             File output = new File(getContext().getCacheDir(), "inspection-native-" + System.currentTimeMillis() + ".jpg");
-            // Use the actual shutter frame when the rear preview has enough pixels.
-            // Preserve native still capture for small previews, selfie orientation or a missing frame.
-            if (!front && frozenPreview != null &&
+            // The preview-bitmap fast path has no EXIF rotation metadata. Use CameraX still capture
+            // in landscape so its image orientation is preserved for the WebView and Pose pipeline.
+            boolean landscapeDisplay = isLandscapeDisplay();
+            // Use the actual shutter frame when the rear preview has enough pixels in portrait.
+            // Preserve native still capture for landscape, selfie orientation or a missing frame.
+            if (!landscapeDisplay && !front && frozenPreview != null &&
                     frozenPreview.getDrawable() instanceof android.graphics.drawable.BitmapDrawable) {
                 android.graphics.Bitmap frame = ((android.graphics.drawable.BitmapDrawable)
                         frozenPreview.getDrawable()).getBitmap();
@@ -199,6 +207,33 @@ public class NativeInspectionCameraPlugin extends Plugin {
         });
     }
 
+    private boolean isLandscapeDisplay() {
+        int rotation = preview != null && preview.getDisplay() != null
+                ? preview.getDisplay().getRotation()
+                : getActivity().getWindowManager().getDefaultDisplay().getRotation();
+        return deviceHeldLandscape || rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270;
+    }
+
+    private void startDeviceOrientationMonitoring() {
+        stopDeviceOrientationMonitoring();
+        deviceOrientationListener = new OrientationEventListener(getContext()) {
+            @Override public void onOrientationChanged(int orientation) {
+                if (orientation == ORIENTATION_UNKNOWN) return;
+                deviceHeldLandscape = (orientation >= 45 && orientation < 135) ||
+                        (orientation >= 225 && orientation < 315);
+            }
+        };
+        if (deviceOrientationListener.canDetectOrientation()) deviceOrientationListener.enable();
+    }
+
+    private void stopDeviceOrientationMonitoring() {
+        if (deviceOrientationListener != null) {
+            deviceOrientationListener.disable();
+            deviceOrientationListener = null;
+        }
+        deviceHeldLandscape = false;
+    }
+
     @PluginMethod
     public void releasePicture(PluginCall call) {
         String uri = call.getString("uri", "");
@@ -227,6 +262,7 @@ public class NativeInspectionCameraPlugin extends Plugin {
     }
 
     private void releasePreview() {
+        stopDeviceOrientationMonitoring();
         removeFrozenPreview();
         if (camera != null) camera.unbind();
         if (preview != null && preview.getParent() instanceof ViewGroup) ((ViewGroup) preview.getParent()).removeView(preview);

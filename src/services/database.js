@@ -9,6 +9,7 @@ import { getHistoryRetentionDays } from './historyRetentionService.js'
 
 export const DATABASE_NAME = 'cleanroom_inspection'
 export const inspectionItems = ['無塵帽', '口罩', '無塵衣', '手套', '無塵鞋']
+export const INSPECTION_RECORDS_CHANGED_EVENT = 'inspection-records-changed'
 
 const sqlite = new SQLiteConnection(CapacitorSQLite)
 let databaseConnection
@@ -169,6 +170,20 @@ export async function cleanupExpiredInspections() {
   for (const { image_path: path } of expired.values ?? []) await deleteInspectionPhoto(path)
   await persistWebDatabase()
   return Number(deleted.changes?.changes ?? deleted.changes ?? 0)
+}
+
+export async function deleteAllInspectionRecords() {
+  const db = await requireDatabase()
+  const existing = await db.query('SELECT image_path FROM inspections')
+  const result = await db.run('DELETE FROM inspections')
+
+  for (const { image_path: path } of existing.values ?? []) {
+    await deleteInspectionPhoto(path)
+  }
+  await persistWebDatabase()
+  const deletedCount = Number(result.changes?.changes ?? result.changes ?? 0)
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(INSPECTION_RECORDS_CHANGED_EVENT))
+  return deletedCount
 }
 
 async function ensureInspectionStatusColumns(db) {

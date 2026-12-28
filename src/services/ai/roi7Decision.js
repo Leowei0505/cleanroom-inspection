@@ -1,3 +1,5 @@
+import { APP_VERSION } from '../../config/appVersion.js'
+
 const groups = [
   ['hood', '頭套', ['hood']],
   ['mask', '口罩', ['mask']],
@@ -35,8 +37,8 @@ export function roi7Decision(verdict) {
   }
   const status = statusOf(verdict.decision)
   return {
-    source: 'ai', method: 'roi7', decisionMode: 'roi7', modelVersion: 'ROI7 4.9.8.5',
-    classifierMethod: 'ROI7 4.9.8.5', status, overallStatus: status, passed: passed(status),
+    source: 'ai', method: 'roi7', decisionMode: 'roi7', modelVersion: `ROI7 ${APP_VERSION}`,
+    classifierMethod: `ROI7 ${APP_VERSION}`, status, overallStatus: status, passed: passed(status),
     items, regions, handRoiLocalization, roi7: { rois, verdict },
     ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,
     overallReason: status === 'UNKNOWN' ? '尚有項目需要人工確認' : '',

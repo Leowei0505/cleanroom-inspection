@@ -40,6 +40,10 @@ function startApp() {
 
   const app = createApp(App)
   app.config.globalProperties.$tr = translate
+  const preventContentExtraction = (event) => event.preventDefault()
+  for (const eventName of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart']) {
+    document.addEventListener(eventName, preventContentExtraction, true)
+  }
   app.use(router).mount('#app')
   if (Capacitor.getPlatform() === 'android') {
     requestAnimationFrame(() => {

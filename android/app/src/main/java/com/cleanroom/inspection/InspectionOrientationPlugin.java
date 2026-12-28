@@ -18,6 +18,7 @@ public class InspectionOrientationPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (enabled && !locked) {
                 previousOrientation = getActivity().getRequestedOrientation();
+                // Keep the app UI upright even when the phone is physically held sideways.
                 getActivity().setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 locked = true;
             } else if (!enabled && locked) {

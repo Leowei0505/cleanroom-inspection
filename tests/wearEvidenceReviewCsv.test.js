@@ -5,7 +5,9 @@ import { getManualMaskDecision, getUpwardRoiCandidates, parseCsv, serializeCsv }
 
 test('wear review CSV preserves quoted commas, quotes, and multiline notes', () => {
   const rows = [{ sourceId: 'abc', notes: '要確認, "領口"\n有遮擋', reviewStatus: 'UNVERIFIED' }]
-  assert.deepEqual(parseCsv(serializeCsv(rows)), rows)
+  const [parsed] = parseCsv(serializeCsv(rows))
+  assert.deepEqual(Object.fromEntries(Object.keys(rows[0]).map((key) => [key, parsed[key]])), rows[0])
+  assert.ok(Object.hasOwn(parsed, 'imageWidth'))
 })
 
 test('wear review CSV keeps every imported sample row and its source path', () => {

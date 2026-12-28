@@ -154,7 +154,7 @@ function labelY(roi) {
 }
 
 function roiColor(id, status) {
-  if (props.layer === 'formal') return status === 'NG' ? '#dc4141' : '#94a3b8'
+  if (props.layer === 'formal') return status === 'NG' ? '#dc4141' : status === 'UNKNOWN' ? '#e0a800' : '#94a3b8'
   if (props.layer === 'analysis') return '#d96cff'
   if (status === 'PASS') return '#16875d'
   if (status === 'NG') return '#dc4141'

@@ -194,6 +194,31 @@
         <div v-if="errorMessage" class="statistics-empty statistics-empty--error" role="alert">{{ $tr((errorMessage)) }}</div>
         <div v-else-if="loading" class="statistics-empty" aria-live="polite">{{ $tr("正在讀取統計資料…") }}</div>
         <div v-else-if="dailyTrend.length === 0" class="statistics-empty">{{ $tr("目前期間沒有檢查紀錄") }}</div>
+        <div v-else-if="selectedTrendDay" class="statistics-daily-detail">
+          <header class="statistics-daily-detail__header">
+            <div>
+              <strong>{{ formatDate(selectedTrendDay.date) }} · {{ $tr("當日結果分佈") }}</strong>
+              <small>{{ $tr("每日檢查結果") }} {{ $tr((selectedTrendDay.total)) }} {{ $tr("筆") }}</small>
+            </div>
+            <button class="statistics-daily-detail__back" type="button" @click="selectedTrendDate = ''">{{ $tr("返回每日長條圖") }}</button>
+          </header>
+          <div class="statistics-daily-detail__content">
+            <div class="statistics-daily-pie" role="img" :aria-label="selectedTrendPieAriaLabel" :style="{ background: selectedTrendPieGradient }">
+              <div class="statistics-daily-pie__center">
+                <strong>{{ selectedTrendDay.total }}</strong>
+                <span>{{ $tr("筆檢查") }}</span>
+              </div>
+            </div>
+            <div class="statistics-daily-pie__legend">
+              <div v-for="slice in selectedTrendSlices" :key="slice.key" class="statistics-daily-pie__row">
+                <i :style="{ background: slice.color }" aria-hidden="true"></i>
+                <span>{{ $tr((slice.label)) }}</span>
+                <strong>{{ slice.count }}</strong>
+                <small>{{ slice.percent }}%</small>
+              </div>
+            </div>
+          </div>
+        </div>
         <div v-else class="statistics-chart" :style="{ '--trend-count': Math.max(1, dailyTrendItems.length), '--tick-count': chartTicks.length - 1 }">
           <div class="statistics-chart__axis" aria-hidden="true">
             <span v-for="(tick, index) in chartTicks" :key="tick" :style="{ top: 'calc(4px + ' + index * 100 / (chartTicks.length - 1) + '%)' }">{{ tick }}</span>
@@ -204,9 +229,9 @@
             v-for="day in dailyTrendItems"
             :key="day.date"
             class="statistics-trend-row"
-            :class="{ 'is-active': rangeStart === day.date && rangeEnd === day.date }"
+            :class="{ 'is-active': selectedTrendDate === day.date || (rangeStart === day.date && rangeEnd === day.date) }"
             type="button"
-            :aria-pressed="rangeStart === day.date && rangeEnd === day.date"
+            :aria-pressed="selectedTrendDate === day.date || (rangeStart === day.date && rangeEnd === day.date)"
             @click="selectTrendDay(day.date)"
           >
             <div class="statistics-trend-track" :style="{ '--passed-share': `${day.passedWidth}%`, '--failed-share': `${day.failedWidth}%`, '--review-share': `${day.reviewWidth}%` }" :aria-label="$tr((`通過 ${day.passed}、未通過 ${day.failed}、待複核 ${day.review}`))">
@@ -227,8 +252,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getStatisticsData } from '../services/statisticsService'
+import { INSPECTION_RECORDS_CHANGED_EVENT } from '../services/database'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import '../assets/styles/StatisticsView.css'
 import '../assets/styles/OverviewLayout.css'
@@ -259,6 +285,7 @@ const reviewStatistics = ref({ hood: 0, mask: 0, suit: 0, gloves: 0, shoes: 0 })
 const recentFailures = ref([])
 const recentReviews = ref([])
 const dailyTrend = ref([])
+const selectedTrendDate = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 const validationMessage = ref('')
@@ -296,6 +323,35 @@ const dailyTrendItems = computed(() => {
     failedWidth: maximum ? day.failed / maximum * 100 : 0,
     reviewWidth: maximum ? day.review / maximum * 100 : 0,
   }))
+})
+const selectedTrendDay = computed(() => dailyTrendItems.value.find(day => day.date === selectedTrendDate.value) || null)
+const selectedTrendSlices = computed(() => {
+  const day = selectedTrendDay.value
+  if (!day) return []
+  const rows = [
+    { key: 'passed', label: '通過', count: Number(day.passed) || 0, color: '#69a88e' },
+    { key: 'failed', label: '未通過', count: Number(day.failed) || 0, color: '#d27f73' },
+    { key: 'review', label: '待複核', count: Number(day.review) || 0, color: '#d6a449' },
+  ]
+  const total = rows.reduce((sum, row) => sum + row.count, 0)
+  return rows.map(row => ({ ...row, percent: total ? Math.round(row.count / total * 100) : 0 }))
+})
+const selectedTrendPieGradient = computed(() => {
+  const total = selectedTrendSlices.value.reduce((sum, row) => sum + row.count, 0)
+  if (!total) return 'conic-gradient(#dfe8e4 0% 100%)'
+  let edge = 0
+  const stops = selectedTrendSlices.value.filter(row => row.count > 0).map(row => {
+    const start = edge
+    edge += row.count / total * 100
+    return `${row.color} ${start.toFixed(2)}% ${edge.toFixed(2)}%`
+  })
+  return `conic-gradient(${stops.join(', ')})`
+})
+const selectedTrendPieAriaLabel = computed(() => {
+  const day = selectedTrendDay.value
+  if (!day) return ''
+  const counts = selectedTrendSlices.value.map(row => `${row.label} ${row.count}`).join('，')
+  return `${formatDate(day.date)}，${counts}`
 })
 
 function formatChartDate(date) {
@@ -358,6 +414,7 @@ async function refreshStatistics(startDate, endDate) {
 }
 
 function selectPeriod(period) {
+  selectedTrendDate.value = ''
   selectedPeriod.value = period
   validationMessage.value = ''
   if (period === 'custom') {
@@ -370,6 +427,7 @@ function selectPeriod(period) {
 }
 
 function loadCustomPeriod() {
+  selectedTrendDate.value = ''
   if (!customStartDate.value || !customEndDate.value) {
     validationMessage.value = '請選擇開始日期與結束日期。'
     return
@@ -382,14 +440,18 @@ function loadCustomPeriod() {
 }
 
 function selectTrendDay(date) {
-  selectedPeriod.value = 'custom'
-  customStartDate.value = date
-  customEndDate.value = date
-  refreshStatistics(date, date)
+  selectedTrendDate.value = date
 }
 
 onMounted(() => {
   const range = getPresetRange('7days')
   refreshStatistics(range.startDate, range.endDate)
+  window.addEventListener(INSPECTION_RECORDS_CHANGED_EVENT, refreshCurrentStatistics)
 })
+
+onBeforeUnmount(() => window.removeEventListener(INSPECTION_RECORDS_CHANGED_EVENT, refreshCurrentStatistics))
+
+function refreshCurrentStatistics() {
+  if (rangeStart.value && rangeEnd.value) refreshStatistics(rangeStart.value, rangeEnd.value)
+}
 </script>

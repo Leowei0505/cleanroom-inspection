@@ -61,6 +61,21 @@
             <template v-if="exportSummary.missingPhotoCount">· {{ $tr("未附照片") }} {{ $tr((exportSummary.missingPhotoCount)) }} {{ $tr("筆") }}</template>
           </p>
         </div>
+
+        <div class="settings-history-danger">
+          <div>
+            <h3>{{ $tr("刪除歷史紀錄") }}</h3>
+            <p>{{ $tr("清除此裝置的全部檢查紀錄、測試資料及 App 內檢查照片。相簿副本不會刪除。") }}</p>
+          </div>
+          <button class="action-button settings-history-danger__button" type="button" :disabled="isClearingHistory || isExporting" @click="clearAllHistory">
+            {{ $tr((isClearingHistory ? '正在清除歷史紀錄…' : '清除全部歷史紀錄')) }}
+          </button>
+          <p v-if="historyClearStatus === 'success'" class="settings-feedback" role="status">
+            {{ $tr("已清除") }} {{ $tr((historyClearCount)) }} {{ $tr("筆檢查紀錄及 App 內照片。") }}
+          </p>
+          <p v-else-if="historyClearStatus === 'empty'" class="settings-feedback" role="status">{{ $tr("目前沒有歷史紀錄。") }}</p>
+          <p v-else-if="historyClearStatus === 'error'" class="settings-history-danger__error" role="alert">{{ $tr("清除失敗，請確認裝置儲存空間後再試。") }}</p>
+        </div>
       </div>
     </section>
 
@@ -110,13 +125,13 @@
       </div>
     </section>
 
-    <details v-if="isDevelopmentBuild" class="settings-card panel settings-developer">
-      <summary class="settings-developer__summary" aria-labelledby="developer-title">
+    <details class="settings-card panel settings-developer">
+      <summary class="settings-developer__summary" aria-labelledby="modules-title">
       <div class="settings-developer__heading">
         <div class="settings-developer__body">
-          <span class="section-kicker">{{ $tr("DEVELOPER TOOLS") }}</span>
-          <h2 id="developer-title">{{ $tr("開發工具") }}</h2>
-          <p>{{ $tr("查看目前正式使用的 PPE 判定方法。") }}</p>
+          <span class="section-kicker">{{ $tr("ACTIVE MODULES") }}</span>
+          <h2 id="modules-title">{{ $tr("使用模組") }}</h2>
+          <p>{{ $tr("正式判定流程使用的模型與方法版本。") }}</p>
         </div>
       </div>
       <span class="settings-developer__chevron" aria-hidden="true">⌄</span>
@@ -132,37 +147,40 @@
     </details>
 
     <div class="settings-card panel">
-      <div><span class="section-kicker">{{ $tr("ABOUT") }}</span><h2>{{ $tr("關於系統") }}</h2><p>{{ $tr("無塵衣穿戴檢查系統 · v0.1.0") }}</p></div><span class="version-label">v0.1.0</span>
+      <div><span class="section-kicker">{{ $tr("ABOUT") }}</span><h2>{{ $tr("關於系統") }}</h2><p>{{ $tr("無塵衣穿戴檢查系統") }} · v{{ APP_VERSION }}</p></div><span class="version-label">v{{ APP_VERSION }}</span>
     </div>
   </section>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { cleanupExpiredInspections, getAllInspections } from '../services/database'
+import { APP_VERSION } from '../config/appVersion.js'
+import { cleanupExpiredInspections, deleteAllInspectionRecords, getAllInspections } from '../services/database'
 import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import { exportInspectionArchive } from '../services/inspectionExportService.js'
 import '../assets/styles/SettingsView.css'
-import { theme, language } from '../services/displayPreferences.js'
+import { theme, language, translate } from '../services/displayPreferences.js'
 import { getRelayConnectionSettings, saveRelayConnectionSettings as persistRelayConnectionSettings } from '../services/relayConnectionSettings.js'
 
 defineProps({ embedded: { type: Boolean, default: false } })
 
-const isDevelopmentBuild = import.meta.env.DEV || import.meta.env.VITE_ENABLE_HAND_VALIDATION === 'true'
 const retentionDays = ref(0)
 const autoSaveGallery = ref(false)
 const retentionStatus = ref('')
 const isExporting = ref(false)
 const exportState = ref('')
 const exportSummary = ref(null)
+const isClearingHistory = ref(false)
+const historyClearStatus = ref('')
+const historyClearCount = ref(0)
 const relaySettings = reactive(getRelayConnectionSettings())
 const relayStatus = ref('連線設定尚未儲存。')
 const activeDecisionMethods = [
-  { id: 'hood', label: '頭套判定方法', value: 'MobileNet 特徵 + KNN（headwear-knn-v9）' },
-  { id: 'mask', label: '口罩判定方法', value: 'MobileNet 嘴部覆蓋分類 v1（鼻子露出可接受）' },
-  { id: 'garment', label: '無塵衣判定方法', value: 'ResNet18 ROI 分類 v2' },
-  { id: 'gloves', label: '手套判定方法', value: 'MobileNet 手部原型分類 v10' },
-  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18 v6' },
+  { id: 'hood', label: '頭套判定方法', value: 'MobileNetV3 特徵 + 線性分類（teacher-20261215-v5-garment-front）' },
+  { id: 'mask', label: '口罩判定方法', value: 'MobileNetV3 特徵 + 線性分類（teacher-20261215-v5-garment-front）' },
+  { id: 'garment', label: '無塵衣判定方法', value: 'ResNet18 ROI 分類（cleanroom-garment-resnet18-v2）' },
+  { id: 'gloves', label: '手套判定方法', value: 'YOLO11n 手部定位 + 手部原型分類（glove-hand-prototypes-v12）' },
+  { id: 'shoes', label: '無塵鞋判定方法', value: 'Pose 腳部 ROI + ResNet18（pose-foot-roi-resnet18-v7）' },
 ]
 onMounted(async () => {
   retentionDays.value = getHistoryRetentionDays()
@@ -205,7 +223,7 @@ function saveRelaySettings() {
 }
 
 async function exportInspectionData() {
-  if (isExporting.value) return
+  if (isExporting.value || isClearingHistory.value) return
   isExporting.value = true
   exportState.value = ''
   exportSummary.value = null
@@ -221,6 +239,26 @@ async function exportInspectionData() {
     exportState.value = 'error'
   } finally {
     isExporting.value = false
+  }
+}
+
+async function clearAllHistory() {
+  if (isClearingHistory.value || isExporting.value) return
+  const confirmed = window.confirm(translate('清除確認訊息'))
+  if (!confirmed) return
+
+  isClearingHistory.value = true
+  historyClearStatus.value = ''
+  try {
+    historyClearCount.value = await deleteAllInspectionRecords()
+    historyClearStatus.value = historyClearCount.value ? 'success' : 'empty'
+    exportState.value = ''
+    exportSummary.value = null
+  } catch (error) {
+    console.error('清除全部歷史紀錄失敗：', error)
+    historyClearStatus.value = 'error'
+  } finally {
+    isClearingHistory.value = false
   }
 }
 

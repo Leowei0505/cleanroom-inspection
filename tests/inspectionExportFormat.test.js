@@ -68,7 +68,16 @@ test('new analysis snapshots export the model evidence and recorded stage timing
       modelVersion: 'V4.8.2',
       decisionMode: 'precision_v4',
       precisionV4: { evidence: { gloves: { score: 0.91 } } },
-      timings: { poseInferenceMs: 200, precisionV4Ms: 300, endToEndMs: 780 },
+      timings: {
+        modelPreparationMs: 37,
+        personDetectionMs: 45,
+        poseWallMs: 220,
+        poseInferenceMs: 200,
+        roiLocalizationMs: 16,
+        classifierInferenceMs: 300,
+        captureToResultMs: 940,
+        endToEndMs: 780,
+      },
     }),
   }
   const json = createInspectionExportJson(detailedRecord)
@@ -77,6 +86,9 @@ test('new analysis snapshots export the model evidence and recorded stage timing
   assert.equal(json.analysis.precisionV4.evidence.gloves.score, 0.91)
   assert.equal(timing.endToEndMillis, 780)
   assert.equal(timing.stageTimings.poseInferenceMs, 200)
+  assert.equal(timing.stageTimings.modelPreparationMs, 37)
+  assert.equal(timing.stageTimings.classifierInferenceMs, 300)
+  assert.equal(timing.stageTimings.captureToResultMs, 940)
 })
 
 test('archive README summarizes missing photo records', () => {

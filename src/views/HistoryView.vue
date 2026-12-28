@@ -50,8 +50,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { getAllInspections, getFailedInspections, getPassedInspections, getSimulatedInspections, getUnknownInspections } from '../services/database'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getAllInspections, getFailedInspections, getPassedInspections, getUnknownInspections, INSPECTION_RECORDS_CHANGED_EVENT } from '../services/database'
 import { getOverallInspectionStatus } from '../services/inspectionPersistenceGuard.js'
 import { formatOperatorNo } from '../utils/operatorFormat'
 import '../assets/styles/HistoryView.css'
@@ -62,7 +62,7 @@ const startDate = ref('')
 const endDate = ref('')
 const currentPage = ref(1)
 const pageSize = 10
-const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }, { key: 'unknown', label: '待複核' }, { key: 'simulation', label: '測試範例' }]
+const filters = [{ key: 'all', label: '全部' }, { key: 'passed', label: '通過' }, { key: 'failed', label: '未通過' }, { key: 'unknown', label: '待複核' }]
 const entries = ref([])
 const allCount = ref(0)
 const isLoading = ref(true)
@@ -79,6 +79,9 @@ watch([filter, startDate, endDate], () => {
   currentPage.value = 1
   refreshEntries()
 }, { immediate: true })
+
+onMounted(() => window.addEventListener(INSPECTION_RECORDS_CHANGED_EVENT, refreshEntries))
+onBeforeUnmount(() => window.removeEventListener(INSPECTION_RECORDS_CHANGED_EVENT, refreshEntries))
 
 async function refreshEntries() {
   const requestId = ++requestNumber
@@ -97,9 +100,7 @@ async function refreshEntries() {
           ? getFailedInspections(dateFilters)
           : filter.value === 'unknown'
             ? getUnknownInspections(dateFilters)
-            : filter.value === 'simulation'
-              ? getSimulatedInspections(dateFilters)
-              : getAllInspections(dateFilters),
+            : getAllInspections(dateFilters),
       getAllInspections(dateFilters),
     ])
     if (requestId !== requestNumber) return
