@@ -8,6 +8,8 @@ export const YOLO_PPE_CLASSES = Object.freeze(['Gloves', 'Vest', 'goggles', 'hel
 export const YOLO_PPE_SHOE_CLASS_ID = 5
 export const YOLO_PPE_CONFIG = Object.freeze({ inputSize: 640, confidenceThreshold: 0.25, nmsIouThreshold: 0.45 })
 
+import { Capacitor, registerPlugin } from '@capacitor/core'
+const nativeOrt = registerPlugin('InspectionOrt')
 const sessionPromises = new Map()
 
 export async function detectPpeShoes(image) {
@@ -28,13 +30,24 @@ export async function detectYoloPpeModel(image, modelConfig) {
     const { config, classNames, targetClassId } = modelConfig
     const session = await initializeSession(modelConfig)
     failureStage = 'preprocessing'
-    const prepared = preprocessImage(image, config.inputSize)
-    const input = new ort.Tensor('float32', prepared.data, [1, 3, config.inputSize, config.inputSize])
+    const prepared = preprocessImage(image, config.inputSize, session.native)
+    const input = session.native ? prepared.data : new ort.Tensor('float32', prepared.data, [1, 3, config.inputSize, config.inputSize])
     failureStage = 'inference'
     const inferenceStartedAt = performance.now()
     let outputs
     try {
-      outputs = await session.run({ [session.inputNames[0]]: input })
+      try {
+        outputs = await session.run({ [session.inputNames[0]]: input })
+      } catch (error) {
+        if (!session.native) throw error
+        // Retry once on the original backend, then keep it for this model.
+        const key = `${modelConfig.modelUrl}:${modelConfig.modelSha256}`
+        sessionPromises.set(key, createSession(modelConfig, false).catch(failure => {
+          sessionPromises.delete(key)
+          throw failure
+        }))
+        return detectYoloPpeModel(image, modelConfig)
+      }
       const inferenceMs = roundMs(performance.now() - inferenceStartedAt)
       failureStage = 'output_parsing'
       const output = outputs[session.outputNames[0]]
@@ -63,7 +76,7 @@ export async function detectYoloPpeModel(image, modelConfig) {
         error: null,
       }
     } finally {
-      input.dispose()
+      input.dispose?.()
       Object.values(outputs || {}).forEach((tensor) => tensor.dispose())
     }
   } catch (error) {
@@ -115,13 +128,32 @@ function initializeSession(modelConfig) {
   return sessionPromises.get(key)
 }
 
-async function createSession(modelConfig) {
+async function createSession(modelConfig, allowNative = true) {
   ort.env.wasm.wasmPaths = {
     mjs: new URL('../../assets/onnxruntime/ort-wasm-simd-threaded.mjs', import.meta.url).href,
     wasm: `${import.meta.env.BASE_URL}onnxruntime/ort-wasm-simd-threaded.wasm`,
   }
   ort.env.wasm.proxy = shouldProxyWasmInference()
   ort.env.wasm.numThreads = 1
+  const name = modelConfig.modelUrl.split('/').pop()
+  if (allowNative && Capacitor.isPluginAvailable('InspectionOrt') && ['person.onnx','roi7-yolo11n-personcrop-v3.onnx'].includes(name)) {
+    const options = { name, hash: modelConfig.modelSha256 }
+    try {
+      await nativeOrt.run(options)
+      return {
+        native: true, inputNames: ['images'], outputNames: ['output0'],
+        async run({ images }) {
+          let binary = ''
+          for (let i=0; i<images.length; i+=16384) binary += String.fromCharCode(...images.subarray(i,i+16384))
+          const result = await nativeOrt.run({ ...options, pixels: btoa(binary) })
+          const decoded = atob(result.data)
+          const bytes = new Uint8Array(decoded.length)
+          for (let i=0; i<bytes.length; i++) bytes[i] = decoded.charCodeAt(i)
+          return { output0: new ort.Tensor('float32', new Float32Array(bytes.buffer), result.dims) }
+        },
+      }
+    } catch (error) { console.warn('Using WASM for', name, error) }
+  }
   const response = await fetch(modelConfig.modelUrl, { cache: 'force-cache' })
   if (!response.ok) throw new Error(`無法載入 YOLO PPE 模型（HTTP ${response.status}）。`)
   const model = await response.arrayBuffer()
@@ -134,7 +166,7 @@ async function createSession(modelConfig) {
   })
 }
 
-function preprocessImage(image, inputSize = YOLO_PPE_CONFIG.inputSize) {
+function preprocessImage(image, inputSize = YOLO_PPE_CONFIG.inputSize, native = false) {
   const sourceWidth = image?.naturalWidth || image?.videoWidth || image?.width
   const sourceHeight = image?.naturalHeight || image?.videoHeight || image?.height
   if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) || sourceWidth < 1 || sourceHeight < 1) {
@@ -158,8 +190,8 @@ function preprocessImage(image, inputSize = YOLO_PPE_CONFIG.inputSize) {
   context.drawImage(image, padLeft, padTop, resizedWidth, resizedHeight)
   const rgba = context.getImageData(0, 0, size, size).data
   const planeSize = size * size
-  const chw = new Float32Array(planeSize * 3)
-  for (let pixel = 0; pixel < planeSize; pixel += 1) {
+  const chw = native ? rgba : new Float32Array(planeSize * 3)
+  if (!native) for (let pixel = 0; pixel < planeSize; pixel += 1) {
     chw[pixel] = rgba[pixel * 4] / 255
     chw[planeSize + pixel] = rgba[pixel * 4 + 1] / 255
     chw[planeSize * 2 + pixel] = rgba[pixel * 4 + 2] / 255

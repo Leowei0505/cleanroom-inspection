@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HistoryRetentionPlugin.class);
         registerPlugin(InspectionOrientationPlugin.class);
         registerPlugin(CameraAccessPlugin.class);
+        registerPlugin(InspectionArchivePlugin.class);
+        if (android.os.Build.VERSION.SDK_INT >= 24) registerPlugin(InspectionOrtPlugin.class);
         registerPlugin(NativeInspectionCameraPlugin.class);
         super.onCreate(savedInstanceState);
     }

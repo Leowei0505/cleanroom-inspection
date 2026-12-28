@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import {
@@ -8,74 +8,177 @@ import {
   createInspectionTimingJson,
 } from './inspectionExportFormat.js'
 
-export async function exportInspectionArchive({ records = [], readPhoto = readInspectionPhoto, download = downloadBlob } = {}) {
-  const inspectionRecords = Array.isArray(records) ? records : []
-  if (!inspectionRecords.length) return { status: 'empty', recordCount: 0, photoCount: 0, missingPhotoCount: 0 }
+const androidArchive = registerPlugin('InspectionArchive')
 
+export async function exportInspectionArchive({
+  records = [], recordPages = null, recordCount = records.length,
+  readPhoto = readInspectionPhoto, download = downloadBlob, onProgress = () => {},
+  nativeArchive = undefined, shareArchive = shareInspectionArchive, maxPartBytes = 32 * 1024 * 1024,
+} = {}) {
+  if (!recordCount) return { status: 'empty', recordCount: 0, photoCount: 0, missingPhotoCount: 0 }
+  const pages = recordPages || arrayPages(records)
   const createdAt = new Date()
-  const archiveStem = `cleanroom-inspections_${formatTimestamp(createdAt)}`
-  const { default: JSZip } = await import('jszip')
-  const zip = new JSZip()
-  const folder = zip.folder(archiveStem)
+  const filename = `cleanroom-inspections_${formatTimestamp(createdAt)}.zip`
+  const native = nativeArchive === undefined
+    ? (Capacitor.getPlatform() === 'android' ? androidArchive : null)
+    : nativeArchive
+  if (native) {
+    if (native === androidArchive && !Capacitor.isPluginAvailable('InspectionArchive'))
+      throw new Error('Android 匯出模組尚未載入。')
+    return exportAndroidArchive({ pages, recordCount, filename, native, readPhoto, shareArchive, onProgress })
+  }
+  return exportBufferedArchive({ pages, recordCount, filename, readPhoto, download, onProgress, maxPartBytes })
+}
+
+async function exportAndroidArchive({ pages, recordCount, filename, native, readPhoto, shareArchive, onProgress }) {
+  let session
+  let processed = 0
   let photoCount = 0
   let missingPhotoCount = 0
+  const names = new Set()
+  try {
+    ;({ session } = await native.begin({ filename }))
+    onProgress({ processed, total: recordCount })
+    for await (const page of pages) {
+      for (const record of page) {
+        const basename = uniqueBasename(record, names)
+        const path = record.image_path
+        const localPath = typeof path === 'string' && path.startsWith('inspection-photos/') ? path : null
+        let photoName = localPath ? `${basename}.${getImageExtension({}, localPath)}` : null
+        let photoData
+        if (!localPath) {
+          try {
+            const photo = await readPhoto(path)
+            if (photo?.blob?.size) {
+              photoName = `${basename}.${getImageExtension(photo.blob, path)}`
+              photoData = await blobToBase64(photo.blob)
+            }
+          } catch (error) {
+            console.warn('無法讀取匯出照片：', record.id, error)
+            photoName = null
+          }
+        }
+        const result = await native.append({
+          session, basename, photoName, photoPath: localPath, photoData,
+          analysis: JSON.stringify(createInspectionExportJson(record, { photoFile: photoName })),
+          timing: `${JSON.stringify(createInspectionTimingJson(record), null, 2)}\n`,
+        })
+        if (result.photoIncluded) photoCount += 1
+        else missingPhotoCount += 1
+        processed += 1
+        onProgress({ processed, total: recordCount })
+      }
+    }
+    if (processed !== recordCount) throw new Error('匯出期間紀錄已變動，請重新匯出。')
+    const saved = await native.finish({
+      session,
+      readme: createInspectionExportReadme({ recordCount: processed, photoCount, missingPhotoCount }),
+    })
+    session = null
+    await shareArchive(saved.uri, filename)
+    return { status: 'shared', filename, recordCount: processed, photoCount, missingPhotoCount, partCount: 1 }
+  } catch (error) {
+    if (session) await native.abort({ session }).catch(() => {})
+    throw error
+  }
+}
 
-  for (const record of inspectionRecords) {
-    const basename = createInspectionExportBasename(record)
+async function exportBufferedArchive({ pages, recordCount, filename, readPhoto, download, onProgress, maxPartBytes }) {
+  const archiveStem = filename.slice(0, -4)
+  const { default: JSZip } = await import('jszip')
+  let zip = new JSZip()
+  let folder = zip.folder(archiveStem)
+  let photoCount = 0
+  let missingPhotoCount = 0
+  let processed = 0
+  let partCount = 0
+  let partBytes = 0
+  let partRecords = 0
+  const names = new Set()
+  onProgress({ processed, total: recordCount })
+  async function flush(final = false) {
+    if (!partRecords) return
+    folder.file('README.txt', createInspectionExportReadme({
+      recordCount: partRecords, photoCount: partPhotoCount, missingPhotoCount: partRecords - partPhotoCount,
+    }))
+    const blob = await zip.generateAsync({
+      type: 'blob', mimeType: 'application/zip', compression: 'DEFLATE',
+      compressionOptions: { level: 1 }, streamFiles: true,
+    })
+    partCount += 1
+    const partFilename = final && partCount === 1 ? filename : `${archiveStem}_part${String(partCount).padStart(3, '0')}.zip`
+    if (Capacitor.isNativePlatform()) {
+      const saved = await Filesystem.writeFile({ path: partFilename, data: await blobToBase64(blob), directory: Directory.Cache })
+      await shareArchive(saved.uri, partFilename)
+    } else await download(blob, partFilename)
+    zip = new JSZip()
+    folder = zip.folder(archiveStem)
+    partBytes = 0
+    partRecords = 0
+    partPhotoCount = 0
+  }
+  let partPhotoCount = 0
+  for await (const page of pages) for (const record of page) {
+    const basename = uniqueBasename(record, names)
     let photoFile = null
+    let photoBlob = null
     try {
       const photo = await readPhoto(record.image_path)
       if (photo?.blob?.size) {
-        const extension = getImageExtension(photo.blob, record.image_path)
-        photoFile = `${basename}.${extension}`
-        folder.file(photoFile, photo.blob, { binary: true, compression: 'STORE' })
-        photoCount += 1
-      } else {
-        missingPhotoCount += 1
+        photoBlob = photo.blob
+        photoFile = `${basename}.${getImageExtension(photo.blob, record.image_path)}`
       }
     } catch (error) {
       console.warn(`匯出檢查照片失敗 (${record.inspection_code || record.id})：`, error)
-      missingPhotoCount += 1
     }
-
     const analysis = createInspectionExportJson(record, { photoFile })
-    folder.file(`${basename}.json`, `${JSON.stringify(analysis, null, 2)}\n`)
-    folder.file(`${basename}.timing.json`, `${JSON.stringify(createInspectionTimingJson(record), null, 2)}\n`)
+    const analysisText = `${JSON.stringify(analysis, null, 2)}\n`
+    const timingText = `${JSON.stringify(createInspectionTimingJson(record), null, 2)}\n`
+    const size = (photoBlob?.size || 0) + new Blob([analysisText, timingText]).size
+    if (partRecords && (partBytes + size > maxPartBytes || partRecords >= 100)) await flush()
+    if (photoBlob) {
+      folder.file(photoFile, photoBlob, { binary: true, compression: 'STORE' })
+      photoCount += 1
+      partPhotoCount += 1
+    } else missingPhotoCount += 1
+    folder.file(`${basename}.json`, analysisText)
+    folder.file(`${basename}.timing.json`, timingText)
+    partBytes += size
+    partRecords += 1
+    processed += 1
+    onProgress({ processed, total: recordCount })
   }
+  if (processed !== recordCount) throw new Error('匯出期間紀錄已變動，請重新匯出。')
+  await flush(true)
+  return { status: Capacitor.isNativePlatform() ? 'shared' : 'downloaded', filename, recordCount: processed, photoCount, missingPhotoCount, partCount }
+}
 
-  folder.file('README.txt', createInspectionExportReadme({
-    recordCount: inspectionRecords.length,
-    photoCount,
-    missingPhotoCount,
-  }))
+async function* arrayPages(records) {
+  for (let offset = 0; offset < records.length; offset += 24) yield records.slice(offset, offset + 24)
+}
 
-  const filename = `${archiveStem}.zip`
-  if (Capacitor.isNativePlatform()) {
-    const base64 = await zip.generateAsync({
-      type: 'base64',
-      compression: 'DEFLATE',
-      compressionOptions: { level: 1 },
-      streamFiles: true,
-    })
-    const saved = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache })
-    await Share.share({
-      title: '匯出檢查資料',
-      text: filename,
-      url: saved.uri,
-      dialogTitle: '匯出檢查資料',
-    })
-    return { status: 'shared', filename, recordCount: inspectionRecords.length, photoCount, missingPhotoCount }
+function uniqueBasename(record, names) {
+  const base = createInspectionExportBasename(record).slice(0, 225)
+  let name = base
+  for (let suffix = 2; names.has(name); suffix += 1) {
+    name = `${base}_${suffix}`
   }
+  names.add(name)
+  return name
+}
 
-  const blob = await zip.generateAsync({
-    type: 'blob',
-    mimeType: 'application/zip',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 1 },
-    streamFiles: true,
+async function shareInspectionArchive(uri, filename) {
+  await Share.share({
+    title: '匯出檢查資料', text: filename, url: uri, dialogTitle: '匯出檢查資料',
   })
-  download(blob, filename)
-  return { status: 'downloaded', filename, recordCount: inspectionRecords.length, photoCount, missingPhotoCount }
+}
+
+async function blobToBase64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 16384)
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384))
+  return btoa(binary)
 }
 
 export async function readInspectionPhoto(path) {

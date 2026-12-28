@@ -1,5 +1,6 @@
 {
   "appId": "com.cleanroom.inspection",
   "appName": "入口穿戴檢查",
+  "loggingBehavior": "none",
   "webDir": "dist"
 }

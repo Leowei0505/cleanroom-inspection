@@ -48,6 +48,10 @@ PORT 必須是 1 至 65535 的整數。|Port must be an integer from 1 to 65535.
 匯出本機保留的檢查照片、每筆判定 JSON 與辨識耗時 JSON，整理成 ZIP。|Export locally retained inspection photos, one decision JSON and one timing JSON per record, packaged as a ZIP.|Xuất ảnh kiểm tra được lưu cục bộ, JSON kết quả và JSON thời gian cho từng bản ghi dưới dạng ZIP.
 正在整理檢查資料…|Preparing inspection data…|Đang chuẩn bị dữ liệu kiểm tra…
 匯出檢查資料|Export inspection data|Xuất dữ liệu kiểm tra
+ZIP 分檔數|ZIP parts|Số tệp ZIP
+匯出失敗，原始紀錄已保留，請確認儲存空間後再試。|Export failed. Original records are preserved. Check available storage and try again.|Xuất dữ liệu thất bại. Bản ghi gốc vẫn được giữ. Hãy kiểm tra dung lượng và thử lại.
+已取消分享，原始檢查紀錄已保留。|Sharing was canceled. Original inspection records are preserved.|Đã hủy chia sẻ. Các bản ghi gốc vẫn được giữ.
+瀏覽器可能需要允許多檔下載。|The browser may ask to allow multiple downloads.|Trình duyệt có thể yêu cầu cho phép tải nhiều tệp.
 刪除歷史紀錄|Delete history|Xóa lịch sử
 清除此裝置的全部檢查紀錄、測試資料及 App 內檢查照片。相簿副本不會刪除。|Permanently remove all inspection records, test data, and in-app inspection photos from this device. Gallery copies will remain.|Xóa vĩnh viễn mọi bản ghi kiểm tra, dữ liệu thử nghiệm và ảnh kiểm tra trong ứng dụng trên thiết bị này. Bản sao trong thư viện sẽ được giữ lại.
 清除全部歷史紀錄|Clear all history|Xóa toàn bộ lịch sử

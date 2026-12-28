@@ -258,6 +258,34 @@ export async function getAllInspections(filters = {}) {
   return getInspections(filters)
 }
 
+// Bound each SQLite response when exporting long histories. The high-water
+// mark keeps newly created records out of an export already in progress.
+export async function getInspectionExportSnapshot() {
+  const db = await requireDatabase()
+  const result = await db.query(`SELECT COALESCE(MAX(inspections.id), 0) AS maxId, COUNT(*) AS total
+    FROM inspections JOIN operators ON operators.id = inspections.operator_id
+    WHERE inspections.source_type NOT IN ('simulation_seed', 'manual_simulation')`)
+  return { maxId: Number(result.values?.[0]?.maxId || 0), total: Number(result.values?.[0]?.total || 0) }
+}
+
+export async function* iterateInspectionExportPages(snapshot, pageSize = 24) {
+  const db = await requireDatabase()
+  const limit = Math.max(1, Math.min(100, Math.floor(Number(pageSize) || 24)))
+  let beforeId = Number(snapshot?.maxId || 0) + 1
+  while (beforeId > 1) {
+    const result = await db.query(`SELECT inspections.*, operators.operator_no, operators.name AS operator_name
+      FROM inspections JOIN operators ON operators.id = inspections.operator_id
+      WHERE inspections.source_type NOT IN ('simulation_seed', 'manual_simulation') AND inspections.id < ?
+      ORDER BY inspections.id DESC LIMIT ?`, [beforeId, limit])
+    const rows = result.values ?? []
+    if (!rows.length) return
+    const nextId = Number(rows[rows.length - 1].id)
+    if (!Number.isSafeInteger(nextId) || nextId >= beforeId) throw new Error('匯出紀錄分頁失敗。')
+    yield rows
+    beforeId = nextId
+  }
+}
+
 export async function getPassedInspections(filters = {}) {
   return getInspections({ ...filters, status: 'PASS' })
 }

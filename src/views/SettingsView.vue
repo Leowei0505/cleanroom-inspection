@@ -52,13 +52,20 @@
           <button class="action-button action-button--primary" type="button" :disabled="isExporting" @click="exportInspectionData">
             {{ $tr((isExporting ? '正在整理檢查資料…' : '匯出檢查資料')) }}
           </button>
+          <div v-if="isExporting && exportProgress.total" class="settings-feedback" role="status" aria-live="polite">
+            <progress :value="exportProgress.processed" :max="exportProgress.total"></progress>
+            {{ exportProgress.processed }} / {{ exportProgress.total }}
+          </div>
           <p v-if="exportState === 'empty'" class="settings-feedback" role="status">{{ $tr("目前沒有可匯出的檢查紀錄。") }}</p>
-          <p v-else-if="exportState === 'error'" class="settings-export__error" role="alert">{{ $tr("匯出失敗，請確認儲存空間後再試。") }}</p>
+          <p v-else-if="exportState === 'error'" class="settings-export__error" role="alert">{{ $tr("匯出失敗，原始紀錄已保留，請確認儲存空間後再試。") }}</p>
+          <p v-else-if="exportState === 'cancelled'" class="settings-feedback" role="status">{{ $tr("已取消分享，原始檢查紀錄已保留。") }}</p>
           <p v-else-if="exportSummary" class="settings-feedback" role="status">
             {{ $tr((exportSummary.status === 'shared' ? '已準備匯出資料' : '檢查資料已下載')) }}
             · {{ $tr("紀錄") }} {{ $tr((exportSummary.recordCount)) }} {{ $tr("筆") }}
             · {{ $tr("照片") }} {{ $tr((exportSummary.photoCount)) }} {{ $tr("張") }}
             <template v-if="exportSummary.missingPhotoCount">· {{ $tr("未附照片") }} {{ $tr((exportSummary.missingPhotoCount)) }} {{ $tr("筆") }}</template>
+            <template v-if="exportSummary.partCount > 1">· {{ $tr("ZIP 分檔數") }} {{ exportSummary.partCount }}</template>
+            <template v-if="exportSummary.partCount > 1 && exportSummary.status === 'downloaded'">· {{ $tr("瀏覽器可能需要允許多檔下載。") }}</template>
           </p>
         </div>
 
@@ -153,11 +160,12 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, toRefs } from 'vue'
 import { APP_VERSION } from '../config/appVersion.js'
-import { cleanupExpiredInspections, deleteAllInspectionRecords, getAllInspections } from '../services/database'
+import { cleanupExpiredInspections, deleteAllInspectionRecords, getInspectionExportSnapshot, iterateInspectionExportPages } from '../services/database'
 import { configureGalleryAutoSave, configureHistoryRetention, getHistoryRetentionDays, shouldAutoSaveCapturedPhoto } from '../services/historyRetentionService'
 import { exportInspectionArchive } from '../services/inspectionExportService.js'
+import { inspectionExportState } from '../services/inspectionExportState.js'
 import '../assets/styles/SettingsView.css'
 import { theme, language, translate } from '../services/displayPreferences.js'
 import { getRelayConnectionSettings, saveRelayConnectionSettings as persistRelayConnectionSettings } from '../services/relayConnectionSettings.js'
@@ -167,9 +175,7 @@ defineProps({ embedded: { type: Boolean, default: false } })
 const retentionDays = ref(0)
 const autoSaveGallery = ref(false)
 const retentionStatus = ref('')
-const isExporting = ref(false)
-const exportState = ref('')
-const exportSummary = ref(null)
+const { isExporting, exportState, exportSummary, exportProgress } = toRefs(inspectionExportState)
 const isClearingHistory = ref(false)
 const historyClearStatus = ref('')
 const historyClearCount = ref(0)
@@ -227,8 +233,14 @@ async function exportInspectionData() {
   isExporting.value = true
   exportState.value = ''
   exportSummary.value = null
+  exportProgress.value = { processed: 0, total: 0 }
   try {
-    const result = await exportInspectionArchive({ records: await getAllInspections() })
+    const snapshot = await getInspectionExportSnapshot()
+    const result = await exportInspectionArchive({
+      recordPages: iterateInspectionExportPages(snapshot),
+      recordCount: snapshot.total,
+      onProgress: (progress) => { exportProgress.value = progress },
+    })
     if (result.status === 'empty') {
       exportState.value = 'empty'
     } else {
@@ -236,7 +248,7 @@ async function exportInspectionData() {
     }
   } catch (error) {
     console.error('匯出檢查資料失敗：', error)
-    exportState.value = 'error'
+    exportState.value = /share cancel(?:ed|led)/i.test(error?.message || '') ? 'cancelled' : 'error'
   } finally {
     isExporting.value = false
   }

@@ -157,6 +157,8 @@ export async function judgeRoi7(image, items, boxes, pose) {
     })
     const hist = new Float32Array(384)
     const white = [0, 0]
+    // Adapt neutral footwear to dim lighting only when the garment provides a reference.
+    const whiteFloor = Math.max(88, 120 / Math.max(1, Math.min(...gain)))
     const hsv = keep(new cv.Mat())
     for (let side = 0; side < 2; side++) {
       const shoe = keep(cv.matFromArray(160,160,cv.CV_8UC3,pixels.subarray((5+side)*stride,(6+side)*stride)))
@@ -164,7 +166,7 @@ export async function judgeRoi7(image, items, boxes, pose) {
       const rgbData = shoe.data, data = hsv.data
       for (let j=0;j<stride;j+=3) {
         const lo = Math.min(rgbData[j],rgbData[j+1],rgbData[j+2])
-        if (lo>120 && data[j+2]-lo<35) white[side]++
+        if (lo>whiteFloor && data[j+2]-lo<35) white[side]++
         hist[side*192+Math.floor(data[j]/15)*16+(data[j+1]>>6)*4+(data[j+2]>>6)]++
       }
     }
