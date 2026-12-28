@@ -20,9 +20,17 @@ let ready
 function load() {
   ready ??= Promise.all([
     import('./roi7Cv.js').then(m => m.initialized),
-    ort.InferenceSession.create(import.meta.env.BASE_URL + 'models/roi7-classifier-498.onnx', { executionProviders: ['wasm'] }),
+    loadClassifier(),
   ]).catch(error => { ready = null; throw error })
   return ready
+}
+
+async function loadClassifier() {
+  // Fetch in parallel with WASM initialization instead of waiting for the backend.
+  const response = await fetch(import.meta.env.BASE_URL + 'models/roi7-classifier-498.onnx')
+  if (!response.ok) throw new Error(`ROI7 classifier HTTP ${response.status}`)
+  const model = new Uint8Array(await response.arrayBuffer())
+  return ort.InferenceSession.create(model, { executionProviders: ['wasm'] })
 }
 
 const N = 128 * 128

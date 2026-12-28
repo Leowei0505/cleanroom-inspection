@@ -1,4 +1,3 @@
-import { createCapturedImage } from '../imageSourceService.js'
 import { prepareRoi7, judgeRoi7 } from './roi7Local.js'
 import { initializePoseLandmarker, detectPoseForPerson } from './poseService.js'
 import { detectPeople } from './personDetectionService.js'
@@ -16,28 +15,16 @@ export function warmInspection() {
 
 async function prepare() {
   performance.mark('inspection-start')
-  const models = Promise.all([initializePoseLandmarker(), prepareRoi7()])
-  const [, source] = await Promise.all([models, prepareFrame()])
+  await Promise.all([initializePoseLandmarker(), prepareRoi7()])
   performance.mark('inspection-models')
-  await warmInference(source)
-  performance.mark('inspection-ready')
-}
-
-async function prepareFrame() {
-  // Exercise the WASM kernels before the first photo without reading the camera.
   const frame = document.createElement('canvas')
-  frame.width = 960
-  frame.height = 720
-  // Warm up JPEG decoding, preview encoding and canvas-to-image transfers off the shutter path.
+  frame.width = 640
+  frame.height = 640
   const context = frame.getContext('2d')
-  const gradient = context.createLinearGradient(0, 0, 960, 720)
-  gradient.addColorStop(0, '#ddd')
-  gradient.addColorStop(1, '#345')
-  context.fillStyle = gradient
-  context.fillRect(0, 0, frame.width, frame.height)
-  const jpeg = await new Promise(resolve => frame.toBlob(resolve, 'image/jpeg'))
-  const warmImage = jpeg ? await createCapturedImage(new File([jpeg], 'warm.jpg', { type: 'image/jpeg' }), 720) : null
-  return warmImage?.analysisSource || frame
+  context.fillStyle = '#aaa'
+  context.fillRect(0, 0, 640, 640)
+  await warmInference(frame)
+  performance.mark('inspection-ready')
 }
 
 async function warmInference(source) {

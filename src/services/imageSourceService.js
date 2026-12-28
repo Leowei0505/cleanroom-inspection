@@ -217,7 +217,7 @@ function createPreviewData(file, maxDimension = 1600, quality = 0.82, coordinate
       const canvas = document.createElement('canvas')
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-      const context = canvas.getContext('2d')
+      const context = canvas.getContext('2d', { willReadFrequently: true })
       if (!context) {
         URL.revokeObjectURL(objectUrl)
         reject(new Error('無法處理這張照片。'))

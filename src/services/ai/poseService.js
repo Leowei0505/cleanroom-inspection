@@ -74,9 +74,15 @@ export async function initializePoseLandmarker({ includeSegmentationMasks = fals
     // FilesetResolver appends the filename itself; avoid a trailing slash here.
     const wasmRoot = new URL(`${import.meta.env.BASE_URL}mediapipe/wasm`, document.baseURI).toString()
     const modelAssetPath = new URL(`${import.meta.env.BASE_URL}models/pose_landmarker_lite.task`, document.baseURI).toString()
+    // Read the bundled weights while the Vision runtime initializes.
+    const weights = fetch(modelAssetPath)
+      .then(response => response.ok ? response.arrayBuffer() : null)
+      .then(bytes => bytes ? new Uint8Array(bytes) : null)
+      .catch(() => null)
     const wasmFileset = await FilesetResolver.forVisionTasks(wasmRoot)
+    const model = await weights
     const createLandmarker = (fileset) => PoseLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath, delegate: 'CPU' },
+      baseOptions: { ...(model ? { modelAssetBuffer: model.slice() } : { modelAssetPath }), delegate: 'CPU' },
       runningMode: 'IMAGE',
       numPoses: maxPoses,
       outputSegmentationMasks: includeSegmentationMasks,
