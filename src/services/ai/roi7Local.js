@@ -11,11 +11,11 @@ export async function prepareRoi7() {
       modelVersion: ROI7_MODEL_VERSION, modelUrl: ROI7_MODEL_URL,
       modelSha256: ROI7_MODEL_SHA256, config: ROI7_CONFIG,
     }),
+    load(),
   ])
-  await load()
 }
 
-// The ROI detector initializes the shared WASM runtime before classification.
+// Detector initialization configures shared WASM before the first asynchronous fetch.
 let ready
 function load() {
   ready ??= Promise.all([

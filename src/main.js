@@ -41,6 +41,13 @@ function startApp() {
   const app = createApp(App)
   app.config.globalProperties.$tr = translate
   app.use(router).mount('#app')
+  if (Capacitor.getPlatform() === 'android') {
+    requestAnimationFrame(() => {
+      import('./services/ai/inspectionStartup.js')
+        .then(({ warmInspection }) => warmInspection())
+        .catch(error => console.warn('Inspection preloading failed', error))
+    })
+  }
 }
 
 startApp()

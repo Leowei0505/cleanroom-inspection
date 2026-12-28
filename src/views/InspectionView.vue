@@ -109,7 +109,7 @@
             :src="cameraFreezeFrameUrl"
             :alt="$tr(&quot;已拍攝，等待檢查的照片&quot;)"
           >
-          <p v-if="cameraPhotoCapturing && !cameraPhotoReview" class="camera-photo-review-status camera-photo-review-status--capture" role="status" aria-live="assertive">
+          <p v-if="!nativeCameraActive && cameraPhotoCapturing && !cameraPhotoReview" class="camera-photo-review-status camera-photo-review-status--capture" role="status" aria-live="assertive">
             {{ $tr("已拍攝，正在儲存照片…") }}
           </p>
           <div v-if="cameraStream && cameraCountdown !== null" class="camera-capture-countdown" role="status" aria-live="assertive">
@@ -585,7 +585,7 @@
 
       <div v-if="!debugResultMode && !roi7PreviewEnabled" class="inspection-actions">
         <template v-if="inspectionState === 'result'">
-          <span v-if="roi7PreviewResult?.verdict">4.9.8.3 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒<template v-if="displayTimeMs != null"> · 總計 {{ (displayTimeMs / 1000).toFixed(2) }} 秒</template></span>
+          <span v-if="roi7PreviewResult?.verdict">4.9.8.4 · 判定 {{ (roi7PreviewResult.verdict.elapsedMs / 1000).toFixed(2) }} 秒<template v-if="displayTimeMs != null"> · 總計 {{ (displayTimeMs / 1000).toFixed(2) }} 秒</template></span>
           <span v-if="autoReturn" role="status">{{ isSaving ? "儲存中…" : "3 秒後返回相機" }}</span>
           <button v-else-if="canSaveResult" class="action-button action-button--primary" type="button" :disabled="isSaving" @click="confirmInspection">
             {{ $tr((isSaving ? '儲存中…' : '確認結果')) }}
@@ -630,6 +630,7 @@ import { registerPlugin } from '@capacitor/core'
 import CameraIcon from '../components/inspection/CameraIcon.vue'
 import RotatingLabel from '../components/common/RotatingLabel.vue'
 import DebugJudgmentView from '../components/inspection/DebugJudgmentView.vue'
+import { warmInspection } from '../services/ai/inspectionStartup.js'
 import { judgeRoi7, prepareRoi7 } from '../services/ai/roi7Local.js'
 import Roi7PreviewView from '../components/inspection/Roi7PreviewView.vue'
 import { openSettingsPanel, pendingInspectionPhoto } from '../services/settingsPanel.js'
@@ -2503,26 +2504,7 @@ function prepareInspectionModels() {
   preparationPromise = (async () => {
       const stage = '骨架與穿戴判讀'
       try {
-      await Promise.all([initializePoseLandmarker(), prepareRoi7()])
-      // Exercise the WASM kernels before the first photo without reading the camera.
-      const frame = document.createElement('canvas')
-      frame.width = 1920
-      frame.height = 1080
-      // Warm up JPEG decoding, preview encoding and canvas-to-image transfers off the shutter path.
-      const context = frame.getContext('2d')
-      const gradient = context.createLinearGradient(0, 0, 1920, 1080)
-      gradient.addColorStop(0, '#ddd')
-      gradient.addColorStop(1, '#345')
-      context.fillStyle = gradient
-      context.fillRect(0, 0, frame.width, frame.height)
-      const jpeg = await new Promise(resolve => frame.toBlob(resolve, 'image/jpeg'))
-      const warmImage = jpeg ? await createCapturedImage(new File([jpeg], 'warm.jpg', { type: 'image/jpeg' }), 1080) : null
-      const source = warmImage?.analysisSource || frame
-      const person = { x: 160, y: 0, width: 320, height: 640 }
-      await detectPeople(source)
-      await Promise.all([detectPoseForPerson(source, person), detectRoi7ForPerson(source, person)])
-      const sample = ROI7_ITEMS.map(item => ({ ...item, x: .25, y: .25, width: .25, height: .25 }))
-      await judgeRoi7(source, ROI7_ITEMS, sample, true)
+        await warmInspection()
       modelPreparation.value = 'ready'
       } catch (error) {
       console.warn('模型準備失敗', error)

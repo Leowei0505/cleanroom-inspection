@@ -35,8 +35,8 @@ export function roi7Decision(verdict) {
   }
   const status = statusOf(verdict.decision)
   return {
-    source: 'ai', method: 'roi7', decisionMode: 'roi7', modelVersion: 'ROI7 4.9.8.3',
-    classifierMethod: 'ROI7 4.9.8.3', status, overallStatus: status, passed: passed(status),
+    source: 'ai', method: 'roi7', decisionMode: 'roi7', modelVersion: 'ROI7 4.9.8.4',
+    classifierMethod: 'ROI7 4.9.8.4', status, overallStatus: status, passed: passed(status),
     items, regions, handRoiLocalization, roi7: { rois, verdict },
     ngReason: Object.values(items).filter(i => i.status === 'NG').map(i => i.reason).join('；') || null,
     overallReason: status === 'UNKNOWN' ? '尚有項目需要人工確認' : '',
